@@ -2,8 +2,13 @@ name: Daily NBA Predictions & Cloud Desk
 
 on:
   schedule:
-    # Twice daily (14:00 UTC = 06:00 PT morning settle, 23:00 UTC = 15:00 PT pre-tip)
-    - cron: "0 14,23 * * *"
+    # Indian Standard Time (IST = UTC+5:30) automated 3x-daily schedule:
+    # - 11:30 AM IST (06:00 UTC): Post-slate gap window — settle results, self-improve & RL MDP update
+    # - 10:00 PM IST (16:30 UTC): Evening IST refresh — fresh OddsPapi quotes, injuries & slate
+    # - 04:45 AM IST (23:15 UTC): Pre-tip lock refresh (~45m before 05:30 AM IST NBA tip-offs)
+    - cron: "0 6 * * *"
+    - cron: "30 16 * * *"
+    - cron: "15 23 * * *"
   workflow_dispatch:
 
 permissions:
@@ -39,8 +44,9 @@ jobs:
             data/warehouse/nba.duckdb
             data/warehouse/raw
             data/raw
-          key: nba-slim-db-v1-${{ github.run_id }}
+          key: nba-slim-db-v2-${{ github.run_id }}
           restore-keys: |
+            nba-slim-db-v2-
             nba-slim-db-v1-
 
       - name: Install dependencies
@@ -48,19 +54,20 @@ jobs:
           python -m pip install --upgrade pip
           pip install -e .
 
-      - name: Run daily NBA refresh, OddsPapi pull, predict & export docs
+      - name: Run daily NBA refresh, self-improve/RL, OddsPapi, predict & export docs
         env:
           PYTHONPATH: "${{ github.workspace }}:${{ github.workspace }}/src"
           ODDSPAPI_API_KEY: ${{ secrets.ODDSPAPI_API_KEY }}
         run: |
-          python scripts/cloud_daily_pipeline.py
+          python scripts/cloud_daily_pipeline.py --retrain
 
-      - name: Commit updated static snapshot & reports
+      - name: Commit updated static snapshot, self-improve artifacts & reports
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add docs/ reports/model_evaluation.json reports/monitor_status.json reports/upcoming_slate_predictions.json reports/cross_book_diagnostic.json reports/gate7b_real_replay.json || true
-          git diff --cached --quiet || git commit -m "chore: daily NBA predictions update"
+          git add docs/ models/rl_timing_policy.json models/online_calibrator.json reports/model_evaluation.json reports/monitor_status.json reports/upcoming_slate_predictions.json reports/cross_book_diagnostic.json reports/gate7b_real_replay.json reports/self_improve_status.json || true
+          git diff --cached --quiet || git commit -m "chore: daily NBA predictions & self-improve update (IST)"
+          git pull --rebase origin main || true
           git push
 
       - name: Upload Pages artifact

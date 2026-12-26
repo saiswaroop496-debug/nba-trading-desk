@@ -206,6 +206,7 @@
       <span class="muted">Full Head-to-Toe Model Console</span>
     </div>
     <div class="badges">
+      <span id="hdr_ist_clock" class="badge info">IST: --</span>
       <span id="hdr_paper_lock" class="badge warn">PAPER_ONLY</span>
       <span id="hdr_gates" class="badge">Gates: ...</span>
       <span id="hdr_leak" class="badge">Leakage: ...</span>
@@ -235,8 +236,10 @@
     <section id="tab-slate" class="tab-pane active">
       <div class="card">
         <h2>
-          <span>Upcoming NBA Predictions (Full Team Names · Local Tip-Off · Winner &amp; Score)</span>
+          <span>Upcoming NBA Predictions (Indian Standard Time · Match Day Filter · Winner &amp; Score)</span>
           <div class="row-actions">
+            <button id="tz_ist_btn" class="filter-btn active" onclick="setTzMode('IST')">IST (India)</button>
+            <button id="tz_et_btn" class="filter-btn" onclick="setTzMode('ET')">NBA ET (US)</button>
             <span id="sched_verify_pill" class="badge">Schedule: checking vs ESPN...</span>
             <button class="btn secondary sm" onclick="verifySchedule(true)">Verify Schedule vs ESPN</button>
             <button class="btn primary sm" onclick="repriceSlate()">Re-Price Slate (ASOF)</button>
@@ -247,6 +250,22 @@
           <pre id="sched_verify_pre"></pre>
         </div>
         <div class="table-wrap" id="slate_table_wrap">Loading...</div>
+      </div>
+
+      <div class="card" id="self_improve_card">
+        <h2>
+          <span>RL Timing Agent &amp; Daily Self-Improvement Loop (Gap Window: 11:30 AM IST)</span>
+          <div class="row-actions">
+            <span id="si_rl_badge" class="badge info">RL: loading...</span>
+            <span id="si_cal_badge" class="badge">Calibrator: ...</span>
+            <button class="btn secondary sm" onclick="runSelfImproveNow()">Run Gap Self-Improve Now</button>
+          </div>
+        </h2>
+        <div class="kpis" id="si_kpis">Loading RL &amp; self-improvement metrics...</div>
+        <div class="muted" id="si_schedule_line" style="font-size:11.5px; margin-bottom:8px;">
+          Auto-Schedule (IST): <b>11:30 AM IST</b> (Post-Slate Settle, Self-Improve &amp; RL MDP) · <b>10:00 PM IST</b> (Evening Refresh) · <b>04:45 AM IST</b> (Pre-Tip Lock)
+        </div>
+        <div class="table-wrap" id="si_history_wrap"></div>
       </div>
 
       <div id="slate_detail_card" class="card" style="display:none;">
@@ -579,8 +598,10 @@
 <script>
 const STATE = {
   slate: [],
-  slateFilter: 'ALL',
+  slateFilter: 'AUTO',
+  tzMode: 'IST',
   scheduleVerify: null,
+  selfImprove: null,
   liveGames: [],
   selectedGame: null,
   summary: {},
@@ -619,7 +640,8 @@ const STATIC_MAP = {
   '/api/cross-book': 'data/cross-book.json',
   '/api/market-validation': 'data/market-validation.json',
   '/api/onebet-odds': 'data/onebet-odds.json',
-  '/api/gate7b-real': 'data/gate7b-real.json'
+  '/api/gate7b-real': 'data/gate7b-real.json',
+  '/api/self-improve': 'data/self-improve.json'
 };
 
 async function apiJson(url, opts) {
@@ -643,44 +665,118 @@ async function apiJson(url, opts) {
   return data;
 }
 
+function updateIstClock() {
+  const el = document.getElementById('hdr_ist_clock');
+  if (!el) return;
+  const now = new Date();
+  const s = now.toLocaleString('en-IN', {
+    timeZone: 'Asia/Kolkata',
+    day: '2-digit',
+    month: 'short',
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: true
+  });
+  el.textContent = `IST: ${s}`;
+}
+setInterval(updateIstClock, 30000);
+
 async function initAll() {
+  updateIstClock();
   try {
-    await Promise.all([loadSummary(), loadSlate(), verifySchedule(false), loadLedger(), loadLiveGames(), loadTeams(), searchPlayersForProp(), loadOps()]);
+    await Promise.all([loadSummary(), loadSlate(), verifySchedule(false), loadSelfImprove(), loadLedger(), loadLiveGames(), loadTeams(), searchPlayersForProp(), loadOps()]);
     if (window.STATIC_CLOUD_MODE) {
-      const meta = await apiJson('/api/summary');
+      await apiJson('/api/summary');
       const b = document.getElementById('paper_mode_banner');
-      if (b && window.STATIC_SYNC_TIME) {
-        b.children[0].textContent = 'Cloud Predictions Snapshot (Any Device · Read-Only · Auto-updated daily)';
-        b.children[1].textContent = 'Last Cloud Sync: ' + window.STATIC_SYNC_TIME;
+      if (b && (window.STATIC_SYNC_TIME_IST || window.STATIC_SYNC_TIME)) {
+        b.children[0].textContent = 'Cloud Predictions Snapshot (IST Schedule: 11:30 AM · 10:00 PM · 04:45 AM IST · Auto-Updated)';
+        b.children[1].textContent = 'Last Sync: ' + (window.STATIC_SYNC_TIME_IST || '') + (window.STATIC_SYNC_TIME ? ` (${window.STATIC_SYNC_TIME})` : '');
       }
-      toast('Cloud Predictions synced (' + (window.STATIC_SYNC_TIME || 'daily snapshot') + ').');
+      toast('Cloud Predictions synced (' + (window.STATIC_SYNC_TIME_IST || window.STATIC_SYNC_TIME || 'daily snapshot') + ').');
     } else {
-      toast('Desk synced with DuckDB & frozen model bundle.');
+      toast('Desk synced with DuckDB, RL Policy & Self-Improve Engine.');
     }
   } catch (e) {
     toast('Sync error: ' + e.message, 5000);
   }
 }
 
-/* ---------- TAB 1: SLATE ---------- */
-function formatLocalTip(isoStr) {
-  if (!isoStr) return '';
-  const d = new Date(isoStr.replace(' ', 'T'));
-  if (isNaN(d.getTime())) return String(isoStr).slice(0, 16);
-  return d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+/* ---------- TAB 1: SLATE (IST + ET) ---------- */
+function parseUtcDate(isoStr) {
+  if (!isoStr) return null;
+  const d = new Date(String(isoStr).replace(' ', 'T'));
+  return isNaN(d.getTime()) ? null : d;
 }
 
-function getEtDateTodayTomorrow() {
-  const etToday = STATE.scheduleVerify?.et_today || new Date().toLocaleDateString('en-CA', { timeZone: 'America/New_York' });
-  const dObj = new Date(etToday + 'T12:00:00Z');
-  const etTomorrow = new Date(dObj.getTime() + 86400000).toISOString().slice(0, 10);
-  return { etToday, etTomorrow };
+function getGameDayKey(r) {
+  if (STATE.tzMode === 'IST') {
+    const d = parseUtcDate(r.scheduled_start);
+    if (d) return d.toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
+    return r.game_date_ist || r.game_date;
+  }
+  return r.game_date;
+}
+
+function getTodayTomorrowInMode() {
+  const tz = STATE.tzMode === 'IST' ? 'Asia/Kolkata' : 'America/New_York';
+  const today = (STATE.tzMode === 'ET' && STATE.scheduleVerify?.et_today)
+    ? STATE.scheduleVerify.et_today
+    : new Date().toLocaleDateString('en-CA', { timeZone: tz });
+  const dObj = new Date(today + 'T12:00:00Z');
+  const tomorrow = new Date(dObj.getTime() + 86400000).toISOString().slice(0, 10);
+  return { today, tomorrow };
+}
+
+function formatTipDisplay(r) {
+  const d = parseUtcDate(r.scheduled_start);
+  if (!d) return esc(r.tip_ist || r.game_date);
+  if (STATE.tzMode === 'IST') {
+    return d.toLocaleString('en-IN', {
+      timeZone: 'Asia/Kolkata',
+      day: '2-digit',
+      month: 'short',
+      hour: '2-digit',
+      minute: '2-digit',
+      hour12: true
+    }) + ' IST';
+  }
+  return d.toLocaleString('en-US', {
+    timeZone: 'America/New_York',
+    day: '2-digit',
+    month: 'short',
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: true
+  }) + ' ET';
+}
+
+function tipCountdownText(r) {
+  const d = parseUtcDate(r.scheduled_start);
+  if (!d) return '';
+  const diffMin = Math.round((d.getTime() - Date.now()) / 60000);
+  if (diffMin < -210) return '<span class="pill">COMPLETED / CHECK LEDGER</span>';
+  if (diffMin <= 0) return '<span class="pill warn">IN PLAY WINDOW</span>';
+  if (diffMin <= 60) return `<span class="pill ok">TIPS IN ${diffMin}m</span>`;
+  const h = Math.floor(diffMin / 60);
+  const m = diffMin % 60;
+  return `<span class="pill info">IN ${h}h ${m}m</span>`;
+}
+
+function setTzMode(mode) {
+  STATE.tzMode = mode === 'ET' ? 'ET' : 'IST';
+  document.getElementById('tz_ist_btn')?.classList.toggle('active', STATE.tzMode === 'IST');
+  document.getElementById('tz_et_btn')?.classList.toggle('active', STATE.tzMode === 'ET');
+  STATE.slateFilter = 'AUTO';
+  renderSlateFilters();
+  renderSlateTable();
 }
 
 function dateLabelBadge(gd) {
-  const { etToday, etTomorrow } = getEtDateTodayTomorrow();
-  if (gd === etToday) return '<span class="pill ok">TONIGHT</span>';
-  if (gd === etTomorrow) return '<span class="pill info">TOMORROW</span>';
+  const { today, tomorrow } = getTodayTomorrowInMode();
+  const lblToday = STATE.tzMode === 'IST' ? 'TODAY (IST)' : 'TONIGHT (ET)';
+  const lblTom = STATE.tzMode === 'IST' ? 'TOMORROW (IST)' : 'TOMORROW (ET)';
+  if (gd === today) return `<span class="pill ok">${lblToday}</span>`;
+  if (gd === tomorrow) return `<span class="pill info">${lblTom}</span>`;
   return `<span class="pill">${esc(gd)}</span>`;
 }
 
@@ -724,15 +820,19 @@ function setSlateFilter(f) {
 }
 
 function renderSlateFilters() {
-  const dates = Array.from(new Set(STATE.slate.map(r => r.game_date)));
-  const { etToday, etTomorrow } = getEtDateTodayTomorrow();
+  const dates = Array.from(new Set(STATE.slate.map(r => getGameDayKey(r)))).sort();
+  const { today, tomorrow } = getTodayTomorrowInMode();
+  if (STATE.slateFilter === 'AUTO') {
+    STATE.slateFilter = dates.includes(today) ? today : (dates[0] || 'ALL');
+  }
   const bar = document.getElementById('slate_date_filters');
-  const btns = [{ key: 'ALL', label: `All Upcoming (${STATE.slate.length})` }];
+  const btns = [];
   for (const d of dates) {
-    const cnt = STATE.slate.filter(r => r.game_date === d).length;
-    const tag = d === etToday ? `Tonight · ${d}` : (d === etTomorrow ? `Tomorrow · ${d}` : d);
+    const cnt = STATE.slate.filter(r => getGameDayKey(r) === d).length;
+    const tag = d === today ? `Today · ${d}` : (d === tomorrow ? `Tomorrow · ${d}` : d);
     btns.push({ key: d, label: `${tag} (${cnt})` });
   }
+  btns.push({ key: 'ALL', label: `All Upcoming (${STATE.slate.length})` });
   bar.innerHTML = btns.map(b =>
     `<button class="filter-btn ${STATE.slateFilter === b.key ? 'active' : ''}" onclick="setSlateFilter('${esc(b.key)}')">${esc(b.label)}</button>`
   ).join('');
@@ -746,15 +846,15 @@ function renderSlateTable() {
   }
   const rowsWithIdx = STATE.slate
     .map((r, idx) => ({ r, idx }))
-    .filter(({ r }) => STATE.slateFilter === 'ALL' || r.game_date === STATE.slateFilter);
+    .filter(({ r }) => STATE.slateFilter === 'ALL' || getGameDayKey(r) === STATE.slateFilter);
 
   let html = `<table><tr>
-    <th>Date &amp; Tip-Off</th>
+    <th>Match Date &amp; Tip (${STATE.tzMode})</th>
     <th>Away Team (Visiting)</th>
     <th>Home Team (Host Arena)</th>
     <th>Model Winner &amp; Proj Score</th>
     <th>Total &amp; OT</th>
-    <th>Home Quote (Bid/Ask)</th>
+    <th>RL Timing Agent</th>
     <th>Missing Injury RAPM</th>
     <th>Top Star ΔPts</th>
     <th>Status</th>
@@ -775,9 +875,14 @@ function renderSlateTable() {
     const aStat = String(r.anchor_status || 'absent');
     const aCls = aStat === 'fresh' ? 'ok' : (aStat === 'stale' ? 'warn' : 'bad');
     const anchorBadge = `<span class="pill ${aCls}">ANCHOR: ${esc(aStat.toUpperCase())}</span>`;
+    const dayKey = getGameDayKey(r);
+    const rl = r.rl_advice || {};
+    const rlAct = String(rl.action || 'abstain');
+    const rlCls = rlAct === 'bet_now' ? 'ok' : (rlAct.startsWith('wait') ? 'info' : 'warn');
+    const rlSrc = rl.source === 'shadow_value_iteration' ? 'RL MDP' : 'Rule Baseline';
 
     html += `<tr class="clickable ${STATE.selectedGame?.game_id === r.game_id ? 'selected' : ''}" onclick="selectSlateGame(${idx})" id="slate_row_${idx}">
-      <td>${dateLabelBadge(r.game_date)}<div class="team-sub">${esc(r.game_date)} · ${esc(formatLocalTip(r.scheduled_start))}</div></td>
+      <td>${dateLabelBadge(dayKey)} ${tipCountdownText(r)}<div class="team-sub"><b>${formatTipDisplay(r)}</b> · ET ${esc(r.game_date)}</div></td>
       <td>
         <div class="team-name">${esc(r.away_name || r.away_abbr)} <span class="muted">(${esc(r.away_abbr)})</span></div>
         <div class="${!homeFav ? 'win-fav' : 'win-dog'}">Win: ${(pAway * 100).toFixed(1)}% · Away</div>
@@ -794,7 +899,7 @@ function renderSlateTable() {
         <div><b>${Number(r.m1_mu_total_reg).toFixed(1)}</b> pts</div>
         <div class="team-sub">235.5+: ${(r.p_over_235_5_mix * 100).toFixed(0)}% · OT ${(r.m1_p_ot * 100).toFixed(1)}%</div>
       </td>
-      <td>${r.home_bid_prob} / ${r.home_ask_prob}<div class="team-sub">${esc(r.home_abbr)} YES bid/ask</div></td>
+      <td><span class="pill ${rlCls}">${esc(rlAct.toUpperCase())}</span><div class="team-sub">${esc(rlSrc)} (Shadow)</div></td>
       <td>${esc(r.away_abbr)}: ${r.away_missing_rapm.toFixed(2)}<div class="team-sub">${esc(r.home_abbr)}: ${r.home_missing_rapm.toFixed(2)}</div></td>
       <td>${elSummary}</td>
       <td>${badge}<div style="margin-top:4px;">${anchorBadge}</div></td>
@@ -802,6 +907,61 @@ function renderSlateTable() {
   }
   html += '</table>';
   wrap.innerHTML = html;
+}
+
+async function loadSelfImprove() {
+  try {
+    const si = await apiJson('/api/self-improve');
+    STATE.selfImprove = si;
+    const rl = si.rl_agent || {};
+    const cal = si.online_calibrator || {};
+    const arch = si.archive_settlement || {};
+
+    const rlBadge = document.getElementById('si_rl_badge');
+    if (rlBadge) {
+      rlBadge.textContent = rl.trained
+        ? `RL MDP Active (${rl.n_paths} real paths)`
+        : `RL Accumulating: ${rl.n_paths ?? 0}/${rl.min_paths ?? 200} paths (Rule Shadow)`;
+      rlBadge.className = 'badge ' + (rl.trained ? 'ok' : 'info');
+    }
+    const calBadge = document.getElementById('si_cal_badge');
+    if (calBadge) {
+      calBadge.textContent = cal.active ? `Calibrator Active (ΔLL ${cal.oos_logloss_delta})` : `Base Bundle (${cal.decision || 'guard'})`;
+      calBadge.className = 'badge ' + (cal.active ? 'ok' : 'warn');
+    }
+
+    const kpiEl = document.getElementById('si_kpis');
+    if (kpiEl) {
+      kpiEl.innerHTML = [
+        ['RL Timing Mode', rl.trained ? 'Value Iteration MDP' : 'Rule Baseline Shadow', `${rl.n_paths ?? 0}/${rl.min_paths ?? 200} real quote paths`],
+        ['RL OOS CLV', rl.oos_mdp_avg_clv != null ? rl.oos_mdp_avg_clv.toFixed(5) : 'Waiting 200+ paths', rl.oos_rule_avg_clv != null ? `Rule CLV: ${rl.oos_rule_avg_clv.toFixed(5)}` : 'Zero synthetic paths allowed'],
+        ['Settled Predictions', `${arch.total_settled ?? 0} / ${arch.total_archived ?? 0}`, arch.winner_acc != null ? `Win Acc ${(arch.winner_acc * 100).toFixed(1)}% · LL ${arch.avg_logloss}` : 'Awaiting finished games'],
+        ['Self-Calibrator OOS', cal.oos_cal_logloss != null ? cal.oos_cal_logloss : '-', cal.oos_raw_logloss != null ? `Raw ${cal.oos_raw_logloss} (${cal.n_oos_games} OOS games)` : (cal.reason || 'Ready')],
+        ['Last Gap Update', si.updated_at_ist || 'Pending', 'Daily 11:30 AM IST Gap Window']
+      ].map(([l, v, s]) => `<div class="kpi"><div class="lbl">${esc(l)}</div><div class="val" style="font-size:15px;">${esc(v)}</div><div class="sub">${esc(s)}</div></div>`).join('');
+    }
+
+    const hw = document.getElementById('si_history_wrap');
+    const hist = si.history || [];
+    if (hw) {
+      if (!hist.length) {
+        hw.innerHTML = '<div class="muted" style="padding:10px;">No self-improvement cycles logged yet.</div>';
+      } else {
+        hw.innerHTML = '<table><tr><th>Run Time (IST)</th><th>Settled New / Total</th><th>Archive Acc</th><th>RL Real Paths</th><th>RL MDP Trained</th><th>Calibrator Decision</th><th>OOS ΔLL</th></tr>' +
+          hist.slice(0, 8).map(h => `<tr><td>${esc(h.ran_at_ist || h.ran_at_utc)}</td><td>${h.settled_now ?? 0} / ${h.total_settled ?? 0}</td><td>${h.archive_winner_acc != null ? (h.archive_winner_acc * 100).toFixed(1) + '%' : '-'}</td><td>${h.rl_n_paths ?? 0}</td><td>${h.rl_trained ? '<span class="pill ok">YES</span>' : '<span class="pill info">ACCUM</span>'}</td><td>${esc(h.cal_decision || '-')}</td><td>${h.cal_oos_delta ?? '-'}</td></tr>`).join('') +
+          '</table>';
+      }
+    }
+  } catch (e) {
+    console.error('loadSelfImprove error', e);
+  }
+}
+
+async function runSelfImproveNow() {
+  toast('Running daily gap self-improvement, settlement & RL MDP check...');
+  await apiJson('/api/ops/self-improve', { method: 'POST' });
+  await Promise.all([loadSelfImprove(), loadSlate(), loadLedger()]);
+  toast('Self-improvement cycle completed.');
 }
 
 function selectSlateGame(idx) {

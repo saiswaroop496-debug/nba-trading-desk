@@ -1,0 +1,84 @@
+{
+  "updated_at_utc": "2026-12-26T16:06:35.837040+00:00",
+  "updated_at_ist": "2026-12-26 21:36 IST",
+  "ist_schedule": [
+    {
+      "time_ist": "11:30 AM IST",
+      "time_utc": "06:00 UTC",
+      "purpose": "Post-slate gap self-improve, settle results, RL MDP + online calibration"
+    },
+    {
+      "time_ist": "10:00 PM IST",
+      "time_utc": "16:30 UTC",
+      "purpose": "Evening IST odds, injuries & slate refresh"
+    },
+    {
+      "time_ist": "04:45 AM IST",
+      "time_utc": "23:15 UTC",
+      "purpose": "Pre-tip final quotes, lineups & predictions lock"
+    }
+  ],
+  "archive_settlement": {
+    "settled_now": 0,
+    "total_archived": 36,
+    "total_settled": 0,
+    "avg_logloss": null,
+    "avg_brier": null,
+    "winner_acc": null
+  },
+  "rl_agent": {
+    "shadow_only": true,
+    "trained": true,
+    "mode": "shadow_value_iteration",
+    "n_paths": 2386,
+    "min_paths": 200,
+    "progress_pct": 100.0,
+    "oos_mdp_avg_clv": 0.022913,
+    "oos_rule_avg_clv": 0.000224,
+    "reason": "OK"
+  },
+  "online_calibrator": {
+    "active": false,
+    "decision": "kept_base_bundle",
+    "slope": 1.0,
+    "intercept": 0.0,
+    "total_bias_pts": 0.0,
+    "n_fit_games": 1246,
+    "n_oos_games": 534,
+    "oos_raw_logloss": 0.6378,
+    "oos_cal_logloss": 0.64603,
+    "oos_logloss_delta": 0.00823,
+    "oos_raw_brier": 0.22381,
+    "oos_cal_brier": 0.22667,
+    "latest_game_date": "2026-12-25 00:00:00",
+    "updated_at": "2026-12-26T16:06:45.152150+00:00"
+  },
+  "full_retrain": {
+    "ran": false,
+    "reason": "online_gap_mode"
+  },
+  "history": [
+    {
+      "ran_at_utc": "2026-12-26T16:06:35.837040+00:00",
+      "ran_at_ist": "2026-12-26 21:36 IST",
+      "settled_now": 0,
+      "total_settled": 0,
+      "archive_winner_acc": null,
+      "rl_n_paths": 2386,
+      "rl_trained": true,
+      "cal_decision": "kept_base_bundle",
+      "cal_oos_delta": 0.00823
+    },
+    {
+      "ran_at_utc": "2026-12-26T16:05:59.592390+00:00",
+      "ran_at_ist": "2026-12-26 21:35 IST",
+      "settled_now": 0,
+      "total_settled": 0,
+      "archive_winner_acc": null,
+      "rl_n_paths": 2386,
+      "rl_trained": true,
+      "cal_decision": "kept_base_bundle",
+      "cal_oos_delta": 0.00823
+    }
+  ]
+}

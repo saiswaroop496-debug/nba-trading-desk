@@ -5,7 +5,8 @@ from __future__ import annotations
 
 import json
 import shutil
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
+from zoneinfo import ZoneInfo
 
 import joblib
 import numpy as np
@@ -21,6 +22,13 @@ from nba_pred.market import clip_prob, maker_quote_prices
 from nba_pred.meta import ResidualMetaLearner, purged_walk_forward_splits, should_abstain_sides_vs_close
 from nba_pred.models import CalibratedClassifierBase, M1RatingsMixtureModel
 from nba_pred.props import apply_ot_minutes_branch, build_upcoming_player_snapshots, evaluate_player_props_oos, fit_production_prop_models
+from nba_pred.rl_timing import recommend_timing_action
+from nba_pred.self_improve import (
+    apply_online_calibrator,
+    archive_slate_predictions,
+    load_online_calibrator,
+    load_rl_policy,
+)
 from nba_pred.simulator import build_player_prop_pmf, simulate_game_possessions
 
 
@@ -336,11 +344,16 @@ def score_upcoming_slate(min_season: int = 2027, sim_draws: int = 3000) -> list[
 
     full_df = build_game_feature_table(min_season=min_season - 1, include_unplayed=True)
     unplayed = full_df[(full_df["season"] >= min_season) & full_df["home_pts"].isna()].copy()
+    now_utc_filter = datetime.now(timezone.utc)
+    sched_utc = pd.to_datetime(unplayed["scheduled_start"], utc=True, errors="coerce")
     played_dates = pd.to_datetime(full_df.loc[full_df["home_pts"].notna(), "game_date"], errors="coerce")
-    if not played_dates.dropna().empty:
-        cutoff_date = played_dates.max()
-        unplayed = unplayed[pd.to_datetime(unplayed["game_date"], errors="coerce") >= cutoff_date]
-    upcoming = unplayed.head(20).copy()
+    cutoff_date = played_dates.max() if not played_dates.dropna().empty else pd.Timestamp(now_utc_filter.date())
+    date_mask = pd.to_datetime(unplayed["game_date"], errors="coerce") >= cutoff_date
+    live_window_mask = sched_utc.notna() & (sched_utc >= (now_utc_filter - timedelta(hours=4)))
+    unplayed = unplayed[live_window_mask | (sched_utc.isna() & date_mask)].sort_values(
+        ["scheduled_start", "game_date", "game_id"], na_position="last"
+    )
+    upcoming = unplayed.head(36).copy()
     if upcoming.empty:
         return []
 
@@ -432,7 +445,32 @@ def score_upcoming_slate(min_season: int = 2027, sim_draws: int = 3000) -> list[
         """,
         game_ids + game_ids + game_ids,
     ).df()
+    mkt_h2h_df = con.execute(
+        f"""
+        SELECT game_id, bookmaker, decimal_price, known_at
+        FROM market_quotes
+        WHERE game_id IN ({placeholders})
+          AND market = 'h2h'
+          AND selection IN ('1', 'home')
+          AND bookmaker IN ('pinnacle', '1xbet')
+          AND decimal_price > 1.01
+        ORDER BY known_at DESC
+        """,
+        game_ids,
+    ).df()
     con.close()
+
+    mkt_home_prob_by_game: dict[str, float] = {}
+    if not mkt_h2h_df.empty:
+        for gid_k, grp in mkt_h2h_df.groupby("game_id"):
+            pin_rows = grp[grp["bookmaker"] == "pinnacle"]
+            pick = pin_rows.iloc[0] if not pin_rows.empty else grp.iloc[0]
+            mkt_home_prob_by_game[str(gid_k)] = float(np.clip(1.0 / float(pick["decimal_price"]), 0.02, 0.98))
+
+    online_cal = load_online_calibrator()
+    rl_policy = load_rl_policy()
+    ist_tz = ZoneInfo("Asia/Kolkata")
+    et_tz = ZoneInfo("America/New_York")
 
     now_utc = datetime.now(timezone.utc)
     anchor_info: dict[str, tuple[str, float | None]] = {}
@@ -621,10 +659,11 @@ def score_upcoming_slate(min_season: int = 2027, sim_draws: int = 3000) -> list[
         h_name = name_map.get(h_id_str, h_abbr)
         a_name = name_map.get(a_id_str, a_abbr)
         # Sides simplification: M1 is strictly cleaner than M2/M3/M3b in ablation
-        p_home = float(r.m1_p_home) if sides_zero_weight else float(r.meta_p_home)
+        p_home_raw = float(r.m1_p_home) if sides_zero_weight else float(r.meta_p_home)
+        p_home = apply_online_calibrator(p_home_raw, online_cal)
         p_away = 1.0 - p_home
         mu_m = float(r.m1_mu_margin)
-        mu_t = float(r.m1_mu_total_reg)
+        mu_t = float(r.m1_mu_total_reg) + (float(online_cal.get("total_bias_pts", 0.0)) if online_cal and online_cal.get("active") else 0.0)
         exp_h_pts = 0.5 * (mu_t + mu_m)
         exp_a_pts = 0.5 * (mu_t - mu_m)
         fav_is_home = p_home >= 0.5
@@ -633,9 +672,40 @@ def score_upcoming_slate(min_season: int = 2027, sim_draws: int = 3000) -> list[
         sides_abstain = bool(r.abstain) or no_fresh_anchor or sides_zero_weight
         totals_main_abstain = bool(r.abstain) or no_fresh_anchor
         forced_abstain = bool(r.abstain) or no_fresh_anchor
+
+        ts_sched = pd.to_datetime(r.scheduled_start, utc=True, errors="coerce")
+        if pd.notna(ts_sched):
+            dt_utc = ts_sched.to_pydatetime()
+            dt_ist = dt_utc.astimezone(ist_tz)
+            dt_et = dt_utc.astimezone(et_tz)
+            game_date_ist = dt_ist.date().isoformat()
+            tip_ist = dt_ist.strftime("%d %b · %I:%M %p IST")
+            tip_et = dt_et.strftime("%d %b · %I:%M %p ET")
+            hours_to_tip = round((dt_utc - now_utc).total_seconds() / 3600.0, 2)
+        else:
+            game_date_ist = str(r.game_date)[:10]
+            tip_ist = f"{game_date_ist} IST"
+            tip_et = f"{str(r.game_date)[:10]} ET"
+            hours_to_tip = None
+
+        mkt_home_p = mkt_home_prob_by_game.get(str(r.game_id))
+        edge_for_rl = abs(p_home - mkt_home_p) if mkt_home_p is not None else 0.0
+        snap_rem = max(0, int((hours_to_tip or 0.0) / 2.0)) if hours_to_tip is not None else 1
+        rl_adv = recommend_timing_action(
+            edge=float(edge_for_rl) if not sides_abstain else 0.0,
+            toxicity_score=0.10 if a_status == "fresh" else 0.55,
+            is_dead_ball=(hours_to_tip is None or hours_to_tip > 0.0),
+            snapshots_remaining=snap_rem,
+            policy_bundle=rl_policy,
+        )
+
         results.append({
             "game_id": r.game_id,
             "game_date": str(r.game_date)[:10],
+            "game_date_ist": game_date_ist,
+            "tip_ist": tip_ist,
+            "tip_et": tip_et,
+            "hours_to_tip": hours_to_tip,
             "scheduled_start": str(r.scheduled_start),
             "arena_name": getattr(r, "arena_name", None) or arena_map.get(h_id_str, ""),
             "home_team_id": h_id_str,
@@ -659,6 +729,9 @@ def score_upcoming_slate(min_season: int = 2027, sim_draws: int = 3000) -> list[
             "p_over_245_5_mix": round(alt_245, 4),
             "home_bid_prob": bid,
             "home_ask_prob": ask,
+            "mkt_home_prob": round(mkt_home_p, 4) if mkt_home_p is not None else None,
+            "rl_advice": rl_adv,
+            "online_cal_active": bool(online_cal and online_cal.get("active")),
             "home_missing_rapm": round(float(r.home_missing_rapm), 3),
             "away_missing_rapm": round(float(r.away_missing_rapm), 3),
             "disagreement": round(float(r.disagreement), 4),
@@ -675,4 +748,8 @@ def score_upcoming_slate(min_season: int = 2027, sim_draws: int = 3000) -> list[
     reports_dir = ROOT / "reports"
     reports_dir.mkdir(parents=True, exist_ok=True)
     (reports_dir / "upcoming_slate_predictions.json").write_text(json.dumps(results, indent=2), encoding="utf-8")
+    try:
+        archive_slate_predictions(results)
+    except Exception:
+        pass
     return results

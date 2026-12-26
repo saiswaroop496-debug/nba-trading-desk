@@ -27,8 +27,14 @@ from nba_pred.monitors import run_leakage_and_drift_monitors
 from nba_pred.paper import PAPER_ONLY, check_live_execution_allowed, paper_ledger_entries, paper_ledger_summary, place_paper_bet
 from nba_pred.pipeline import score_upcoming_slate
 from nba_pred.risk import fractional_kelly_exchange
-from nba_pred.rl_timing import SHADOW_ONLY as RL_SHADOW_ONLY, rule_timing_decision
+from nba_pred.rl_timing import SHADOW_ONLY as RL_SHADOW_ONLY, recommend_timing_action
 from nba_pred.safety_guards import assert_bet_allowed
+from nba_pred.self_improve import (
+    SELF_IMPROVE_REPORT_PATH,
+    load_online_calibrator,
+    load_rl_policy,
+    run_self_improve_cycle,
+)
 from nba_pred.simulator import build_player_prop_pmf, simulate_game_possessions
 
 app = FastAPI(title="NBA Quantitative & Exchange Desk")
@@ -776,13 +782,13 @@ def api_shadow_advisor(req: ShadowAdvisorRequest) -> dict:
     tox = compute_quote_toxicity(req.snapshots)
     vpin = compute_vpin_toxicity(has_trade_prints=req.has_trade_prints)
     tox_score = float(tox.get("toxicity_score") or 0.0)
-    advice = rule_timing_decision(
+    advice = recommend_timing_action(
         edge=req.edge,
         tau=req.tau,
         is_dead_ball=req.is_dead_ball,
         toxicity_score=tox_score,
-        max_toxicity=req.max_toxicity,
         snapshots_remaining=req.snapshots_remaining,
+        policy_bundle=load_rl_policy(),
     )
     return {
         "shadow_only": RL_SHADOW_ONLY,
@@ -790,6 +796,27 @@ def api_shadow_advisor(req: ShadowAdvisorRequest) -> dict:
         "vpin": vpin,
         "timing_advice": advice,
     }
+
+
+@app.get("/api/self-improve")
+def api_self_improve() -> dict:
+    if SELF_IMPROVE_REPORT_PATH.exists():
+        try:
+            return json.loads(SELF_IMPROVE_REPORT_PATH.read_text(encoding="utf-8"))
+        except Exception:
+            pass
+    return {
+        "updated_at_ist": None,
+        "rl_agent": load_rl_policy() or {"shadow_only": RL_SHADOW_ONLY, "trained": False, "n_paths": 0, "min_paths": 200},
+        "online_calibrator": load_online_calibrator() or {"active": False, "decision": "not_run_yet"},
+        "history": [],
+    }
+
+
+@app.post("/api/ops/self-improve")
+def api_ops_self_improve() -> dict:
+    with _OPS_LOCK:
+        return run_self_improve_cycle(trigger_full_retrain=False)
 
 
 @app.post("/api/ops/predict")

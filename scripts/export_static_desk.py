@@ -5,6 +5,7 @@ import json
 import sys
 from datetime import datetime, timezone
 from pathlib import Path
+from zoneinfo import ZoneInfo
 
 ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
@@ -23,6 +24,7 @@ from nba_pred.server import (
     api_onebet_odds,
     api_ops_status,
     api_players,
+    api_self_improve,
     api_summary,
     api_teams,
 )
@@ -68,7 +70,9 @@ def _offline_schedule_verify() -> dict:
 def export_static(out_dir: Path = DOCS_DIR) -> dict:
     data_dir = out_dir / "data"
     data_dir.mkdir(parents=True, exist_ok=True)
-    sync_ts = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
+    now_utc = datetime.now(timezone.utc)
+    sync_ts = now_utc.strftime("%Y-%m-%d %H:%M UTC")
+    sync_ts_ist = now_utc.astimezone(ZoneInfo("Asia/Kolkata")).strftime("%d %b %Y, %I:%M %p IST")
 
     payloads = {
         "summary.json": api_summary(),
@@ -84,6 +88,7 @@ def export_static(out_dir: Path = DOCS_DIR) -> dict:
         "market-validation.json": api_market_validation(),
         "onebet-odds.json": api_onebet_odds(limit=100),
         "gate7b-real.json": api_gate7b_real(),
+        "self-improve.json": api_self_improve(),
     }
 
     written = {}
@@ -97,13 +102,14 @@ def export_static(out_dir: Path = DOCS_DIR) -> dict:
         "<script>\n"
         "window.STATIC_CLOUD_MODE = true;\n"
         f"window.STATIC_SYNC_TIME = {json.dumps(sync_ts)};\n"
+        f"window.STATIC_SYNC_TIME_IST = {json.dumps(sync_ts_ist)};\n"
         "</script>\n"
     )
     html = html.replace("<script>\nconst STATE =", boot_flag + "<script>\nconst STATE =", 1)
     (out_dir / "index.html").write_text(html, encoding="utf-8")
     (out_dir / ".nojekyll").write_text("", encoding="utf-8")
 
-    return {"out_dir": str(out_dir), "sync_time": sync_ts, "files": len(written) + 2}
+    return {"out_dir": str(out_dir), "sync_time": sync_ts, "sync_time_ist": sync_ts_ist, "files": len(written) + 2}
 
 
 if __name__ == "__main__":
