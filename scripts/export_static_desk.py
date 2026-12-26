@@ -113,6 +113,13 @@ def export_static(out_dir: Path = DOCS_DIR) -> dict:
         except Exception:
             pass
 
+    tvp_path = ROOT / "reports" / "totals_vs_pinnacle.json"
+    if tvp_path.exists():
+        try:
+            payloads["totals-vs-pinnacle.json"] = json.loads(tvp_path.read_text(encoding="utf-8"))
+        except Exception:
+            pass
+
     written = {}
     for fname, obj in payloads.items():
         p = data_dir / fname
