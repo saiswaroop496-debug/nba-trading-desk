@@ -1,13 +1,13 @@
 {
-  "updated_at": "2026-12-26T17:17:14.922084+00:00",
+  "updated_at": "2026-12-26T20:17:11.210365+00:00",
   "status": "awaiting_settlements",
-  "n_pinnacle_paired_over_quotes": 120,
-  "n_matched_to_player_id": 113,
-  "n_pending_quotes": 113,
+  "n_pinnacle_paired_over_quotes": 124,
+  "n_matched_to_player_id": 116,
+  "n_pending_quotes": 116,
   "n_pending_games": 8,
   "n_settled_quotes": 0,
   "n_settled_games": 0,
   "by_target": {},
   "overall": null,
-  "note": "113 Pinnacle player-prop quotes across 8 upcoming games are queued and awaiting final box scores."
+  "note": "116 Pinnacle player-prop quotes across 8 upcoming games are queued and awaiting final box scores."
 }
