@@ -206,8 +206,9 @@ def extract_real_quote_trajectories(*, db_path: Path | None = None) -> list[list
     target = db_path or (DATA / "nba.duckdb")
     if not target.exists():
         return []
+    # Chronological trajectory builder: state features strictly use info <= t (NO future close_p leak!)
     con = db(target, read_only=True)
-    trajectories: list[list[dict]] = []
+    dated_trajectories: list[tuple[float, list[dict]]] = []
     try:
         tables = {r[0] for r in con.execute("SHOW TABLES").fetchall()}
         if "market_quotes" in tables:
@@ -225,39 +226,57 @@ def extract_real_quote_trajectories(*, db_path: Path | None = None) -> list[list
                 """
             ).df()
             if not mq_df.empty:
-                # Build Pinnacle reference snapshot lookup per (game_id, market, selection, line_key)
+                mq_df["_ts"] = pd.to_datetime(mq_df["known_at"], utc=True, errors="coerce")
+                mq_df["_prob"] = np.clip(1.0 / mq_df["decimal_price"].to_numpy(dtype=float), 0.01, 0.99)
                 pin_df = mq_df[mq_df["bookmaker"] == "pinnacle"]
+                pin_hist: dict[tuple[str, str, str, str], tuple[np.ndarray, np.ndarray]] = {}
                 pin_close: dict[tuple[str, str, str, str], float] = {}
                 for key, grp in pin_df.groupby(["game_id", "market", "selection", "line_key"]):
-                    last_dec = float(grp.iloc[-1]["decimal_price"])
-                    pin_close[tuple(map(str, key))] = float(np.clip(1.0 / last_dec, 0.01, 0.99))
+                    grp_s = grp.sort_values("_ts")
+                    k_str = tuple(map(str, key))
+                    ts_ns = grp_s["_ts"].astype("int64").to_numpy()
+                    pr = grp_s["_prob"].to_numpy(dtype=float)
+                    pin_hist[k_str] = (ts_ns, pr)
+                    pin_close[k_str] = float(pr[-1])
 
                 for key, grp in mq_df.groupby(["game_id", "bookmaker", "market", "selection", "line_key"]):
                     if len(grp) < 2:
                         continue
-                    gid, _bk, mkt, sel, lkey = [str(x) for x in key]
-                    ref_close = pin_close.get((gid, mkt, sel, lkey))
-                    probs = np.clip(1.0 / grp["decimal_price"].to_numpy(dtype=float), 0.01, 0.99)
-                    close_p = float(ref_close if ref_close is not None else probs[-1])
-                    ts_list = pd.to_datetime(grp["known_at"], utc=True, errors="coerce")
-                    sched = pd.to_datetime(grp["scheduled_start"], utc=True, errors="coerce")
+                    grp_s = grp.sort_values("_ts").reset_index(drop=True)
+                    gid, bk, mkt, sel, lkey = [str(x) for x in key]
+                    base_key = (gid, mkt, sel, lkey)
+                    probs = grp_s["_prob"].to_numpy(dtype=float)
+                    # Reward label ONLY (never used in state features!)
+                    close_p = float(pin_close.get(base_key, probs[-1]))
+                    ts_list = grp_s["_ts"]
+                    sched = pd.to_datetime(grp_s["scheduled_start"], utc=True, errors="coerce")
+                    ph_pair = pin_hist.get(base_key)
                     steps: list[dict] = []
                     n_s = len(probs)
                     for i in range(n_s):
                         p_cur = float(probs[i])
+                        t_cur = ts_list.iloc[i]
+                        t_ns = int(t_cur.value) if pd.notna(t_cur) else 0
                         dt_min = 1.0
                         dp = 0.0
-                        if i > 0 and pd.notna(ts_list.iloc[i]) and pd.notna(ts_list.iloc[i - 1]):
-                            dt_min = max(1.0, (ts_list.iloc[i] - ts_list.iloc[i - 1]).total_seconds() / 60.0)
+                        if i > 0 and pd.notna(t_cur) and pd.notna(ts_list.iloc[i - 1]):
+                            dt_min = max(1.0, (t_cur - ts_list.iloc[i - 1]).total_seconds() / 60.0)
                             dp = abs(p_cur - float(probs[i - 1]))
+                        # Causal ASOF Pinnacle quote observed at or before t_cur (NO future peek)
+                        pin_asof = None
+                        if ph_pair is not None and bk != "pinnacle":
+                            pts_arr, ppr_arr = ph_pair
+                            pos = int(np.searchsorted(pts_arr, t_ns, side="right")) - 1
+                            if pos >= 0:
+                                pin_asof = float(ppr_arr[pos])
+                        causal_edge = float(pin_asof - p_cur) if pin_asof is not None else float(probs[0] - p_cur)
                         vel = (dp / dt_min) / 0.05
-                        cross_diff = abs(p_cur - close_p) / 0.04
+                        cross_diff = (abs(p_cur - pin_asof) / 0.04) if pin_asof is not None else 0.0
                         tox = float(np.clip(0.6 * vel + 0.4 * cross_diff, 0.0, 1.0))
-                        # Pre-tip quote snapshots map to dead-ball/non-live cadence
-                        is_pre = bool(pd.notna(sched.iloc[i]) and pd.notna(ts_list.iloc[i]) and ts_list.iloc[i] <= sched.iloc[i])
+                        is_pre = bool(pd.notna(sched.iloc[i]) and pd.notna(t_cur) and t_cur <= sched.iloc[i])
                         steps.append(
                             {
-                                "edge": float(close_p - p_cur),
+                                "edge": causal_edge,
                                 "toxicity_score": tox,
                                 "is_dead_ball": is_pre,
                                 "snapshots_remaining": int(n_s - 1 - i),
@@ -269,7 +288,8 @@ def extract_real_quote_trajectories(*, db_path: Path | None = None) -> list[list
                                 "is_synthetic": False,
                             }
                         )
-                    trajectories.append(steps)
+                    end_ts = float(ts_list.dropna().iloc[-1].timestamp()) if not ts_list.dropna().empty else 0.0
+                    dated_trajectories.append((end_ts, steps))
 
         if "exchange_orderbook" in tables:
             ob_df = con.execute(
@@ -282,13 +302,20 @@ def extract_real_quote_trajectories(*, db_path: Path | None = None) -> list[list
             ).df()
             if not ob_df.empty:
                 for _key, grp in ob_df.groupby(["exchange", "market_ticker", "market", "selection"]):
-                    # Split around gap markers cleanly (no forward-fill across gaps)
                     clean_seg: list[dict] = []
+                    last_ts = 0.0
                     for r in grp.itertuples():
                         is_gap = (pd.isna(r.mid_prob)) or (str(r.knowledge_basis or "") == "gap_marker")
                         if is_gap:
                             if len(clean_seg) >= 2:
-                                trajectories.append(clean_seg)
+                                open_p = clean_seg[0]["mid_prob"]
+                                close_p = clean_seg[-1]["mid_prob"]
+                                for idx, st in enumerate(clean_seg):
+                                    st["close_mid_prob"] = close_p
+                                    # Strictly causal edge (no future close_p peek!)
+                                    st["edge"] = float(open_p - st["mid_prob"])
+                                    st["snapshots_remaining"] = len(clean_seg) - 1 - idx
+                                dated_trajectories.append((last_ts, clean_seg))
                             clean_seg = []
                             continue
                         p_mid = float(np.clip(r.mid_prob, 0.01, 0.99))
@@ -297,6 +324,9 @@ def extract_real_quote_trajectories(*, db_path: Path | None = None) -> list[list
                             if pd.notna(r.best_ask_prob) and pd.notna(r.best_bid_prob)
                             else 0.02
                         )
+                        obs_ts = pd.to_datetime(r.observed_at, utc=True, errors="coerce")
+                        if pd.notna(obs_ts):
+                            last_ts = float(obs_ts.timestamp())
                         clean_seg.append(
                             {
                                 "mid_prob": p_mid,
@@ -309,15 +339,18 @@ def extract_real_quote_trajectories(*, db_path: Path | None = None) -> list[list
                             }
                         )
                     if len(clean_seg) >= 2:
+                        open_p = clean_seg[0]["mid_prob"]
                         close_p = clean_seg[-1]["mid_prob"]
                         for idx, st in enumerate(clean_seg):
                             st["close_mid_prob"] = close_p
-                            st["edge"] = float(close_p - st["mid_prob"])
+                            st["edge"] = float(open_p - st["mid_prob"])
                             st["snapshots_remaining"] = len(clean_seg) - 1 - idx
-                        trajectories.append(clean_seg)
+                        dated_trajectories.append((last_ts, clean_seg))
     finally:
         con.close()
-    return trajectories
+    # Sort strictly chronologically by trajectory end timestamp so 80/20 split is truly forward OOS
+    dated_trajectories.sort(key=lambda item: item[0])
+    return [t for _, t in dated_trajectories]
 
 
 def _eval_policy_clv(paths: list[list[dict]], policy: dict[str, str], *, tau: float = 0.02) -> tuple[float, float]:

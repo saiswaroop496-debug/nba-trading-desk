@@ -64,11 +64,16 @@ def run_daily(seasons: list[int] | None = None, sim_draws: int = 1200, trigger_r
     summary["paper_settlements"] = reconcile_paper_settlements()
     summary["onebet_settlements"] = reconcile_onebet_settlements()
 
+    # Score upcoming slate FIRST so prediction_archive is always populated before self-improve cycle
+    slate = score_upcoming_slate(min_season=2027, sim_draws=sim_draws)
+    summary["priced_games"] = len(slate)
+
     try:
         si = run_self_improve_cycle(trigger_full_retrain=trigger_retrain)
         summary["self_improve"] = {
             "updated_at_ist": si.get("updated_at_ist"),
             "archive_settled": si.get("archive_settlement", {}).get("total_settled"),
+            "archive_total": si.get("archive_settlement", {}).get("total_archived"),
             "rl_n_paths": si.get("rl_agent", {}).get("n_paths"),
             "rl_trained": si.get("rl_agent", {}).get("trained"),
             "cal_decision": si.get("online_calibrator", {}).get("decision"),
@@ -76,9 +81,6 @@ def run_daily(seasons: list[int] | None = None, sim_draws: int = 1200, trigger_r
         }
     except Exception as exc:
         summary["self_improve_error"] = str(exc)
-
-    slate = score_upcoming_slate(min_season=2027, sim_draws=sim_draws)
-    summary["priced_games"] = len(slate)
 
     try:
         diag = run_diagnostic()

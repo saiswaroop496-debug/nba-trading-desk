@@ -1,5 +1,5 @@
 {
-  "checked_at": "2026-12-26T16:11:13.784133+00:00",
+  "checked_at": "2026-12-26T16:33:03.960726+00:00",
   "leakage_scanner": {
     "passed": true,
     "retrospective_rows_with_known_at": 0,
@@ -22,15 +22,15 @@
   },
   "source_drift_scanner": {
     "games_max_date": "2026-12-25",
-    "availability_max_known_at": "2026-12-26 16:10:25.326301+00:00",
-    "live_state_max_known_at": "2026-12-26 16:10:24.619470+00:00",
+    "availability_max_known_at": "2026-12-26 14:48:22.514798+00:00",
+    "live_state_max_known_at": "2026-12-26 14:48:21.349309+00:00",
     "official_refs_max_date": "2026-12-26",
     "games_age_days": 1.0,
     "data_stale_alert": false,
     "exchange_orderbook_rows": 0,
     "exchange_browser_scrape_rows": 0,
     "exchange_max_known_at": null,
-    "availability_lead_hours_mean": 11.98,
+    "availability_lead_hours_mean": 12.26,
     "availability_lead_hours_std": 11.01,
     "availability_lead_hours_by_source": {
       "browser_scrape": {
@@ -39,14 +39,14 @@
         "std": null
       },
       "api": {
-        "count": 104143,
-        "mean": 11.98,
+        "count": 381823,
+        "mean": 12.26,
         "std": 11.01
       }
     },
     "browser_scrape_lead_hours_mean": null,
     "browser_scrape_lead_hours_std": null,
-    "api_lead_hours_mean": 11.98,
+    "api_lead_hours_mean": 12.26,
     "api_lead_hours_std": 11.01,
     "ece_drift_alert": {
       "triggered": false,
@@ -63,8 +63,37 @@
   },
   "settlement_revision_alerts": {
     "window_days": 30,
-    "checked_fills": 0,
-    "alert_count": 0,
-    "alerts": []
+    "checked_fills": 4,
+    "alert_count": 4,
+    "alerts": [
+      {
+        "client_order_id": "paper-9eec245901db",
+        "game_id": "0022600312",
+        "reason": "settlement_pnl_mismatch",
+        "recorded_pnl": 91.8,
+        "current_pnl": 94.46
+      },
+      {
+        "client_order_id": "paper-acc77d8b93b8",
+        "game_id": "0022600315",
+        "reason": "settlement_pnl_mismatch",
+        "recorded_pnl": 99.93,
+        "current_pnl": 102.67
+      },
+      {
+        "client_order_id": "paper-c70dd5c96ca4",
+        "game_id": "0022600313",
+        "reason": "settlement_pnl_mismatch",
+        "recorded_pnl": 170.42,
+        "current_pnl": 173.44
+      },
+      {
+        "client_order_id": "paper-d7b46c45cced",
+        "game_id": "0022600314",
+        "reason": "settlement_pnl_mismatch",
+        "recorded_pnl": 80.59,
+        "current_pnl": 83.11
+      }
+    ]
   }
 }

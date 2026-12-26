@@ -4,7 +4,7 @@ from __future__ import annotations
 import hashlib
 import json
 import uuid
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
 
@@ -574,8 +574,79 @@ def reconcile_paper_settlements(
     return {"updated": updated, "restated": restated_count}
 
 
+def _resolve_onebet_game_id(
+    match_text: str,
+    known_at: Any = None,
+    db_path: Path | None = None,
+) -> str | None:
+    """Resolve 'PHI @ LAL' style match text to canonical games.game_id via dim_teams."""
+    target = Path(db_path or (DATA / "nba.duckdb"))
+    if not target.exists() or not match_text:
+        return None
+    parts = [p.strip().upper() for p in str(match_text).split("@")]
+    if len(parts) != 2:
+        return None
+    away_abbr, home_abbr = parts
+    ref_ts = pd.Timestamp(known_at) if known_at is not None else pd.Timestamp.now(tz="UTC")
+    if ref_ts.tzinfo is None:
+        ref_ts = ref_ts.tz_localize("UTC")
+    start = (ref_ts - timedelta(days=3)).to_pydatetime()
+    end = (ref_ts + timedelta(days=2)).to_pydatetime()
+    con = db(target, read_only=True)
+    try:
+        rows = con.execute(
+            """
+            SELECT g.game_id
+            FROM games g
+            JOIN dim_teams ht ON ht.team_id = g.home_team_id
+            JOIN dim_teams at_dim ON at_dim.team_id = g.away_team_id
+            WHERE UPPER(ht.abbreviation) = ? AND UPPER(at_dim.abbreviation) = ?
+              AND g.scheduled_start BETWEEN ? AND ?
+            ORDER BY g.scheduled_start DESC
+            LIMIT 1
+            """,
+            [home_abbr, away_abbr, start, end],
+        ).fetchall()
+        return str(rows[0][0]) if rows else None
+    finally:
+        con.close()
+
+
+def backfill_onebet_game_ids(db_path: Path | None = None) -> dict[str, int]:
+    """Backfill NULL game_ids in onebet_odds from match_text."""
+    target = Path(db_path or (DATA / "nba.duckdb"))
+    if not target.exists():
+        return {"total_null": 0, "fixed": 0}
+    con = db(target)
+    try:
+        tables = {r[0] for r in con.execute("SHOW TABLES").fetchall()}
+        if "onebet_odds" not in tables:
+            return {"total_null": 0, "fixed": 0}
+        null_rows = con.execute(
+            "SELECT record_id, match_text, known_at FROM onebet_odds WHERE game_id IS NULL"
+        ).fetchall()
+    finally:
+        con.close()
+
+    resolved_updates: list[tuple[str, str]] = []
+    for rid, mt, ka in null_rows:
+        gid = _resolve_onebet_game_id(mt, ka, target)
+        if gid:
+            resolved_updates.append((gid, rid))
+
+    if resolved_updates:
+        con = db(target)
+        try:
+            for gid, rid in resolved_updates:
+                con.execute("UPDATE onebet_odds SET game_id = ? WHERE record_id = ?", [gid, rid])
+        finally:
+            con.close()
+    return {"total_null": len(null_rows), "fixed": len(resolved_updates)}
+
+
 def reconcile_onebet_settlements(db_path: Path | None = None) -> dict[str, int]:
     """Settle open ``onebet_odds`` rows against final ``team_game_logs`` / ``player_game_logs``."""
+    backfill_onebet_game_ids(db_path=db_path)
     con = db(db_path or (DATA / "nba.duckdb"))
     updated = 0
     try:

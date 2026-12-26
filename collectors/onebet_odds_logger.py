@@ -43,6 +43,13 @@ def add(
         else {"ev_pct": None, "decision": "NO_FAIR", "stake_inr": 0}
     )
     now_iso = datetime.now(timezone.utc).isoformat()
+    if game_id is None:
+        try:
+            from nba_pred.paper import _resolve_onebet_game_id
+
+            game_id = _resolve_onebet_game_id(match, now_iso, db_path)
+        except Exception:
+            game_id = None
     rid = hashlib.sha1(f"{match}|{market}|{selection}|{line}|{now_iso}".encode()).hexdigest()[:16]
     c = _con(db_path)
     try:
