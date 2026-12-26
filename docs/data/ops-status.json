@@ -1,6 +1,6 @@
 {
   "monitor": {
-    "checked_at": "2026-12-26T16:35:50.667623+00:00",
+    "checked_at": "2026-12-26T16:40:40.727300+00:00",
     "leakage_scanner": {
       "passed": true,
       "retrospective_rows_with_known_at": 0,
@@ -23,8 +23,8 @@
     },
     "source_drift_scanner": {
       "games_max_date": "2026-12-25",
-      "availability_max_known_at": "2026-12-26 16:35:12.868962+00:00",
-      "live_state_max_known_at": "2026-12-26 16:35:12.634022+00:00",
+      "availability_max_known_at": "2026-12-26 16:39:55.359501+00:00",
+      "live_state_max_known_at": "2026-12-26 16:39:55.148722+00:00",
       "official_refs_max_date": "2026-12-26",
       "games_age_days": 1.0,
       "data_stale_alert": false,
@@ -40,7 +40,7 @@
           "std": null
         },
         "api": {
-          "count": 104144,
+          "count": 104148,
           "mean": 11.98,
           "std": 11.01
         }
@@ -75,9 +75,9 @@
     "games": 2698,
     "team_game_logs": 3844,
     "player_game_logs": 42881,
-    "availability": 104144,
+    "availability": 104148,
     "daily_odds": 21903,
-    "market_quotes": 21856,
+    "market_quotes": 22550,
     "exchange_orderbook": 0,
     "live_game_state": 18,
     "lineup_observations": 55497,
@@ -100,7 +100,7 @@
       "status": "Out",
       "reason": "Heel",
       "source_kind": "espn_live_injuries",
-      "known_at": "2026-12-26 16:35:12.868962+00",
+      "known_at": "2026-12-26 16:39:55.359501+00",
       "scheduled_start": "2026-12-27 01:00:00+00"
     },
     {
@@ -110,7 +110,7 @@
       "status": "Out",
       "reason": "Oblique",
       "source_kind": "espn_live_injuries",
-      "known_at": "2026-12-26 16:35:12.868962+00",
+      "known_at": "2026-12-26 16:39:55.359501+00",
       "scheduled_start": "2026-12-27 00:00:00+00"
     },
     {
@@ -120,7 +120,7 @@
       "status": "Out",
       "reason": "Calf",
       "source_kind": "espn_live_injuries",
-      "known_at": "2026-12-26 16:35:12.868962+00",
+      "known_at": "2026-12-26 16:39:55.359501+00",
       "scheduled_start": "2026-12-27 23:00:00+00"
     },
     {
@@ -130,7 +130,7 @@
       "status": "Out",
       "reason": "Hamstring",
       "source_kind": "espn_live_injuries",
-      "known_at": "2026-12-26 16:35:12.868962+00",
+      "known_at": "2026-12-26 16:39:55.359501+00",
       "scheduled_start": "2026-12-27 03:30:00+00"
     },
     {
@@ -140,7 +140,7 @@
       "status": "Out",
       "reason": "Knee",
       "source_kind": "espn_live_injuries",
-      "known_at": "2026-12-26 16:35:12.868962+00",
+      "known_at": "2026-12-26 16:39:55.359501+00",
       "scheduled_start": "2026-12-26 20:30:00+00"
     },
     {
@@ -150,7 +150,7 @@
       "status": "Out",
       "reason": "Ankle",
       "source_kind": "espn_live_injuries",
-      "known_at": "2026-12-26 16:35:12.868962+00",
+      "known_at": "2026-12-26 16:39:55.359501+00",
       "scheduled_start": "2026-12-27 01:00:00+00"
     },
     {
@@ -160,7 +160,7 @@
       "status": "Out",
       "reason": "Ankle",
       "source_kind": "espn_live_injuries",
-      "known_at": "2026-12-26 16:35:12.868962+00",
+      "known_at": "2026-12-26 16:39:55.359501+00",
       "scheduled_start": "2026-12-26 20:30:00+00"
     },
     {
@@ -170,7 +170,7 @@
       "status": "Out",
       "reason": "Achilles",
       "source_kind": "espn_live_injuries",
-      "known_at": "2026-12-26 16:35:12.868962+00",
+      "known_at": "2026-12-26 16:39:55.359501+00",
       "scheduled_start": "2026-12-26 20:30:00+00"
     },
     {
@@ -180,18 +180,18 @@
       "status": "Out",
       "reason": "Hamstring",
       "source_kind": "espn_live_injuries",
-      "known_at": "2026-12-26 16:35:12.868962+00",
+      "known_at": "2026-12-26 16:39:55.359501+00",
       "scheduled_start": "2026-12-26 22:00:00+00"
     },
     {
-      "game_id": "0022600444",
-      "team_abbr": "PHX",
-      "player_name": "Collin Gillespie",
-      "status": "Out",
-      "reason": "Ankle",
+      "game_id": "0022600455",
+      "team_abbr": "MIN",
+      "player_name": "Jonathan Kuminga",
+      "status": "Day-To-Day",
+      "reason": "Foot",
       "source_kind": "espn_live_injuries",
-      "known_at": "2026-12-26 16:35:12.868962+00",
-      "scheduled_start": "2026-12-27 01:00:00+00"
+      "known_at": "2026-12-26 16:39:55.359501+00",
+      "scheduled_start": "2026-12-28 01:30:00+00"
     },
     {
       "game_id": "0022600443",
@@ -200,7 +200,7 @@
       "status": "Day-To-Day",
       "reason": "Hip",
       "source_kind": "espn_live_injuries",
-      "known_at": "2026-12-26 16:35:12.868962+00",
+      "known_at": "2026-12-26 16:39:55.359501+00",
       "scheduled_start": "2026-12-27 01:00:00+00"
     },
     {
@@ -210,7 +210,7 @@
       "status": "Out",
       "reason": "Calf",
       "source_kind": "espn_live_injuries",
-      "known_at": "2026-12-26 16:35:12.868962+00",
+      "known_at": "2026-12-26 16:39:55.359501+00",
       "scheduled_start": "2026-12-26 20:30:00+00"
     },
     {
@@ -220,7 +220,7 @@
       "status": "Out",
       "reason": "Knee",
       "source_kind": "espn_live_injuries",
-      "known_at": "2026-12-26 16:35:12.868962+00",
+      "known_at": "2026-12-26 16:39:55.359501+00",
       "scheduled_start": "2026-12-27 01:00:00+00"
     },
     {
@@ -230,7 +230,7 @@
       "status": "Out",
       "reason": "Thumb",
       "source_kind": "espn_live_injuries",
-      "known_at": "2026-12-26 16:35:12.868962+00",
+      "known_at": "2026-12-26 16:39:55.359501+00",
       "scheduled_start": "2026-12-28 01:00:00+00"
     },
     {
@@ -240,7 +240,7 @@
       "status": "Out",
       "reason": "Calf",
       "source_kind": "espn_live_injuries",
-      "known_at": "2026-12-26 16:35:12.868962+00",
+      "known_at": "2026-12-26 16:39:55.359501+00",
       "scheduled_start": "2026-12-27 23:00:00+00"
     },
     {
@@ -250,18 +250,18 @@
       "status": "Out",
       "reason": "Knee",
       "source_kind": "espn_live_injuries",
-      "known_at": "2026-12-26 16:35:12.868962+00",
+      "known_at": "2026-12-26 16:39:55.359501+00",
       "scheduled_start": "2026-12-27 23:00:00+00"
     },
     {
-      "game_id": "0022600450",
-      "team_abbr": "MIL",
-      "player_name": "Nate Ament",
+      "game_id": "0022600455",
+      "team_abbr": "MIN",
+      "player_name": "Joan Beringer",
       "status": "Out",
-      "reason": "Back",
+      "reason": "Knee",
       "source_kind": "espn_live_injuries",
-      "known_at": "2026-12-26 16:35:12.868962+00",
-      "scheduled_start": "2026-12-27 23:00:00+00"
+      "known_at": "2026-12-26 16:39:55.359501+00",
+      "scheduled_start": "2026-12-28 01:30:00+00"
     },
     {
       "game_id": "0022600445",
@@ -270,7 +270,7 @@
       "status": "Out",
       "reason": "Knee",
       "source_kind": "espn_live_injuries",
-      "known_at": "2026-12-26 16:35:12.868962+00",
+      "known_at": "2026-12-26 16:39:55.359501+00",
       "scheduled_start": "2026-12-27 03:30:00+00"
     },
     {
@@ -280,18 +280,18 @@
       "status": "Out",
       "reason": "Hamstring",
       "source_kind": "espn_live_injuries",
-      "known_at": "2026-12-26 16:35:12.868962+00",
+      "known_at": "2026-12-26 16:39:55.359501+00",
       "scheduled_start": "2026-12-26 20:30:00+00"
     },
     {
-      "game_id": "0022600450",
-      "team_abbr": "MIL",
-      "player_name": "Tyler Herro",
-      "status": "Out",
-      "reason": "Back",
+      "game_id": "0022600442",
+      "team_abbr": "ORL",
+      "player_name": "Jase Richardson",
+      "status": "Day-To-Day",
+      "reason": "Concussion",
       "source_kind": "espn_live_injuries",
-      "known_at": "2026-12-26 16:35:12.868962+00",
-      "scheduled_start": "2026-12-27 23:00:00+00"
+      "known_at": "2026-12-26 16:39:55.359501+00",
+      "scheduled_start": "2026-12-27 00:00:00+00"
     },
     {
       "game_id": "0022600440",
@@ -300,7 +300,7 @@
       "status": "Day-To-Day",
       "reason": "Calf",
       "source_kind": "espn_live_injuries",
-      "known_at": "2026-12-26 16:35:12.868962+00",
+      "known_at": "2026-12-26 16:39:55.359501+00",
       "scheduled_start": "2026-12-26 22:00:00+00"
     },
     {
@@ -310,7 +310,7 @@
       "status": "Day-To-Day",
       "reason": "Groin",
       "source_kind": "espn_live_injuries",
-      "known_at": "2026-12-26 16:35:12.868962+00",
+      "known_at": "2026-12-26 16:39:55.359501+00",
       "scheduled_start": "2026-12-26 18:00:00+00"
     },
     {
@@ -320,17 +320,17 @@
       "status": "Out",
       "reason": "Illness",
       "source_kind": "espn_live_injuries",
-      "known_at": "2026-12-26 16:35:12.868962+00",
+      "known_at": "2026-12-26 16:39:55.359501+00",
       "scheduled_start": "2026-12-27 20:30:00+00"
     },
     {
       "game_id": "0022600442",
       "team_abbr": "ORL",
-      "player_name": "Jase Richardson",
-      "status": "Day-To-Day",
-      "reason": "Concussion",
+      "player_name": "Izaiyah Nelson",
+      "status": "Out",
+      "reason": "Ankle",
       "source_kind": "espn_live_injuries",
-      "known_at": "2026-12-26 16:35:12.868962+00",
+      "known_at": "2026-12-26 16:39:55.359501+00",
       "scheduled_start": "2026-12-27 00:00:00+00"
     },
     {
@@ -340,7 +340,7 @@
       "status": "Out",
       "reason": "Knee",
       "source_kind": "espn_live_injuries",
-      "known_at": "2026-12-26 16:35:12.868962+00",
+      "known_at": "2026-12-26 16:39:55.359501+00",
       "scheduled_start": "2026-12-28 01:30:00+00"
     },
     {
@@ -350,7 +350,7 @@
       "status": "Out",
       "reason": "Illness",
       "source_kind": "espn_live_injuries",
-      "known_at": "2026-12-26 16:35:12.868962+00",
+      "known_at": "2026-12-26 16:39:55.359501+00",
       "scheduled_start": "2026-12-28 01:30:00+00"
     },
     {
@@ -360,7 +360,7 @@
       "status": "Out",
       "reason": "Groin",
       "source_kind": "espn_live_injuries",
-      "known_at": "2026-12-26 16:35:12.868962+00",
+      "known_at": "2026-12-26 16:39:55.359501+00",
       "scheduled_start": "2026-12-26 20:30:00+00"
     },
     {
@@ -370,7 +370,7 @@
       "status": "Out",
       "reason": "Ankle",
       "source_kind": "espn_live_injuries",
-      "known_at": "2026-12-26 16:35:12.868962+00",
+      "known_at": "2026-12-26 16:39:55.359501+00",
       "scheduled_start": "2026-12-27 03:30:00+00"
     },
     {
@@ -380,7 +380,7 @@
       "status": "Out",
       "reason": "Achilles",
       "source_kind": "espn_live_injuries",
-      "known_at": "2026-12-26 16:35:12.868962+00",
+      "known_at": "2026-12-26 16:39:55.359501+00",
       "scheduled_start": "2026-12-27 23:00:00+00"
     },
     {
@@ -390,7 +390,7 @@
       "status": "Out",
       "reason": "Ankle",
       "source_kind": "espn_live_injuries",
-      "known_at": "2026-12-26 16:35:12.868962+00",
+      "known_at": "2026-12-26 16:39:55.359501+00",
       "scheduled_start": "2026-12-27 00:00:00+00"
     },
     {
@@ -400,28 +400,18 @@
       "status": "Out",
       "reason": "Shoulder",
       "source_kind": "espn_live_injuries",
-      "known_at": "2026-12-26 16:35:12.868962+00",
+      "known_at": "2026-12-26 16:39:55.359501+00",
       "scheduled_start": "2026-12-27 03:30:00+00"
     },
     {
-      "game_id": "0022600442",
-      "team_abbr": "ORL",
-      "player_name": "Izaiyah Nelson",
+      "game_id": "0022600444",
+      "team_abbr": "PHX",
+      "player_name": "Collin Gillespie",
       "status": "Out",
       "reason": "Ankle",
       "source_kind": "espn_live_injuries",
-      "known_at": "2026-12-26 16:35:12.868962+00",
-      "scheduled_start": "2026-12-27 00:00:00+00"
-    },
-    {
-      "game_id": "0022600455",
-      "team_abbr": "MIN",
-      "player_name": "Joan Beringer",
-      "status": "Out",
-      "reason": "Knee",
-      "source_kind": "espn_live_injuries",
-      "known_at": "2026-12-26 16:35:12.868962+00",
-      "scheduled_start": "2026-12-28 01:30:00+00"
+      "known_at": "2026-12-26 16:39:55.359501+00",
+      "scheduled_start": "2026-12-27 01:00:00+00"
     },
     {
       "game_id": "0022600449",
@@ -430,7 +420,7 @@
       "status": "Out",
       "reason": "Groin",
       "source_kind": "espn_live_injuries",
-      "known_at": "2026-12-26 16:35:12.868962+00",
+      "known_at": "2026-12-26 16:39:55.359501+00",
       "scheduled_start": "2026-12-27 23:00:00+00"
     },
     {
@@ -440,8 +430,18 @@
       "status": "Out",
       "reason": "Hand",
       "source_kind": "espn_live_injuries",
-      "known_at": "2026-12-26 16:35:12.868962+00",
+      "known_at": "2026-12-26 16:39:55.359501+00",
       "scheduled_start": "2026-12-27 01:00:00+00"
+    },
+    {
+      "game_id": "0022600450",
+      "team_abbr": "MIL",
+      "player_name": "Tyler Herro",
+      "status": "Out",
+      "reason": "Back",
+      "source_kind": "espn_live_injuries",
+      "known_at": "2026-12-26 16:39:55.359501+00",
+      "scheduled_start": "2026-12-27 23:00:00+00"
     }
   ],
   "exchange_orderbook": []
