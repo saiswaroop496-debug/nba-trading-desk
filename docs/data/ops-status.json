@@ -1,6 +1,6 @@
 {
   "monitor": {
-    "checked_at": "2026-12-26T16:42:31.290336+00:00",
+    "checked_at": "2026-12-26T17:00:17.837963+00:00",
     "leakage_scanner": {
       "passed": true,
       "retrospective_rows_with_known_at": 0,

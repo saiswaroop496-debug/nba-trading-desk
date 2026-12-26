@@ -1,6 +1,8 @@
 """Walk-forward Player Props feature builder, TimesFM XReg + 9-Quantile CDF engine, and OOS evaluator."""
 from __future__ import annotations
 
+from typing import Any
+
 import numpy as np
 import pandas as pd
 
@@ -373,11 +375,120 @@ def detect_bimodal_role(recent_logs: pd.DataFrame, recent_games: int = 12) -> di
     pts_std = float(pts_s.std(ddof=1)) if len(pts_s) > 1 else 0.0
     min_mean = float(min_s.mean()) if len(min_s) > 0 else 0.0
     is_bimodal = bool(((min_std > 7.5) or (pts_std > 9.0)) and (min_mean < 31.0))
+    # Continuous role-swing shrinkage weight (replaces hard cliff for borderline players like min_std=7.0)
+    disp_score = max((min_std - 4.0) / 4.0, (pts_std - 5.0) / 5.0)
+    role_weight = float(np.clip(disp_score, 0.0, 1.0)) if min_mean < 32.0 else float(np.clip(0.5 * disp_score, 0.0, 0.5))
     return {
         "is_bimodal": is_bimodal,
+        "role_weight": round(role_weight, 4),
         "min_std": round(min_std, 2),
         "pts_std": round(pts_std, 2),
         "min_mean": round(min_mean, 2),
+    }
+
+
+def predict_prop_prob_over(
+    model: PooledXRegQuantileForecaster,
+    snap_row: pd.DataFrame,
+    line: float,
+    recent_logs: pd.DataFrame | None = None,
+    *,
+    target: str = "pts",
+    starter_min_threshold: float = 28.0,
+) -> dict[str, Any]:
+    """Predict P(target > line) with continuous bimodal shrinkage & script-conditioned rate × minutes.
+
+    Computes ``rate | script`` and ``minutes | script`` separately for starter (``min >= 28``)
+    and bench (``min < 28``) scripts, mixes the resulting CDF probabilities by recent start
+    frequency, and shrinks smoothly toward that two-script mixture using ``role_weight``
+    (max blend 0.65) instead of a hard binary cutoff. Does NOT average quantiles.
+    """
+    from scipy.stats import norm
+
+    p_base = float(np.clip(model.predict_prob_over(snap_row, np.array([float(line)]))[0], 0.01, 0.99))
+    bimodal = detect_bimodal_role(recent_logs if recent_logs is not None else pd.DataFrame())
+    role_w = float(bimodal.get("role_weight", 0.0))
+    if role_w <= 0.05 or recent_logs is None or recent_logs.empty:
+        return {
+            "p_over": p_base,
+            "is_bimodal": bool(bimodal.get("is_bimodal", False)),
+            "role_weight": role_w,
+            "p_base": p_base,
+            "bimodal_info": bimodal,
+            "mixture_applied": False,
+        }
+
+    sub = recent_logs.tail(12).copy()
+    if target == "pra":
+        vals = (
+            pd.to_numeric(sub.get("pts"), errors="coerce").fillna(0.0)
+            + pd.to_numeric(sub.get("reb"), errors="coerce").fillna(0.0)
+            + pd.to_numeric(sub.get("ast"), errors="coerce").fillna(0.0)
+        )
+    else:
+        vals = pd.to_numeric(sub.get(target), errors="coerce")
+    mins = pd.to_numeric(sub.get("min"), errors="coerce")
+    valid = vals.notna() & mins.notna() & (mins > 0)
+    vals = vals[valid]
+    mins = mins[valid]
+    if len(vals) < 6:
+        return {
+            "p_over": p_base,
+            "is_bimodal": bool(bimodal.get("is_bimodal", False)),
+            "role_weight": role_w,
+            "p_base": p_base,
+            "bimodal_info": bimodal,
+            "mixture_applied": False,
+        }
+
+    starter_mask = mins >= starter_min_threshold
+    bench_mask = ~starter_mask
+    if starter_mask.sum() < 2 or bench_mask.sum() < 2:
+        return {
+            "p_over": p_base,
+            "is_bimodal": bool(bimodal.get("is_bimodal", False)),
+            "role_weight": role_w,
+            "p_base": p_base,
+            "bimodal_info": bimodal,
+            "mixture_applied": False,
+        }
+
+    # Condition BOTH rate AND minutes on the SAME script (fixes bench-rate * starter-minutes bug)
+    def _script_dist(v_s: pd.Series, m_s: pd.Series, min_sd_floor: float) -> tuple[float, float, float, float]:
+        rates = (v_s / m_s).to_numpy(dtype=float)
+        mv = m_s.to_numpy(dtype=float)
+        r_mu = float(np.mean(rates))
+        r_sd = float(np.std(rates, ddof=1)) if len(rates) > 1 else 0.12
+        m_mu = float(np.mean(mv))
+        m_sd = float(np.std(mv, ddof=1)) if len(mv) > 1 else 3.0
+        mu = r_mu * m_mu
+        # Var(R * M) approx mu_M^2 * var_R + mu_R^2 * var_M
+        sd = float(np.sqrt(max(min_sd_floor ** 2, (m_mu ** 2) * (r_sd ** 2) + (r_mu ** 2) * (m_sd ** 2))))
+        return mu, sd, r_mu, m_mu
+
+    p_start = float(starter_mask.mean())
+    s_mu, s_sd, s_rate, s_min = _script_dist(vals[starter_mask], mins[starter_mask], 3.5)
+    b_mu, b_sd, b_rate, b_min = _script_dist(vals[bench_mask], mins[bench_mask], 3.0)
+    p_over_start = float(norm.sf(float(line), loc=s_mu, scale=s_sd))
+    p_over_bench = float(norm.sf(float(line), loc=b_mu, scale=b_sd))
+    p_mix_cdf = p_start * p_over_start + (1.0 - p_start) * p_over_bench
+
+    blend = float(np.clip(0.65 * role_w, 0.0, 0.65))
+    p_final = float(np.clip((1.0 - blend) * p_base + blend * p_mix_cdf, 0.01, 0.99))
+    return {
+        "p_over": p_final,
+        "is_bimodal": bool(bimodal.get("is_bimodal", False)),
+        "role_weight": role_w,
+        "blend_weight": round(blend, 4),
+        "p_base": p_base,
+        "p_start_freq": round(p_start, 3),
+        "starter_rate_pm": round(s_rate, 4),
+        "starter_min_mean": round(s_min, 2),
+        "bench_rate_pm": round(b_rate, 4),
+        "bench_min_mean": round(b_min, 2),
+        "p_mix_cdf": round(p_mix_cdf, 5),
+        "bimodal_info": bimodal,
+        "mixture_applied": True,
     }
 
 

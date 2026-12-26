@@ -27,7 +27,8 @@ if str(ROOT / "src") not in sys.path:
     sys.path.insert(0, str(ROOT / "src"))
 
 from nba_pred.audit import brier_score, log_loss, paired_bootstrap_delta_logloss
-from nba_pred.props import build_upcoming_player_snapshots
+from nba_pred.prop_context import build_prop_context
+from nba_pred.props import build_upcoming_player_snapshots, predict_prop_prob_over
 from scripts.cross_book_diagnostic import _PROP_TARGET_MAP, _norm_player_name, _pair_devig_book
 
 DB_PATH = ROOT / "data" / "warehouse" / "nba.duckdb"
@@ -104,7 +105,7 @@ def run_benchmark(
         players_df = con.execute("SELECT player_id, full_name FROM dim_players").df()
         pgl_df = con.execute(
             """
-            SELECT game_id, player_id, pts, reb, ast, min
+            SELECT game_id, CAST(game_date AS VARCHAR) AS game_date, player_id, pts, reb, ast, min
             FROM player_game_logs
             WHERE min > 0 AND pts IS NOT NULL
             """
@@ -148,56 +149,83 @@ def run_benchmark(
     pending = matched[matched["pts"].isna()].copy()
     settled = matched[matched["pts"].notna()].copy()
 
-    # Load props XReg+Q9 bundle and score settled rows
+    # Load props XReg+Q9 bundle and score settled rows using REAL ASOF prop_context + bimodal detector
     scored_rows: list[dict[str, Any]] = []
     if not settled.empty and bundle_path.exists():
         bundle = joblib.load(bundle_path)
         props_models = bundle.get("props_models", {})
-        for (gid, gdate, mkt), grp in settled.groupby(["game_id", "game_date", "market"]):
-            tgt = _PROP_TARGET_MAP.get(str(mkt))
+        ctx_cache: dict[tuple[str, str], dict[str, Any]] = {}
+        snap_cache: dict[tuple[str, str], pd.DataFrame] = {}
+        recent_cache: dict[tuple[str, str], pd.DataFrame] = {}
+        pgl_sorted = pgl_df.sort_values("game_date")
+
+        for r in settled.itertuples():
+            gid = str(r.game_id)
+            pid = str(r.player_id)
+            gdate = str(r.game_date)[:10]
+            mkt = str(r.market)
+            tgt = _PROP_TARGET_MAP.get(mkt)
             if not tgt or tgt not in props_models:
                 continue
-            pids = grp["player_id"].astype(str).unique().tolist()
-            snaps = build_upcoming_player_snapshots(
-                pids,
-                as_of_date=str(gdate)[:10],
-                is_home=True,
-                opp_def_rating_ema10=113.0,
-                expected_game_pace=99.5,
-                expected_team_ortg=113.0,
-                rest_hours=48.0,
-                is_b2b=False,
-                delta_vacant_minutes=0.0,
-                is_playoff=False,
-                min_season=2025,
-            )
-            if snaps.empty:
-                continue
-            model = props_models[tgt]
-            for r in grp.itertuples():
-                actual = float(r.pts if tgt == "pts" else r.pra)
-                line = float(r.line_key)
-                if actual == line:
-                    continue  # push excluded
-                sub_s = snaps[snaps["player_id"].astype(str) == str(r.player_id)]
-                if sub_s.empty:
+            actual = float(r.pts if tgt == "pts" else r.pra)
+            line = float(r.line_key)
+            if actual == line:
+                continue  # push excluded
+
+            ck = (gid, pid)
+            if ck not in ctx_cache:
+                try:
+                    ctx = build_prop_context(gid, pid, db_path=db_path)
+                except Exception:
                     continue
-                p_over_m = float(np.clip(model.predict_prob_over(sub_s, np.array([line]))[0], 0.01, 0.99))
-                scored_rows.append(
-                    {
-                        "game_id": str(gid),
-                        "game_date": str(gdate)[:10],
-                        "player_id": str(r.player_id),
-                        "player_name": str(r.player_key),
-                        "market": str(mkt),
-                        "target": tgt,
-                        "line": line,
-                        "actual": actual,
-                        "y_over": 1.0 if actual > line else 0.0,
-                        "model_p_over": round(p_over_m, 5),
-                        "pin_p_over": round(float(r.pinnacle_fair), 5),
-                    }
+                ctx_cache[ck] = ctx
+                snaps = build_upcoming_player_snapshots(
+                    [pid],
+                    as_of_date=ctx["game_date"],
+                    is_home=ctx["is_home"],
+                    opp_def_rating_ema10=ctx["opp_def_rating_ema10"],
+                    expected_game_pace=ctx["expected_game_pace"],
+                    expected_team_ortg=ctx["expected_team_ortg"],
+                    rest_hours=ctx["rest_hours"],
+                    is_b2b=ctx["is_b2b"],
+                    delta_vacant_minutes=ctx["delta_vacant_minutes"],
+                    is_playoff=ctx["is_playoff"],
+                    min_season=2025,
                 )
+                if snaps.empty:
+                    continue
+                snap_cache[ck] = snaps.iloc[[0]]
+                rec = pgl_sorted[(pgl_sorted["player_id"].astype(str) == pid) & (pgl_sorted["game_date"] < ctx["game_date"])].tail(12)
+                recent_cache[ck] = rec
+
+            if ck not in snap_cache:
+                continue
+            pred_info = predict_prop_prob_over(
+                props_models[tgt],
+                snap_cache[ck],
+                line,
+                recent_logs=recent_cache.get(ck),
+                target=tgt,
+            )
+            scored_rows.append(
+                {
+                    "game_id": gid,
+                    "game_date": gdate,
+                    "player_id": pid,
+                    "player_name": str(r.player_key),
+                    "market": mkt,
+                    "target": tgt,
+                    "line": line,
+                    "actual": actual,
+                    "y_over": 1.0 if actual > line else 0.0,
+                    "model_p_over": round(float(pred_info["p_over"]), 5),
+                    "model_p_base": round(float(pred_info["p_base"]), 5),
+                    "is_bimodal": bool(pred_info["is_bimodal"]),
+                    "mixture_applied": bool(pred_info["mixture_applied"]),
+                    "pin_p_over": round(float(r.pinnacle_fair), 5),
+                    "delta_vacant_minutes": ctx_cache[ck]["delta_vacant_minutes"],
+                }
+            )
 
     res: dict[str, Any] = {
         "updated_at": now_utc,
@@ -216,6 +244,8 @@ def run_benchmark(
         y = sdf["y_over"].to_numpy(dtype=float)
         pm = sdf["model_p_over"].to_numpy(dtype=float)
         pp = sdf["pin_p_over"].to_numpy(dtype=float)
+        from scripts.totals_vs_pinnacle_benchmark import _fit_lambda_test
+
         res["overall"] = {
             "n_quotes": int(len(sdf)),
             "n_games": int(sdf["game_id"].nunique()),
@@ -224,7 +254,9 @@ def run_benchmark(
             "delta_logloss_model_minus_pin": round(log_loss(y, pm) - log_loss(y, pp), 5),
             "model_brier": round(brier_score(y, pm), 5),
             "pinnacle_brier": round(brier_score(y, pp), 5),
+            "n_bimodal_applied": int(sdf["mixture_applied"].sum()),
             "clustered_bootstrap": _clustered_game_bootstrap(sdf),
+            "lambda_test": _fit_lambda_test(sdf),
         }
         for tgt, tdf in sdf.groupby("target"):
             yt = tdf["y_over"].to_numpy(dtype=float)

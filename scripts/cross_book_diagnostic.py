@@ -152,36 +152,30 @@ def _build_prop_snap_cache(
         vac = float(sl.get("home_missing_rapm", 0.0) if is_home else sl.get("away_missing_rapm", 0.0)) * 10.0
         needed[(gid, pid)] = (gdate, is_home, vac)
 
-    cache: dict[tuple[str, str], pd.DataFrame] = {}
-    # Group by (game_id, is_home) to batch snapshot queries
-    groups: dict[tuple[str, bool, str, float], list[str]] = {}
-    for (gid, pid), (gdate, is_home, vac) in needed.items():
-        groups.setdefault((gid, is_home, gdate, vac), []).append(pid)
+    from nba_pred.prop_context import build_prop_context
 
-    for (gid, is_home, gdate, vac), pids in groups.items():
-        sl = slate_by_gid.get(gid, {})
-        exp_tot = float(sl.get("m1_mu_total_reg", 222.0))
-        exp_m = float(sl.get("m1_mu_margin", 0.0))
-        exp_ortg = 0.5 * (exp_tot + (exp_m if is_home else -exp_m))
+    cache: dict[tuple[str, str], pd.DataFrame] = {}
+    for (gid, pid) in needed:
+        try:
+            ctx = build_prop_context(gid, pid)
+        except Exception:
+            continue
         snaps = build_upcoming_player_snapshots(
-            pids,
-            as_of_date=gdate,
-            is_home=is_home,
-            opp_def_rating_ema10=113.0,
-            expected_game_pace=99.0,
-            expected_team_ortg=exp_ortg,
-            rest_hours=48.0,
-            is_b2b=False,
-            delta_vacant_minutes=vac,
-            is_playoff=False,
-            min_season=2026,
+            [pid],
+            as_of_date=ctx["game_date"],
+            is_home=ctx["is_home"],
+            opp_def_rating_ema10=ctx["opp_def_rating_ema10"],
+            expected_game_pace=ctx["expected_game_pace"],
+            expected_team_ortg=ctx["expected_team_ortg"],
+            rest_hours=ctx["rest_hours"],
+            is_b2b=ctx["is_b2b"],
+            delta_vacant_minutes=ctx["delta_vacant_minutes"],
+            is_playoff=ctx["is_playoff"],
+            min_season=2025,
         )
         if snaps.empty:
             continue
-        for i in range(len(snaps)):
-            row_df = snaps.iloc[[i]]
-            pid = str(row_df["player_id"].iloc[0])
-            cache[(gid, pid)] = row_df
+        cache[(gid, pid)] = snaps.iloc[[0]]
     return cache
 
 
