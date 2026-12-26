@@ -1,6 +1,6 @@
 {
-  "updated_at_utc": "2026-12-26T16:40:25.023753+00:00",
-  "updated_at_ist": "2026-12-26 22:10 IST",
+  "updated_at_utc": "2026-12-26T16:44:47.952191+00:00",
+  "updated_at_ist": "2026-12-26 22:14 IST",
   "ist_schedule": [
     {
       "time_ist": "11:30 AM IST",
@@ -28,14 +28,14 @@
   },
   "rl_agent": {
     "shadow_only": true,
-    "trained": true,
-    "mode": "shadow_value_iteration",
-    "n_paths": 3074,
+    "trained": false,
+    "mode": "rule_baseline_shadow",
+    "n_paths": 12,
     "min_paths": 200,
-    "progress_pct": 100.0,
-    "oos_mdp_avg_clv": 0.007741,
-    "oos_rule_avg_clv": 0.002159,
-    "reason": "OK"
+    "progress_pct": 6.0,
+    "oos_mdp_avg_clv": null,
+    "oos_rule_avg_clv": null,
+    "reason": "ACCUMULATING_REAL_PATHS: 12 / 200"
   },
   "online_calibrator": {
     "active": false,
@@ -45,40 +45,40 @@
     "total_bias_pts": 0.0,
     "n_fit_games": 1246,
     "n_oos_games": 534,
-    "oos_raw_logloss": 0.63709,
-    "oos_cal_logloss": 0.64395,
-    "oos_logloss_delta": 0.00686,
-    "oos_raw_brier": 0.22346,
-    "oos_cal_brier": 0.22586,
+    "oos_raw_logloss": 0.6378,
+    "oos_cal_logloss": 0.64603,
+    "oos_logloss_delta": 0.00823,
+    "oos_raw_brier": 0.22381,
+    "oos_cal_brier": 0.22667,
     "latest_game_date": "2026-12-25 00:00:00",
-    "updated_at": "2026-12-26T16:40:32.740669+00:00"
+    "updated_at": "2026-12-26T16:44:55.537853+00:00"
   },
   "full_retrain": {
     "ran": false,
-    "reason": "slim_ci_db_seasons=2 (<5); online calibrator + RL updated instead"
+    "reason": "online_gap_mode"
   },
   "history": [
     {
-      "ran_at_utc": "2026-12-26T16:40:25.023753+00:00",
-      "ran_at_ist": "2026-12-26 22:10 IST",
+      "ran_at_utc": "2026-12-26T16:44:47.952191+00:00",
+      "ran_at_ist": "2026-12-26 22:14 IST",
       "settled_now": 0,
       "total_settled": 0,
       "archive_winner_acc": null,
-      "rl_n_paths": 3074,
-      "rl_trained": true,
+      "rl_n_paths": 12,
+      "rl_trained": false,
       "cal_decision": "kept_base_bundle",
-      "cal_oos_delta": 0.00686
+      "cal_oos_delta": 0.00823
     },
     {
-      "ran_at_utc": "2026-12-26T16:35:42.210790+00:00",
-      "ran_at_ist": "2026-12-26 22:05 IST",
+      "ran_at_utc": "2026-12-26T16:36:49.154635+00:00",
+      "ran_at_ist": "2026-12-26 22:06 IST",
       "settled_now": 0,
       "total_settled": 0,
       "archive_winner_acc": null,
-      "rl_n_paths": 3051,
-      "rl_trained": true,
+      "rl_n_paths": 12,
+      "rl_trained": false,
       "cal_decision": "kept_base_bundle",
-      "cal_oos_delta": 0.00686
+      "cal_oos_delta": 0.00823
     },
     {
       "ran_at_utc": "2026-12-26T16:32:23.835780+00:00",

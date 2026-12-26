@@ -597,8 +597,8 @@
 
 <script>
 window.STATIC_CLOUD_MODE = true;
-window.STATIC_SYNC_TIME = "2026-12-26 16:40 UTC";
-window.STATIC_SYNC_TIME_IST = "26 Dec 2026, 10:10 PM IST";
+window.STATIC_SYNC_TIME = "2026-12-26 16:44 UTC";
+window.STATIC_SYNC_TIME_IST = "26 Dec 2026, 10:14 PM IST";
 </script>
 <script>
 const STATE = {
@@ -1378,7 +1378,8 @@ async function loadLedger() {
   ].map(([lbl,v,s]) => `<div class="kpi"><div class="lbl">${lbl}</div><div class="val">${v}</div><div class="sub">${s}</div></div>`).join('');
 
   const pct = Math.min(100, (l.settled_bets / 300) * 100).toFixed(1);
-  document.getElementById('phaseb_lbl').textContent = `${l.settled_bets} / 300 settled (${pct}%)`;
+  const snapNote = l.snapshot_taken_at ? ` · Ledger snapshot: ${l.snapshot_taken_at}` : '';
+  document.getElementById('phaseb_lbl').textContent = `${l.settled_bets} / 300 settled (${pct}%)${snapNote}`;
   document.getElementById('phaseb_bar').style.width = `${pct}%`;
 
   const wrap = document.getElementById('ledger_table_wrap');

@@ -1373,7 +1373,8 @@ async function loadLedger() {
   ].map(([lbl,v,s]) => `<div class="kpi"><div class="lbl">${lbl}</div><div class="val">${v}</div><div class="sub">${s}</div></div>`).join('');
 
   const pct = Math.min(100, (l.settled_bets / 300) * 100).toFixed(1);
-  document.getElementById('phaseb_lbl').textContent = `${l.settled_bets} / 300 settled (${pct}%)`;
+  const snapNote = l.snapshot_taken_at ? ` · Ledger snapshot: ${l.snapshot_taken_at}` : '';
+  document.getElementById('phaseb_lbl').textContent = `${l.settled_bets} / 300 settled (${pct}%)${snapNote}`;
   document.getElementById('phaseb_bar').style.width = `${pct}%`;
 
   const wrap = document.getElementById('ledger_table_wrap');

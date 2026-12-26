@@ -91,17 +91,27 @@ def export_static(out_dir: Path = DOCS_DIR) -> dict:
         "self-improve.json": api_self_improve(),
     }
 
-    # Preserve non-empty committed local ledger / 1xBet logs when CI runs against an empty slim DB
+    # Stamp snapshot_taken_at and preserve non-empty committed local ledger / 1xBet logs in CI
     for fname, count_key in (("ledger.json", "total_bets"), ("onebet-odds.json", "total")):
         existing_path = data_dir / fname
         new_obj = payloads.get(fname)
-        if existing_path.exists() and isinstance(new_obj, dict) and int(new_obj.get(count_key) or 0) == 0:
+        if isinstance(new_obj, dict) and int(new_obj.get(count_key) or 0) > 0:
+            new_obj["snapshot_taken_at"] = sync_ts_ist
+            new_obj["snapshot_taken_at_utc"] = sync_ts
+        elif existing_path.exists() and isinstance(new_obj, dict) and int(new_obj.get(count_key) or 0) == 0:
             try:
                 old_obj = json.loads(existing_path.read_text(encoding="utf-8"))
                 if isinstance(old_obj, dict) and int(old_obj.get(count_key) or 0) > 0:
                     payloads[fname] = old_obj
             except Exception:
                 pass
+
+    pvp_path = ROOT / "reports" / "props_vs_pinnacle.json"
+    if pvp_path.exists():
+        try:
+            payloads["props-vs-pinnacle.json"] = json.loads(pvp_path.read_text(encoding="utf-8"))
+        except Exception:
+            pass
 
     written = {}
     for fname, obj in payloads.items():

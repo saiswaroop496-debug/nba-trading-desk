@@ -12,7 +12,7 @@ def test_export_static_generates_cloud_bundle(tmp_path: Path):
     if not (DATA / "nba.duckdb").exists():
         return
     res = export_static(out_dir=tmp_path)
-    assert res["files"] == 16
+    assert res["files"] >= 16
     index_html = (tmp_path / "index.html").read_text(encoding="utf-8")
     assert "window.STATIC_CLOUD_MODE = true;" in index_html
     assert "window.STATIC_SYNC_TIME =" in index_html

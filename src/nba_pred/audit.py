@@ -236,4 +236,40 @@ def run_six_gate_audit(
             "conditional_total_tails": cond_tails,
         },
     }
+
+    # Gate 8: RL State Causality (close_p forbidden in state, train-only scalers)
+    from nba_pred.self_improve import FORBIDDEN_STATE_COLS, STATE_COLS
+
+    overlap = sorted(set(STATE_COLS) & FORBIDDEN_STATE_COLS)
+    g8_ok = len(overlap) == 0 and len(STATE_COLS) >= 10
+    gates["gate_8_rl_state_causality"] = {
+        "passed": bool(g8_ok),
+        "state_cols": list(STATE_COLS),
+        "forbidden_overlap": overlap,
+    }
+
+    # Gate 9: Ledger Parity & Hash Chain + onebet_unresolved visibility
+    from nba_pred.ledger_artifact import verify_ledger_chain
+
+    ledger_check = verify_ledger_chain()
+    unresolved_count = 0
+    try:
+        from nba_lab.core import DATA, db
+
+        db_file = DATA / "nba.duckdb"
+        if db_file.exists():
+            con = db(db_file, read_only=True)
+            try:
+                tables = {r[0] for r in con.execute("SHOW TABLES").fetchall()}
+                if "onebet_unresolved" in tables:
+                    unresolved_count = int(con.execute("SELECT COUNT(*) FROM onebet_unresolved").fetchone()[0])
+            finally:
+                con.close()
+    except Exception:
+        unresolved_count = -1
+    gates["gate_9_ledger_parity"] = {
+        "passed": bool(ledger_check.get("passed", False)),
+        "ledger": ledger_check,
+        "onebet_unresolved_count": unresolved_count,
+    }
     return gates

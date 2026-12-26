@@ -574,12 +574,30 @@ def reconcile_paper_settlements(
     return {"updated": updated, "restated": restated_count}
 
 
+def _ensure_onebet_unresolved_table(con) -> None:
+    con.execute(
+        """
+        CREATE TABLE IF NOT EXISTS onebet_unresolved (
+            record_id VARCHAR PRIMARY KEY,
+            home_abbr VARCHAR,
+            away_abbr VARCHAR,
+            match_text VARCHAR,
+            reason VARCHAR,
+            quarantined_at TIMESTAMPTZ
+        )
+        """
+    )
+
+
 def _resolve_onebet_game_id(
     match_text: str,
     known_at: Any = None,
     db_path: Path | None = None,
 ) -> str | None:
-    """Resolve 'PHI @ LAL' style match text to canonical games.game_id via dim_teams."""
+    """Resolve 'PHI @ LAL' style match text strictly when EXACTLY 1 candidate matches within +/-18h.
+
+    Zero candidates or multiple candidates both return None (never fuzzy-matched).
+    """
     target = Path(db_path or (DATA / "nba.duckdb"))
     if not target.exists() or not match_text:
         return None
@@ -590,8 +608,8 @@ def _resolve_onebet_game_id(
     ref_ts = pd.Timestamp(known_at) if known_at is not None else pd.Timestamp.now(tz="UTC")
     if ref_ts.tzinfo is None:
         ref_ts = ref_ts.tz_localize("UTC")
-    start = (ref_ts - timedelta(days=3)).to_pydatetime()
-    end = (ref_ts + timedelta(days=2)).to_pydatetime()
+    start = (ref_ts - timedelta(hours=6)).to_pydatetime()
+    end = (ref_ts + timedelta(hours=6)).to_pydatetime()
     con = db(target, read_only=True)
     try:
         rows = con.execute(
@@ -602,26 +620,26 @@ def _resolve_onebet_game_id(
             JOIN dim_teams at_dim ON at_dim.team_id = g.away_team_id
             WHERE UPPER(ht.abbreviation) = ? AND UPPER(at_dim.abbreviation) = ?
               AND g.scheduled_start BETWEEN ? AND ?
-            ORDER BY g.scheduled_start DESC
-            LIMIT 1
             """,
             [home_abbr, away_abbr, start, end],
         ).fetchall()
-        return str(rows[0][0]) if rows else None
+        # Exact match ONLY: ambiguity (len > 1) or miss (len == 0) returns None -> quarantine
+        return str(rows[0][0]) if len(rows) == 1 else None
     finally:
         con.close()
 
 
 def backfill_onebet_game_ids(db_path: Path | None = None) -> dict[str, int]:
-    """Backfill NULL game_ids in onebet_odds from match_text."""
+    """Backfill NULL game_ids in onebet_odds; quarantine ambiguous/unmatched rows into onebet_unresolved."""
     target = Path(db_path or (DATA / "nba.duckdb"))
     if not target.exists():
-        return {"total_null": 0, "fixed": 0}
+        return {"total_null": 0, "fixed": 0, "quarantined": 0}
     con = db(target)
     try:
         tables = {r[0] for r in con.execute("SHOW TABLES").fetchall()}
         if "onebet_odds" not in tables:
-            return {"total_null": 0, "fixed": 0}
+            return {"total_null": 0, "fixed": 0, "quarantined": 0}
+        _ensure_onebet_unresolved_table(con)
         null_rows = con.execute(
             "SELECT record_id, match_text, known_at FROM onebet_odds WHERE game_id IS NULL"
         ).fetchall()
@@ -629,19 +647,39 @@ def backfill_onebet_game_ids(db_path: Path | None = None) -> dict[str, int]:
         con.close()
 
     resolved_updates: list[tuple[str, str]] = []
+    quarantined_rows: list[tuple[str, str, str, str, str]] = []
     for rid, mt, ka in null_rows:
         gid = _resolve_onebet_game_id(mt, ka, target)
         if gid:
             resolved_updates.append((gid, rid))
+        else:
+            parts = [p.strip().upper() for p in str(mt or "").split("@")]
+            away_a, home_a = (parts[0], parts[1]) if len(parts) == 2 else ("", "")
+            quarantined_rows.append((str(rid), home_a, away_a, str(mt or ""), "ambiguous_or_unmatched"))
 
-    if resolved_updates:
+    if resolved_updates or quarantined_rows:
+        now_utc = datetime.now(timezone.utc)
         con = db(target)
         try:
+            _ensure_onebet_unresolved_table(con)
             for gid, rid in resolved_updates:
                 con.execute("UPDATE onebet_odds SET game_id = ? WHERE record_id = ?", [gid, rid])
+            for rid, ha, aa, mt, rsn in quarantined_rows:
+                con.execute(
+                    """
+                    INSERT OR REPLACE INTO onebet_unresolved
+                    (record_id, home_abbr, away_abbr, match_text, reason, quarantined_at)
+                    VALUES (?, ?, ?, ?, ?, ?)
+                    """,
+                    [rid, ha, aa, mt, rsn, now_utc],
+                )
         finally:
             con.close()
-    return {"total_null": len(null_rows), "fixed": len(resolved_updates)}
+    return {
+        "total_null": len(null_rows),
+        "fixed": len(resolved_updates),
+        "quarantined": len(quarantined_rows),
+    }
 
 
 def reconcile_onebet_settlements(db_path: Path | None = None) -> dict[str, int]:

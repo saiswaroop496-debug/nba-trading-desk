@@ -92,6 +92,20 @@ def run_daily(seasons: list[int] | None = None, sim_draws: int = 1200, trigger_r
     except Exception as exc:
         summary["cross_book_error"] = str(exc)
 
+    try:
+        from scripts.props_vs_pinnacle_benchmark import run_benchmark as run_pvp_benchmark
+
+        pvp = run_pvp_benchmark()
+        summary["props_vs_pinnacle"] = {
+            "status": pvp.get("status"),
+            "n_settled_quotes": pvp.get("n_settled_quotes"),
+            "n_settled_games": pvp.get("n_settled_games"),
+            "n_pending_quotes": pvp.get("n_pending_quotes"),
+            "n_pending_games": pvp.get("n_pending_games"),
+        }
+    except Exception as exc:
+        summary["props_vs_pinnacle_error"] = str(exc)
+
     mon = run_leakage_and_drift_monitors()
     summary["leakage_passed"] = mon.get("leakage_scanner", {}).get("passed")
     summary["static_export"] = export_static()

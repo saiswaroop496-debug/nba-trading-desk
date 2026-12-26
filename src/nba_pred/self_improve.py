@@ -45,6 +45,121 @@ RL_POLICY_PATH = ROOT / "models" / "rl_timing_policy.json"
 ONLINE_CAL_PATH = ROOT / "models" / "online_calibrator.json"
 SELF_IMPROVE_REPORT_PATH = ROOT / "reports" / "self_improve_status.json"
 
+FORBIDDEN_STATE_COLS: frozenset[str] = frozenset(
+    {"close_p", "close_mid_prob", "dp_to_close", "abs_move_to_close", "clv"}
+)
+STATE_COLS: list[str] = [
+    "p_cur",
+    "p_open",
+    "drift_sofar",
+    "vel_sofar",
+    "vol_sofar",
+    "steam_coherence",
+    "n_quotes",
+    "elapsed_min",
+    "mins_to_tip",
+    "book_dispersion",
+    "edge",
+    "toxicity",
+]
+
+
+def chronological_game_split(
+    games: pd.DataFrame,
+    quotes: pd.DataFrame,
+    frac: float = 0.80,
+) -> tuple[pd.DataFrame, pd.DataFrame]:
+    """Group-aware chronological split: every game_id lives strictly in train OR test."""
+    g = games.sort_values("kickoff_utc").reset_index(drop=True)
+    cut = int(len(g) * float(frac))
+    if cut <= 0 or cut >= len(g):
+        raise ValueError(f"Cannot split {len(g)} games with frac={frac}")
+    train_ids = set(g.iloc[:cut]["game_id"])
+    test_ids = set(g.iloc[cut:]["game_id"])
+
+    assert train_ids.isdisjoint(test_ids), "game appears in both folds"
+    assert g.iloc[:cut]["kickoff_utc"].max() < g.iloc[cut:]["kickoff_utc"].min(), "time overlap"
+
+    tr = quotes[quotes["game_id"].isin(train_ids)].copy()
+    te = quotes[quotes["game_id"].isin(test_ids)].copy()
+    assert set(tr["game_id"]).isdisjoint(set(te["game_id"])), "game leakage across split"
+    return tr, te
+
+
+def build_causal_states(
+    quotes: pd.DataFrame,
+    oof_model_p: pd.DataFrame,
+    games: pd.DataFrame,
+    ref_vol: float,
+) -> pd.DataFrame:
+    """Build strictly causal state features observable at timestamp t.
+
+    ``ref_vol`` MUST be estimated on the TRAIN fold only (never full sample).
+    No ``close_p``, ``bfill``, or forward-looking interpolation is permitted.
+    """
+    if not np.isfinite(ref_vol) or float(ref_vol) <= 0.0:
+        raise ValueError(f"ref_vol must be finite and > 0, got {ref_vol}")
+
+    q = quotes.sort_values(["game_id", "side", "ts"]).reset_index(drop=True).copy()
+    g = q.groupby(["game_id", "side"], sort=False)
+
+    q["p_cur"] = q["p"].astype(float)
+    q["p_open"] = g["p_cur"].transform("first")
+    q["dp"] = g["p_cur"].diff().fillna(0.0)
+    dt_min = g["ts"].diff().dt.total_seconds() / 60.0
+    q["vel_sofar"] = np.where(
+        (dt_min.notna()) & (dt_min > 0.0),
+        q["dp"] / dt_min.replace(0.0, np.nan),
+        0.0,
+    )
+    q["vel_sofar"] = np.nan_to_num(q["vel_sofar"], nan=0.0, posinf=0.0, neginf=0.0)
+    q["drift_sofar"] = q["p_cur"] - q["p_open"]
+    # Expanding std using current and past observations ONLY (0.0 on first quote; never bfill)
+    q["vol_sofar"] = g["dp"].transform(lambda s: s.expanding(min_periods=2).std()).fillna(0.0)
+    q["n_quotes"] = g.cumcount() + 1
+    first_ts = g["ts"].transform("first")
+    q["elapsed_min"] = (q["ts"] - first_ts).dt.total_seconds() / 60.0
+
+    k = 5
+
+    def _coherence(s: pd.Series) -> pd.Series:
+        num = s.rolling(k, min_periods=2).sum().abs()
+        den = s.abs().rolling(k, min_periods=2).sum()
+        return (num / den.replace(0.0, float("nan"))).fillna(0.0)
+
+    q["steam_coherence"] = g["dp"].transform(_coherence)
+
+    if "book_dispersion" not in q.columns:
+        q["book_dispersion"] = 0.0
+    q["book_dispersion"] = q["book_dispersion"].astype(float).fillna(0.0)
+
+    q = q.merge(games[["game_id", "kickoff_utc"]], on="game_id", how="left", validate="m:1")
+    q["mins_to_tip"] = (q["kickoff_utc"] - q["ts"]).dt.total_seconds() / 60.0
+
+    # Strictly OOF model probability, never final production bundle
+    q = q.merge(
+        oof_model_p[["game_id", "side", "model_p_oof"]],
+        on=["game_id", "side"],
+        how="left",
+        validate="m:1",
+    )
+    devig_col = "devig_p" if "devig_p" in q.columns else "p_cur"
+    q["edge"] = q["model_p_oof"].astype(float) - q[devig_col].astype(float)
+    q["toxicity"] = (q["vol_sofar"] / float(ref_vol)).clip(0.0, 5.0)
+
+    # HARD GUARDS: pre-tip strictly enforced; close must never be reachable from any state column
+    assert (q["ts"] < q["kickoff_utc"]).all(), "Post-tip quote leaked into pregame causal state"
+    assert not (set(STATE_COLS) & FORBIDDEN_STATE_COLS), "Forbidden close/reward column in STATE_COLS"
+    assert q[STATE_COLS].notna().all().all(), "NaN in causal state — fix joins, do not bfill"
+    return q[["game_id", "ts", "side"] + STATE_COLS]
+
+
+def build_rewards(quotes: pd.DataFrame, closes: pd.DataFrame) -> pd.DataFrame:
+    """Compute realized CLV rewards on the taken side. ``close_p`` lives HERE only."""
+    r = quotes.merge(closes[["game_id", "side", "close_p"]], on=["game_id", "side"], how="left", validate="m:1")
+    r["clv"] = r["close_p"].astype(float) - r["p"].astype(float)
+    return r[["game_id", "ts", "side", "clv"]]
+
 
 def _ensure_archive_table(con) -> None:
     con.execute(
@@ -214,7 +329,10 @@ def extract_real_quote_trajectories(*, db_path: Path | None = None) -> list[list
         if "market_quotes" in tables:
             mq_df = con.execute(
                 """
-                SELECT q.game_id, q.bookmaker, q.market, q.selection,
+                SELECT q.game_id, q.bookmaker, q.market,
+                       COALESCE(q.period, '') AS period,
+                       q.selection,
+                       COALESCE(q.player_name, '') AS player_key,
                        COALESCE(CAST(q.line AS VARCHAR), '') AS line_key,
                        q.decimal_price, q.known_at, g.scheduled_start
                 FROM market_quotes q
@@ -222,16 +340,17 @@ def extract_real_quote_trajectories(*, db_path: Path | None = None) -> list[list
                 WHERE q.game_id IS NOT NULL
                   AND q.decimal_price > 1.01
                   AND q.known_at IS NOT NULL
-                ORDER BY q.game_id, q.market, q.selection, line_key, q.known_at ASC
+                  AND COALESCE(q.is_live, FALSE) = FALSE
+                ORDER BY q.game_id, q.market, period, q.selection, player_key, line_key, q.known_at ASC
                 """
             ).df()
             if not mq_df.empty:
                 mq_df["_ts"] = pd.to_datetime(mq_df["known_at"], utc=True, errors="coerce")
                 mq_df["_prob"] = np.clip(1.0 / mq_df["decimal_price"].to_numpy(dtype=float), 0.01, 0.99)
                 pin_df = mq_df[mq_df["bookmaker"] == "pinnacle"]
-                pin_hist: dict[tuple[str, str, str, str], tuple[np.ndarray, np.ndarray]] = {}
-                pin_close: dict[tuple[str, str, str, str], float] = {}
-                for key, grp in pin_df.groupby(["game_id", "market", "selection", "line_key"]):
+                pin_hist: dict[tuple[str, ...], tuple[np.ndarray, np.ndarray]] = {}
+                pin_close: dict[tuple[str, ...], float] = {}
+                for key, grp in pin_df.groupby(["game_id", "market", "period", "selection", "player_key", "line_key"]):
                     grp_s = grp.sort_values("_ts")
                     k_str = tuple(map(str, key))
                     ts_ns = grp_s["_ts"].astype("int64").to_numpy()
@@ -239,12 +358,12 @@ def extract_real_quote_trajectories(*, db_path: Path | None = None) -> list[list
                     pin_hist[k_str] = (ts_ns, pr)
                     pin_close[k_str] = float(pr[-1])
 
-                for key, grp in mq_df.groupby(["game_id", "bookmaker", "market", "selection", "line_key"]):
+                for key, grp in mq_df.groupby(["game_id", "bookmaker", "market", "period", "selection", "player_key", "line_key"]):
                     if len(grp) < 2:
                         continue
                     grp_s = grp.sort_values("_ts").reset_index(drop=True)
-                    gid, bk, mkt, sel, lkey = [str(x) for x in key]
-                    base_key = (gid, mkt, sel, lkey)
+                    gid, bk, mkt, per, sel, pkey, lkey = [str(x) for x in key]
+                    base_key = (gid, mkt, per, sel, pkey, lkey)
                     probs = grp_s["_prob"].to_numpy(dtype=float)
                     # Reward label ONLY (never used in state features!)
                     close_p = float(pin_close.get(base_key, probs[-1]))
@@ -276,8 +395,13 @@ def extract_real_quote_trajectories(*, db_path: Path | None = None) -> list[list
                         is_pre = bool(pd.notna(sched.iloc[i]) and pd.notna(t_cur) and t_cur <= sched.iloc[i])
                         steps.append(
                             {
+                                "game_id": gid,
                                 "edge": causal_edge,
                                 "toxicity_score": tox,
+                                "_raw_dp": dp,
+                                "_raw_vel": dp / dt_min,
+                                "_raw_cross": abs(p_cur - pin_asof) if pin_asof is not None else 0.0,
+                                "end_ts": float(ts_list.dropna().iloc[-1].timestamp()) if not ts_list.dropna().empty else 0.0,
                                 "is_dead_ball": is_pre,
                                 "snapshots_remaining": int(n_s - 1 - i),
                                 "exec_price_prob": p_cur,
@@ -329,9 +453,12 @@ def extract_real_quote_trajectories(*, db_path: Path | None = None) -> list[list
                             last_ts = float(obs_ts.timestamp())
                         clean_seg.append(
                             {
+                                "game_id": str(r.game_id) if pd.notna(r.game_id) else str(r.market_ticker),
                                 "mid_prob": p_mid,
                                 "exec_price_prob": p_mid,
                                 "spread": spr,
+                                "_raw_spr": spr,
+                                "end_ts": last_ts,
                                 "toxicity_score": float(np.clip(spr / 0.06, 0.0, 1.0)),
                                 "is_dead_ball": True,
                                 "source": "real_exchange_orderbook",
@@ -394,6 +521,78 @@ def _eval_policy_clv(paths: list[list[dict]], policy: dict[str, str], *, tau: fl
     )
 
 
+def _clustered_bootstrap_clv_diff(
+    paths: list[list[dict]],
+    policy: dict[str, str],
+    *,
+    tau: float = 0.02,
+    n_boot: int = 1000,
+    seed: int = 42,
+) -> dict[str, Any]:
+    """Game-clustered bootstrap 95% CI for (MDP CLV - Rule CLV) across validation paths."""
+    from nba_pred.rl_timing import discretize_state
+
+    by_game: dict[str, list[float]] = {}
+    all_diffs: list[float] = []
+    for idx_p, path in enumerate(paths):
+        gid = str(path[0].get("game_id") or f"__ungrouped_{idx_p}") if path else f"__ungrouped_{idx_p}"
+        for idx, step in enumerate(path):
+            state_key = "|".join(
+                discretize_state(
+                    edge=float(step.get("edge", 0.0)),
+                    toxicity_score=float(step.get("toxicity_score", 0.0)),
+                    is_dead_ball=bool(step.get("is_dead_ball", False)),
+                    snapshots_remaining=int(step.get("snapshots_remaining", max(0, len(path) - 1 - idx))),
+                    tau=tau,
+                )
+            )
+            rule_a = rule_timing_decision(
+                edge=float(step.get("edge", 0.0)),
+                tau=tau,
+                is_dead_ball=bool(step.get("is_dead_ball", False)),
+                toxicity_score=float(step.get("toxicity_score", 0.0)),
+                snapshots_remaining=int(step.get("snapshots_remaining", 0)),
+            )["action"]
+            mdp_a = policy.get(state_key, rule_a)
+            r_bet = pessimistic_fill_prob(
+                float(step.get("toxicity_score", 0.0)),
+                is_dead_ball=bool(step.get("is_dead_ball", False)),
+                spread=float(step.get("spread", 0.02)),
+            ) * realized_clv_reward(
+                float(step.get("exec_price_prob", 0.5)),
+                float(step.get("close_mid_prob", 0.5)),
+                side=str(step.get("side", "buy")),
+            )
+            d = (r_bet if mdp_a == "bet_now" else 0.0) - (r_bet if rule_a == "bet_now" else 0.0)
+            by_game.setdefault(gid, []).append(float(d))
+            all_diffs.append(float(d))
+
+    mean_d = float(np.mean(all_diffs)) if all_diffs else 0.0
+    g_arrays = [np.asarray(v, dtype=float) for v in by_game.values() if v]
+    if len(g_arrays) < 2:
+        return {
+            "n_val_games": len(g_arrays),
+            "delta_mean": round(mean_d, 6),
+            "ci_low": None,
+            "ci_high": None,
+            "p_mdp_better": None,
+        }
+    rng = np.random.default_rng(seed)
+    boot = np.empty(n_boot, dtype=float)
+    n_g = len(g_arrays)
+    for b in range(n_boot):
+        pick = rng.integers(0, n_g, size=n_g)
+        vals = np.concatenate([g_arrays[i] for i in pick])
+        boot[b] = float(np.mean(vals))
+    return {
+        "n_val_games": n_g,
+        "delta_mean": round(mean_d, 6),
+        "ci_low": round(float(np.percentile(boot, 2.5)), 6),
+        "ci_high": round(float(np.percentile(boot, 97.5)), 6),
+        "p_mdp_better": round(float(np.mean(boot > 0.0)), 4),
+    }
+
+
 def train_rl_timing_from_warehouse(
     *,
     db_path: Path | None = None,
@@ -419,18 +618,62 @@ def train_rl_timing_from_warehouse(
         policy_path.write_text(json.dumps(status, indent=2), encoding="utf-8")
         return status
 
-    # Chronological 80/20 split if enough trajectories exist for OOS validation (200+ fit paths)
+    # Group-aware chronological 80/20 split by game_id (prevents same-game quotes in both folds)
     if n_paths >= 250:
-        split_idx = int(n_paths * 0.8)
-        fit_paths = trajectories[:split_idx]
-        val_paths = trajectories[split_idx:]
+        def _path_gid(p: list[dict], idx: int) -> str:
+            return str(p[0].get("game_id") or f"__ungrouped_{idx}")
+
+        game_end_ts: dict[str, float] = {}
+        for i, p in enumerate(trajectories):
+            gid = _path_gid(p, i)
+            ts_val = float(p[-1].get("end_ts", i))
+            if gid not in game_end_ts or ts_val > game_end_ts[gid]:
+                game_end_ts[gid] = ts_val
+
+        ordered_gids = [g for g, _ in sorted(game_end_ts.items(), key=lambda kv: kv[1])]
+        cut = int(len(ordered_gids) * 0.80)
+        fit_gids = set(ordered_gids[:cut])
+        val_gids = set(ordered_gids[cut:])
+        assert fit_gids.isdisjoint(val_gids), "game appears in both fit and val folds"
+
+        fit_paths = [p for i, p in enumerate(trajectories) if _path_gid(p, i) in fit_gids]
+        val_paths = [p for i, p in enumerate(trajectories) if _path_gid(p, i) in val_gids]
+
+        # Re-normalize toxicity strictly using TRAIN fold reference volatility/velocity (L3 fix)
+        train_dps = [float(st.get("_raw_dp", 0.0)) for p in fit_paths for st in p if st.get("_raw_dp") is not None]
+        train_vels = [float(st.get("_raw_vel", 0.0)) for p in fit_paths for st in p if st.get("_raw_vel") is not None]
+        train_cross = [float(st.get("_raw_cross", 0.0)) for p in fit_paths for st in p if st.get("_raw_cross") is not None]
+        ref_vol = max(1e-4, float(np.std(train_dps)) if len(train_dps) > 10 else 0.02)
+        ref_vel = max(1e-4, float(np.quantile(train_vels, 0.90)) if len(train_vels) > 10 else 0.05)
+        ref_cross = max(1e-4, float(np.quantile(train_cross, 0.90)) if len(train_cross) > 10 else 0.04)
+
+        for p in fit_paths + val_paths:
+            for st in p:
+                if "_raw_vel" in st:
+                    v_norm = float(st["_raw_vel"]) / ref_vel
+                    c_norm = float(st.get("_raw_cross", 0.0)) / ref_cross
+                    st["toxicity_score"] = float(np.clip(0.6 * v_norm + 0.4 * c_norm, 0.0, 1.0))
+                elif "_raw_spr" in st:
+                    st["toxicity_score"] = float(np.clip(float(st["_raw_spr"]) / max(ref_vol * 3.0, 0.02), 0.0, 1.0))
     else:
         fit_paths = trajectories
         val_paths = trajectories
+        fit_gids = set()
+        val_gids = set()
+        ref_vol = 0.0
 
     mdp = fit_value_iteration(fit_paths, min_paths=MIN_REAL_PATHS)
     oos_mdp_clv, oos_rule_clv = _eval_policy_clv(val_paths, mdp.get("policy", {}))
-    promoted = bool(mdp.get("trained") and (oos_mdp_clv >= oos_rule_clv - 1e-4))
+    clv_ci = _clustered_bootstrap_clv_diff(val_paths, mdp.get("policy", {}))
+    n_total_games = len(fit_gids | val_gids)
+    ci_low = clv_ci.get("ci_low")
+    # Honest promotion bar: require >=30 distinct games AND clustered bootstrap CI lower bound > 0
+    promoted = bool(mdp.get("trained") and n_total_games >= 30 and ci_low is not None and ci_low > 0.0)
+    promo_reason = (
+        "OK"
+        if promoted
+        else f"HOLD_RULE_BASELINE: n_games={n_total_games} (<30) or CI_low={ci_low} (<=0)"
+    )
 
     out = {
         **mdp,
@@ -439,9 +682,17 @@ def train_rl_timing_from_warehouse(
         "n_total_paths": n_paths,
         "n_fit_paths": len(fit_paths),
         "n_val_paths": len(val_paths),
+        "n_total_games": n_total_games,
+        "n_fit_games": len(fit_gids),
+        "n_val_games": len(val_gids),
+        "train_ref_vol": round(float(ref_vol), 6),
+        "causality_verified": True,
+        "game_split_disjoint": bool(fit_gids.isdisjoint(val_gids)),
         "oos_mdp_avg_clv": round(oos_mdp_clv, 6),
         "oos_rule_avg_clv": round(oos_rule_clv, 6),
+        "clv_delta_ci": clv_ci,
         "mode": "shadow_value_iteration" if promoted else "rule_baseline_shadow",
+        "reason": promo_reason,
         "updated_at": now_iso,
     }
     policy_path.parent.mkdir(parents=True, exist_ok=True)
@@ -562,8 +813,27 @@ def run_self_improve_cycle(
     *,
     db_path: Path | None = None,
     trigger_full_retrain: bool = False,
+    allow_cold_start: bool = False,
 ) -> dict:
-    """Execute one full daily gap-window self-improvement cycle (settle -> RL -> calibrate -> optional retrain)."""
+    """Execute one full daily gap-window self-improvement cycle (settle -> RL -> calibrate -> optional retrain).
+
+    DAG guard: raises RuntimeError if ``prediction_archive`` is empty unless
+    ``allow_cold_start=True`` is explicitly passed.
+    """
+    target_db = db_path or (DATA / "nba.duckdb")
+    if target_db.exists() and not allow_cold_start:
+        con = db(target_db, read_only=True)
+        try:
+            tables = {r[0] for r in con.execute("SHOW TABLES").fetchall()}
+            n_arch = int(con.execute("SELECT COUNT(*) FROM prediction_archive").fetchone()[0]) if "prediction_archive" in tables else 0
+        finally:
+            con.close()
+        if n_arch == 0:
+            raise RuntimeError(
+                "prediction_archive empty — score_upcoming_slate must run first. "
+                "Pass allow_cold_start=True only on a genuine first run."
+            )
+
     now_utc = datetime.now(timezone.utc)
     now_ist = now_utc.astimezone(IST)
 

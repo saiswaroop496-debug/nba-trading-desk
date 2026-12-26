@@ -1,24 +1,7 @@
 {
-  "total": 3,
+  "total": 2,
   "settled": 2,
   "rows": [
-    {
-      "record_id": "d563db8558aca294",
-      "known_at": "2026-12-25 18:27:58.113469+00",
-      "match_text": "TEAM @ TEAM",
-      "game_id": null,
-      "market": "player_points",
-      "selection": "Player Under 20.5",
-      "line": 20.5,
-      "decimal_odds": 1.85,
-      "model_fair_prob": 0.6,
-      "ev_pct": 11.0,
-      "decision": "BET",
-      "stake_inr": 20,
-      "source": "1xbet_manual",
-      "settled": false,
-      "result": null
-    },
     {
       "record_id": "dab5b759cf51f2e9",
       "known_at": "2026-12-25 18:19:38.948592+00",
@@ -53,5 +36,7 @@
       "settled": true,
       "result": "lost"
     }
-  ]
+  ],
+  "snapshot_taken_at": "26 Dec 2026, 10:14 PM IST",
+  "snapshot_taken_at_utc": "2026-12-26 16:44 UTC"
 }
