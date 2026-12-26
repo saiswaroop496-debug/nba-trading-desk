@@ -1,0 +1,39 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "nba-pred"
+version = "0.2.0"
+description = "Institutional-grade NBA bi-temporal data warehouse, stacked residual ensemble, possession simulator, and exchange execution desk."
+requires-python = ">=3.11"
+dependencies = [
+    "duckdb>=2.0.0",
+    "pandas>=2.2.0",
+    "polars>=1.0.0",
+    "pyarrow>=17.0.0",
+    "numpy>=1.26.0",
+    "scipy>=1.13.0",
+    "scikit-learn>=1.5.0",
+    "joblib>=1.4.0",
+    "lightgbm>=4.5.0",
+    "requests>=2.32.0",
+    "beautifulsoup4>=4.12.0",
+    "rich>=13.7.0",
+    "fastapi>=0.115.0",
+    "pydantic>=2.0.0",
+    "uvicorn>=0.32.0",
+    "tqdm>=4.66.0",
+    "pyyaml>=6.0.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0.0",
+]
+
+[project.scripts]
+nba-pred = "nba_pred.cli:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/nba_pred", "nba_lab", "collectors"]

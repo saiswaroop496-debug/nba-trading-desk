@@ -1,0 +1,622 @@
+{
+  "sqlite_vs_csv_diffs": {
+    "common_player_info": {
+      "sqlite_rows": 3632,
+      "csv_rows": 4171,
+      "key": "person_id",
+      "only_sqlite_count": 3632,
+      "only_csv_count": 4171
+    },
+    "draft_combine_stats": {
+      "sqlite_rows": 1633,
+      "csv_rows": 1202,
+      "sqlite_min_season": "2000",
+      "sqlite_max_season": "2023",
+      "csv_min_season": "2001",
+      "csv_max_season": "2023"
+    },
+    "draft_history": {
+      "sqlite_rows": 8257,
+      "csv_rows": 7990,
+      "sqlite_min_season": "1947",
+      "sqlite_max_season": "2023",
+      "csv_min_season": "1947",
+      "csv_max_season": "2023",
+      "key": "person_id",
+      "only_sqlite_count": 8118,
+      "only_csv_count": 7866
+    },
+    "player": {
+      "sqlite_rows": 4815,
+      "csv_rows": 4831,
+      "key": "id",
+      "only_sqlite_count": 4815,
+      "only_csv_count": 4831
+    },
+    "team_details": {
+      "sqlite_rows": 27,
+      "csv_rows": 25,
+      "key": "team_id",
+      "only_sqlite_count": 27,
+      "only_csv_count": 25
+    },
+    "team_history": {
+      "sqlite_rows": 50,
+      "csv_rows": 52,
+      "key": "team_id",
+      "only_sqlite_count": 27,
+      "only_csv_count": 25
+    }
+  },
+  "game_exact_dups": 0,
+  "game_dup_id_count": 56,
+  "game_dup_id_season_types": {
+    "All-Star": 56,
+    "All Star": 56
+  },
+  "game_dup_id_samples": [
+    {
+      "game_id": 30100001,
+      "rows": 2,
+      "varying_cols": [
+        "season_type"
+      ]
+    },
+    {
+      "game_id": 30200001,
+      "rows": 2,
+      "varying_cols": [
+        "season_type"
+      ]
+    },
+    {
+      "game_id": 30300001,
+      "rows": 2,
+      "varying_cols": [
+        "season_type"
+      ]
+    },
+    {
+      "game_id": 30400001,
+      "rows": 2,
+      "varying_cols": [
+        "season_type"
+      ]
+    },
+    {
+      "game_id": 30500001,
+      "rows": 2,
+      "varying_cols": [
+        "season_type"
+      ]
+    },
+    {
+      "game_id": 30600001,
+      "rows": 2,
+      "varying_cols": [
+        "season_type"
+      ]
+    },
+    {
+      "game_id": 30700001,
+      "rows": 2,
+      "varying_cols": [
+        "season_type"
+      ]
+    },
+    {
+      "game_id": 30800001,
+      "rows": 2,
+      "varying_cols": [
+        "season_type"
+      ]
+    },
+    {
+      "game_id": 30900001,
+      "rows": 2,
+      "varying_cols": [
+        "season_type"
+      ]
+    },
+    {
+      "game_id": 31000001,
+      "rows": 2,
+      "varying_cols": [
+        "season_type"
+      ]
+    }
+  ],
+  "game_summary_non_exact_dups_count": 94,
+  "game_summary_non_exact_dups_sample": [
+    {
+      "game_date_est": "2017-03-02 00:00:00",
+      "game_sequence": 3.0,
+      "game_id": 21600908,
+      "game_status_id": 3,
+      "game_status_text": "Final",
+      "gamecode": "20170302/OKCPOR",
+      "home_team_id": 1610612757,
+      "visitor_team_id": 1610612760,
+      "season": 2016,
+      "live_period": 4,
+      "live_pc_time": NaN,
+      "natl_tv_broadcaster_abbreviation": "TNT",
+      "live_period_time_bcast": "Q4  - TNT",
+      "wh_status": 1
+    },
+    {
+      "game_date_est": "2017-03-02 00:00:00",
+      "game_sequence": 3.0,
+      "game_id": 21600908,
+      "game_status_id": 3,
+      "game_status_text": "Final",
+      "gamecode": "20170302/OKCPOR",
+      "home_team_id": 1610612757,
+      "visitor_team_id": 1610612760,
+      "season": 2016,
+      "live_period": 4,
+      "live_pc_time": NaN,
+      "natl_tv_broadcaster_abbreviation": "ALT2",
+      "live_period_time_bcast": "Q4  - ALT2",
+      "wh_status": 1
+    },
+    {
+      "game_date_est": "2016-10-01 00:00:00",
+      "game_sequence": 2.0,
+      "game_id": 11600002,
+      "game_status_id": 3,
+      "game_status_text": "Final",
+      "gamecode": "20161001/DALNOP",
+      "home_team_id": 1610612740,
+      "visitor_team_id": 1610612742,
+      "season": 2016,
+      "live_period": 4,
+      "live_pc_time": NaN,
+      "natl_tv_broadcaster_abbreviation": "TNT",
+      "live_period_time_bcast": "Q4  - TNT",
+      "wh_status": 1
+    },
+    {
+      "game_date_est": "2016-10-01 00:00:00",
+      "game_sequence": 2.0,
+      "game_id": 11600002,
+      "game_status_id": 3,
+      "game_status_text": "Final",
+      "gamecode": "20161001/DALNOP",
+      "home_team_id": 1610612740,
+      "visitor_team_id": 1610612742,
+      "season": 2016,
+      "live_period": 4,
+      "live_pc_time": NaN,
+      "natl_tv_broadcaster_abbreviation": "ABC",
+      "live_period_time_bcast": "Q4  - ABC",
+      "wh_status": 1
+    },
+    {
+      "game_date_est": "2016-10-01 00:00:00",
+      "game_sequence": 2.0,
+      "game_id": 11600002,
+      "game_status_id": 3,
+      "game_status_text": "Final",
+      "gamecode": "20161001/DALNOP",
+      "home_team_id": 1610612740,
+      "visitor_team_id": 1610612742,
+      "season": 2016,
+      "live_period": 4,
+      "live_pc_time": NaN,
+      "natl_tv_broadcaster_abbreviation": "test2",
+      "live_period_time_bcast": "Q4  - test2",
+      "wh_status": 1
+    },
+    {
+      "game_date_est": "2016-10-01 00:00:00",
+      "game_sequence": 1.0,
+      "game_id": 11600001,
+      "game_status_id": 3,
+      "game_status_text": "Final",
+      "gamecode": "20161001/GSWTOR",
+      "home_team_id": 1610612761,
+      "visitor_team_id": 1610612744,
+      "season": 2016,
+      "live_period": 4,
+      "live_pc_time": NaN,
+      "natl_tv_broadcaster_abbreviation": "ABC",
+      "live_period_time_bcast": "Q4  - ABC",
+      "wh_status": 1
+    }
+  ],
+  "game_wl_nulls": [
+    {
+      "game_id": 10700072,
+      "game_date": "2007-10-19 00:00:00",
+      "season_type": "Pre Season",
+      "matchup_home": "BOS vs. NJN",
+      "pts_home": 36.0,
+      "pts_away": 33.0,
+      "wl_home": NaN,
+      "wl_away": NaN
+    },
+    {
+      "game_id": 10800035,
+      "game_date": "2008-10-11 00:00:00",
+      "season_type": "Pre Season",
+      "matchup_home": "PHX vs. DEN",
+      "pts_home": 72.0,
+      "pts_away": 77.0,
+      "wl_home": NaN,
+      "wl_away": NaN
+    }
+  ],
+  "game_ties": [],
+  "season_prefixes": {
+    "2": 60192,
+    "4": 3842,
+    "1": 1536,
+    "3": 128
+  },
+  "coverage_rs_po_since_1990": [
+    {
+      "season_year_derived": 1990,
+      "games": 1175,
+      "line_score": 0.897,
+      "other_stats": 0.0,
+      "inactive": 0.0,
+      "officials": 0.0,
+      "pbp": 0.0,
+      "fg3a": 1.0,
+      "tov": 1.0
+    },
+    {
+      "season_year_derived": 1991,
+      "games": 1180,
+      "line_score": 0.884,
+      "other_stats": 0.0,
+      "inactive": 0.0,
+      "officials": 0.0,
+      "pbp": 0.0,
+      "fg3a": 1.0,
+      "tov": 1.0
+    },
+    {
+      "season_year_derived": 1992,
+      "games": 1183,
+      "line_score": 0.878,
+      "other_stats": 0.0,
+      "inactive": 0.0,
+      "officials": 0.0,
+      "pbp": 0.0,
+      "fg3a": 1.0,
+      "tov": 1.0
+    },
+    {
+      "season_year_derived": 1993,
+      "games": 1107,
+      "line_score": 0.887,
+      "other_stats": 0.0,
+      "inactive": 0.0,
+      "officials": 0.0,
+      "pbp": 0.0,
+      "fg3a": 1.0,
+      "tov": 1.0
+    },
+    {
+      "season_year_derived": 1994,
+      "games": 1180,
+      "line_score": 0.882,
+      "other_stats": 0.0,
+      "inactive": 0.0,
+      "officials": 0.0,
+      "pbp": 0.0,
+      "fg3a": 1.0,
+      "tov": 1.0
+    },
+    {
+      "season_year_derived": 1995,
+      "games": 1189,
+      "line_score": 0.885,
+      "other_stats": 0.0,
+      "inactive": 0.0,
+      "officials": 0.0,
+      "pbp": 0.0,
+      "fg3a": 1.0,
+      "tov": 1.0
+    },
+    {
+      "season_year_derived": 1996,
+      "games": 1261,
+      "line_score": 0.873,
+      "other_stats": 0.81,
+      "inactive": 0.023,
+      "officials": 0.029,
+      "pbp": 0.902,
+      "fg3a": 1.0,
+      "tov": 1.0
+    },
+    {
+      "season_year_derived": 1997,
+      "games": 1260,
+      "line_score": 0.891,
+      "other_stats": 0.838,
+      "inactive": 0.033,
+      "officials": 0.017,
+      "pbp": 0.896,
+      "fg3a": 1.0,
+      "tov": 1.0
+    },
+    {
+      "season_year_derived": 1998,
+      "games": 791,
+      "line_score": 0.908,
+      "other_stats": 0.831,
+      "inactive": 0.033,
+      "officials": 0.024,
+      "pbp": 0.87,
+      "fg3a": 1.0,
+      "tov": 1.0
+    },
+    {
+      "season_year_derived": 1999,
+      "games": 1189,
+      "line_score": 0.901,
+      "other_stats": 0.847,
+      "inactive": 0.04,
+      "officials": 0.013,
+      "pbp": 0.88,
+      "fg3a": 1.0,
+      "tov": 1.0
+    },
+    {
+      "season_year_derived": 2000,
+      "games": 1260,
+      "line_score": 0.9,
+      "other_stats": 0.844,
+      "inactive": 0.053,
+      "officials": 0.029,
+      "pbp": 0.883,
+      "fg3a": 1.0,
+      "tov": 1.0
+    },
+    {
+      "season_year_derived": 2001,
+      "games": 1189,
+      "line_score": 0.897,
+      "other_stats": 0.836,
+      "inactive": 0.035,
+      "officials": 0.026,
+      "pbp": 0.872,
+      "fg3a": 1.0,
+      "tov": 1.0
+    },
+    {
+      "season_year_derived": 2002,
+      "games": 1277,
+      "line_score": 0.883,
+      "other_stats": 0.826,
+      "inactive": 0.042,
+      "officials": 0.016,
+      "pbp": 0.883,
+      "fg3a": 1.0,
+      "tov": 1.0
+    },
+    {
+      "season_year_derived": 2003,
+      "games": 1271,
+      "line_score": 0.88,
+      "other_stats": 0.822,
+      "inactive": 0.027,
+      "officials": 0.88,
+      "pbp": 0.89,
+      "fg3a": 1.0,
+      "tov": 1.0
+    },
+    {
+      "season_year_derived": 2004,
+      "games": 1314,
+      "line_score": 0.897,
+      "other_stats": 0.832,
+      "inactive": 0.047,
+      "officials": 0.897,
+      "pbp": 0.877,
+      "fg3a": 1.0,
+      "tov": 1.0
+    },
+    {
+      "season_year_derived": 2005,
+      "games": 1230,
+      "line_score": 0.892,
+      "other_stats": 0.826,
+      "inactive": 0.876,
+      "officials": 0.892,
+      "pbp": 0.868,
+      "fg3a": 1.0,
+      "tov": 1.0
+    },
+    {
+      "season_year_derived": 2006,
+      "games": 1309,
+      "line_score": 0.885,
+      "other_stats": 0.824,
+      "inactive": 0.872,
+      "officials": 0.885,
+      "pbp": 0.887,
+      "fg3a": 1.0,
+      "tov": 1.0
+    },
+    {
+      "season_year_derived": 2007,
+      "games": 1316,
+      "line_score": 0.905,
+      "other_stats": 0.853,
+      "inactive": 0.899,
+      "officials": 0.903,
+      "pbp": 0.886,
+      "fg3a": 1.0,
+      "tov": 1.0
+    },
+    {
+      "season_year_derived": 2008,
+      "games": 1315,
+      "line_score": 0.892,
+      "other_stats": 0.82,
+      "inactive": 0.892,
+      "officials": 0.892,
+      "pbp": 0.883,
+      "fg3a": 1.0,
+      "tov": 1.0
+    },
+    {
+      "season_year_derived": 2009,
+      "games": 1312,
+      "line_score": 0.902,
+      "other_stats": 0.855,
+      "inactive": 0.902,
+      "officials": 0.902,
+      "pbp": 0.899,
+      "fg3a": 1.0,
+      "tov": 1.0
+    },
+    {
+      "season_year_derived": 2010,
+      "games": 1311,
+      "line_score": 0.921,
+      "other_stats": 0.86,
+      "inactive": 0.921,
+      "officials": 0.921,
+      "pbp": 0.906,
+      "fg3a": 1.0,
+      "tov": 1.0
+    },
+    {
+      "season_year_derived": 2011,
+      "games": 1074,
+      "line_score": 0.901,
+      "other_stats": 0.831,
+      "inactive": 0.892,
+      "officials": 0.901,
+      "pbp": 0.876,
+      "fg3a": 1.0,
+      "tov": 1.0
+    },
+    {
+      "season_year_derived": 2012,
+      "games": 85,
+      "line_score": 0.929,
+      "other_stats": 0.882,
+      "inactive": 0.929,
+      "officials": 0.929,
+      "pbp": 0.906,
+      "fg3a": 1.0,
+      "tov": 1.0
+    },
+    {
+      "season_year_derived": 2013,
+      "games": 1319,
+      "line_score": 0.91,
+      "other_stats": 0.854,
+      "inactive": 0.91,
+      "officials": 0.91,
+      "pbp": 0.908,
+      "fg3a": 1.0,
+      "tov": 1.0
+    },
+    {
+      "season_year_derived": 2014,
+      "games": 1311,
+      "line_score": 0.915,
+      "other_stats": 0.86,
+      "inactive": 0.915,
+      "officials": 0.915,
+      "pbp": 0.895,
+      "fg3a": 1.0,
+      "tov": 1.0
+    },
+    {
+      "season_year_derived": 2015,
+      "games": 1316,
+      "line_score": 0.911,
+      "other_stats": 0.859,
+      "inactive": 0.911,
+      "officials": 0.911,
+      "pbp": 0.907,
+      "fg3a": 1.0,
+      "tov": 1.0
+    },
+    {
+      "season_year_derived": 2016,
+      "games": 1309,
+      "line_score": 0.906,
+      "other_stats": 0.838,
+      "inactive": 0.906,
+      "officials": 0.906,
+      "pbp": 0.919,
+      "fg3a": 1.0,
+      "tov": 1.0
+    },
+    {
+      "season_year_derived": 2017,
+      "games": 1312,
+      "line_score": 0.915,
+      "other_stats": 0.849,
+      "inactive": 0.915,
+      "officials": 0.915,
+      "pbp": 0.915,
+      "fg3a": 1.0,
+      "tov": 1.0
+    },
+    {
+      "season_year_derived": 2018,
+      "games": 1312,
+      "line_score": 0.912,
+      "other_stats": 0.842,
+      "inactive": 0.912,
+      "officials": 0.912,
+      "pbp": 0.915,
+      "fg3a": 1.0,
+      "tov": 1.0
+    },
+    {
+      "season_year_derived": 2019,
+      "games": 1142,
+      "line_score": 0.904,
+      "other_stats": 0.838,
+      "inactive": 0.904,
+      "officials": 0.904,
+      "pbp": 0.91,
+      "fg3a": 1.0,
+      "tov": 1.0
+    },
+    {
+      "season_year_derived": 2020,
+      "games": 1165,
+      "line_score": 0.92,
+      "other_stats": 0.858,
+      "inactive": 0.92,
+      "officials": 0.92,
+      "pbp": 0.914,
+      "fg3a": 1.0,
+      "tov": 1.0
+    },
+    {
+      "season_year_derived": 2021,
+      "games": 1317,
+      "line_score": 0.906,
+      "other_stats": 0.853,
+      "inactive": 0.905,
+      "officials": 0.906,
+      "pbp": 0.907,
+      "fg3a": 1.0,
+      "tov": 1.0
+    },
+    {
+      "season_year_derived": 2022,
+      "games": 1314,
+      "line_score": 0.903,
+      "other_stats": 0.855,
+      "inactive": 0.898,
+      "officials": 0.903,
+      "pbp": 0.898,
+      "fg3a": 1.0,
+      "tov": 1.0
+    }
+  ]
+}

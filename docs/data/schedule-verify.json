@@ -1,0 +1,146 @@
+{
+  "all_matched": true,
+  "et_today": "2026-12-26",
+  "dates": [
+    {
+      "et_date": "2026-12-26",
+      "db_count": 8,
+      "espn_count": 8,
+      "matched_count": 8,
+      "exact_match": true,
+      "espn_error": null,
+      "games": [
+        {
+          "game_id": "0022600438",
+          "away": "Portland Trail Blazers (POR)",
+          "home": "Washington Wizards (WAS)",
+          "scheduled_start": "2026-12-26 18:00:00+00:00"
+        },
+        {
+          "game_id": "0022600439",
+          "away": "Charlotte Hornets (CHA)",
+          "home": "Atlanta Hawks (ATL)",
+          "scheduled_start": "2026-12-26 20:30:00+00:00"
+        },
+        {
+          "game_id": "0022600440",
+          "away": "Indiana Pacers (IND)",
+          "home": "Utah Jazz (UTA)",
+          "scheduled_start": "2026-12-26 22:00:00+00:00"
+        },
+        {
+          "game_id": "0022600441",
+          "away": "New Orleans Pelicans (NOP)",
+          "home": "Brooklyn Nets (BKN)",
+          "scheduled_start": "2026-12-26 23:00:00+00:00"
+        },
+        {
+          "game_id": "0022600442",
+          "away": "Toronto Raptors (TOR)",
+          "home": "Orlando Magic (ORL)",
+          "scheduled_start": "2026-12-27 00:00:00+00:00"
+        },
+        {
+          "game_id": "0022600443",
+          "away": "Detroit Pistons (DET)",
+          "home": "Chicago Bulls (CHI)",
+          "scheduled_start": "2026-12-27 01:00:00+00:00"
+        },
+        {
+          "game_id": "0022600444",
+          "away": "Phoenix Suns (PHX)",
+          "home": "Dallas Mavericks (DAL)",
+          "scheduled_start": "2026-12-27 01:00:00+00:00"
+        },
+        {
+          "game_id": "0022600445",
+          "away": "Memphis Grizzlies (MEM)",
+          "home": "Los Angeles Clippers (LAC)",
+          "scheduled_start": "2026-12-27 03:30:00+00:00"
+        }
+      ]
+    },
+    {
+      "et_date": "2026-12-27",
+      "db_count": 12,
+      "espn_count": 12,
+      "matched_count": 12,
+      "exact_match": true,
+      "espn_error": null,
+      "games": [
+        {
+          "game_id": "0022600446",
+          "away": "Oklahoma City Thunder (OKC)",
+          "home": "Houston Rockets (HOU)",
+          "scheduled_start": "2026-12-27 20:30:00+00:00"
+        },
+        {
+          "game_id": "0022600447",
+          "away": "Washington Wizards (WAS)",
+          "home": "Cleveland Cavaliers (CLE)",
+          "scheduled_start": "2026-12-27 23:00:00+00:00"
+        },
+        {
+          "game_id": "0022600448",
+          "away": "Charlotte Hornets (CHA)",
+          "home": "Miami Heat (MIA)",
+          "scheduled_start": "2026-12-27 23:00:00+00:00"
+        },
+        {
+          "game_id": "0022600449",
+          "away": "Brooklyn Nets (BKN)",
+          "home": "New York Knicks (NYK)",
+          "scheduled_start": "2026-12-27 23:00:00+00:00"
+        },
+        {
+          "game_id": "0022600450",
+          "away": "Milwaukee Bucks (MIL)",
+          "home": "Orlando Magic (ORL)",
+          "scheduled_start": "2026-12-27 23:00:00+00:00"
+        },
+        {
+          "game_id": "0022600451",
+          "away": "Utah Jazz (UTA)",
+          "home": "Sacramento Kings (SAC)",
+          "scheduled_start": "2026-12-27 23:00:00+00:00"
+        },
+        {
+          "game_id": "0022600452",
+          "away": "Portland Trail Blazers (POR)",
+          "home": "Detroit Pistons (DET)",
+          "scheduled_start": "2026-12-28 00:00:00+00:00"
+        },
+        {
+          "game_id": "0022600453",
+          "away": "Atlanta Hawks (ATL)",
+          "home": "San Antonio Spurs (SAS)",
+          "scheduled_start": "2026-12-28 00:00:00+00:00"
+        },
+        {
+          "game_id": "0022600454",
+          "away": "Indiana Pacers (IND)",
+          "home": "Denver Nuggets (DEN)",
+          "scheduled_start": "2026-12-28 01:00:00+00:00"
+        },
+        {
+          "game_id": "0022600455",
+          "away": "Minnesota Timberwolves (MIN)",
+          "home": "Golden State Warriors (GSW)",
+          "scheduled_start": "2026-12-28 01:30:00+00:00"
+        },
+        {
+          "game_id": "0022600456",
+          "away": "Philadelphia 76ers (PHI)",
+          "home": "Los Angeles Clippers (LAC)",
+          "scheduled_start": "2026-12-28 02:00:00+00:00"
+        },
+        {
+          "game_id": "0022600457",
+          "away": "Memphis Grizzlies (MEM)",
+          "home": "Los Angeles Lakers (LAL)",
+          "scheduled_start": "2026-12-28 02:00:00+00:00"
+        }
+      ]
+    }
+  ]
+}

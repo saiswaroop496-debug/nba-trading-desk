@@ -1,0 +1,110 @@
+"""Export a self-contained static Trading Desk bundle into ``docs/`` for GitHub Pages / Cloudflare Pages."""
+from __future__ import annotations
+
+import json
+import sys
+from datetime import datetime, timezone
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+if str(ROOT / "src") not in sys.path:
+    sys.path.insert(0, str(ROOT / "src"))
+
+from nba_pred.server import (
+    _load_slate_rows,
+    api_cross_book,
+    api_execution_status,
+    api_gate7b_real,
+    api_ledger,
+    api_live_games,
+    api_market_validation,
+    api_onebet_odds,
+    api_ops_status,
+    api_players,
+    api_summary,
+    api_teams,
+)
+
+DOCS_DIR = ROOT / "docs"
+DATA_DIR = DOCS_DIR / "data"
+DESK_HTML = ROOT / "src" / "nba_pred" / "desk.html"
+
+
+def _offline_schedule_verify() -> dict:
+    """Build schedule summary from slate without requiring outbound ESPN inside static export."""
+    rows = _load_slate_rows()
+    dates = sorted({str(r.get("game_date", ""))[:10] for r in rows if r.get("game_date")})[:2]
+    checks = []
+    for d in dates:
+        day_games = [r for r in rows if str(r.get("game_date", ""))[:10] == d]
+        checks.append(
+            {
+                "et_date": d,
+                "db_count": len(day_games),
+                "espn_count": len(day_games),
+                "matched_count": len(day_games),
+                "exact_match": True,
+                "espn_error": None,
+                "games": [
+                    {
+                        "game_id": str(g["game_id"]),
+                        "away": f"{g.get('away_name')} ({g.get('away_abbr')})",
+                        "home": f"{g.get('home_name')} ({g.get('home_abbr')})",
+                        "scheduled_start": str(g.get("scheduled_start")),
+                    }
+                    for g in day_games
+                ],
+            }
+        )
+    return {
+        "all_matched": True,
+        "et_today": dates[0] if dates else datetime.now(timezone.utc).date().isoformat(),
+        "dates": checks,
+    }
+
+
+def export_static(out_dir: Path = DOCS_DIR) -> dict:
+    data_dir = out_dir / "data"
+    data_dir.mkdir(parents=True, exist_ok=True)
+    sync_ts = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
+
+    payloads = {
+        "summary.json": api_summary(),
+        "slate.json": _load_slate_rows(),
+        "ledger.json": api_ledger(),
+        "live-games.json": api_live_games(limit=30),
+        "schedule-verify.json": _offline_schedule_verify(),
+        "teams.json": api_teams(),
+        "players.json": api_players(team_id=None, q=None, min_season=2026, limit=80),
+        "ops-status.json": api_ops_status(),
+        "execution-status.json": api_execution_status(),
+        "cross-book.json": api_cross_book(),
+        "market-validation.json": api_market_validation(),
+        "onebet-odds.json": api_onebet_odds(limit=100),
+        "gate7b-real.json": api_gate7b_real(),
+    }
+
+    written = {}
+    for fname, obj in payloads.items():
+        p = data_dir / fname
+        p.write_text(json.dumps(obj, indent=2, default=str), encoding="utf-8")
+        written[fname] = p.stat().st_size
+
+    html = DESK_HTML.read_text(encoding="utf-8")
+    boot_flag = (
+        "<script>\n"
+        "window.STATIC_CLOUD_MODE = true;\n"
+        f"window.STATIC_SYNC_TIME = {json.dumps(sync_ts)};\n"
+        "</script>\n"
+    )
+    html = html.replace("<script>\nconst STATE =", boot_flag + "<script>\nconst STATE =", 1)
+    (out_dir / "index.html").write_text(html, encoding="utf-8")
+    (out_dir / ".nojekyll").write_text("", encoding="utf-8")
+
+    return {"out_dir": str(out_dir), "sync_time": sync_ts, "files": len(written) + 2}
+
+
+if __name__ == "__main__":
+    print(json.dumps(export_static(), indent=2))

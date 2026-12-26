@@ -1,0 +1,22 @@
+{
+  "llimllib_base": "https://basketball-data.billmill.org/nba",
+  "catalog_datasets": {
+    "schedule": "stats",
+    "games": "stats",
+    "team_game_logs": "stats",
+    "player_game_logs": "stats",
+    "game_rotations": "stats",
+    "game_events": "stats",
+    "player_game_status": "stats",
+    "injury_report": "stats",
+    "betting_lines": "espn",
+    "openrapm": "openrapm",
+    "rosters_daily": "stats"
+  },
+  "kaggle_dataset": "cviaxmiwnptr/nba-betting-data-october-2007-to-june-2024",
+  "nba_data_manifest": "https://raw.githubusercontent.com/shufinskiy/nba_data/main/list_data.txt",
+  "default_seasons": [2019, 2020, 2021, 2022, 2023, 2024, 2025, 2026, 2027],
+  "rotation_seasons": [2023, 2024, 2025, 2026, 2027],
+  "default_demo_games": ["0022400001", "0022400002", "0022400003", "0022400004", "0022400005"],
+  "notes": "Seasons are canonical END years (2025 = 2024-25, 2027 = 2026-27). Covers modern injury_report + betting_lines era (2019-2027) bridged with segregated 1946-2023 Parquet archive."
+}

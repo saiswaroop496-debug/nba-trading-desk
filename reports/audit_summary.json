@@ -1,0 +1,2954 @@
+{
+  "zip_entries": [
+    {
+      "filename": "csv/common_player_info.csv",
+      "file_size": 1030547,
+      "compress_size": 266754,
+      "crc": "0x87218959"
+    },
+    {
+      "filename": "csv/draft_combine_stats.csv",
+      "file_size": 204037,
+      "compress_size": 52753,
+      "crc": "0xc00728c"
+    },
+    {
+      "filename": "csv/draft_history.csv",
+      "file_size": 829320,
+      "compress_size": 167420,
+      "crc": "0x9add1986"
+    },
+    {
+      "filename": "csv/game.csv",
+      "file_size": 20314762,
+      "compress_size": 4341875,
+      "crc": "0x17978d36"
+    },
+    {
+      "filename": "csv/game_info.csv",
+      "file_size": 2395643,
+      "compress_size": 415818,
+      "crc": "0xc3df9213"
+    },
+    {
+      "filename": "csv/game_summary.csv",
+      "file_size": 5622633,
+      "compress_size": 656553,
+      "crc": "0x30f3ca02"
+    },
+    {
+      "filename": "csv/inactive_players.csv",
+      "file_size": 7379185,
+      "compress_size": 682183,
+      "crc": "0x5761a831"
+    },
+    {
+      "filename": "csv/line_score.csv",
+      "file_size": 10699673,
+      "compress_size": 1575237,
+      "crc": "0xd3469de6"
+    },
+    {
+      "filename": "csv/officials.csv",
+      "file_size": 2335666,
+      "compress_size": 282774,
+      "crc": "0xdf3895ed"
+    },
+    {
+      "filename": "csv/other_stats.csv",
+      "file_size": 3498831,
+      "compress_size": 747128,
+      "crc": "0xeb863801"
+    },
+    {
+      "filename": "csv/play_by_play.csv",
+      "file_size": 2256476839,
+      "compress_size": 274773712,
+      "crc": "0x7cee3dc3"
+    },
+    {
+      "filename": "csv/player.csv",
+      "file_size": 170184,
+      "compress_size": 61326,
+      "crc": "0x349ce215"
+    },
+    {
+      "filename": "csv/team.csv",
+      "file_size": 2027,
+      "compress_size": 902,
+      "crc": "0x75682a7a"
+    },
+    {
+      "filename": "csv/team_details.csv",
+      "file_size": 5548,
+      "compress_size": 2194,
+      "crc": "0x794f32ed"
+    },
+    {
+      "filename": "csv/team_history.csv",
+      "file_size": 2070,
+      "compress_size": 835,
+      "crc": "0x36790fe5"
+    },
+    {
+      "filename": "csv/team_info_common.csv",
+      "file_size": 245,
+      "compress_size": 125,
+      "crc": "0x6c504d5f"
+    },
+    {
+      "filename": "dataset-metadata.json",
+      "file_size": 33646,
+      "compress_size": 9863,
+      "crc": "0x677858ae"
+    },
+    {
+      "filename": "nba.duckdb",
+      "file_size": 12288,
+      "compress_size": 121,
+      "crc": "0xeebcb967"
+    },
+    {
+      "filename": "nba.sqlite",
+      "file_size": 2349588480,
+      "compress_size": 446654793,
+      "crc": "0x6895948a"
+    },
+    {
+      "filename": "run_summary.json",
+      "file_size": 252,
+      "compress_size": 163,
+      "crc": "0xe889ca1e"
+    }
+  ],
+  "metadata": {
+    "run_summary": {
+      "mode": "full",
+      "started_at": "2026-06-29T21:57:51.649325+00:00",
+      "duration_seconds": 0.0,
+      "discoveries": {},
+      "patterns": [],
+      "totals": {
+        "succeeded": 0,
+        "failed": 0,
+        "skipped": 0,
+        "rows_extracted": 0
+      },
+      "errors": []
+    },
+    "dataset_metadata_keys": [
+      "id",
+      "id_no",
+      "title",
+      "subtitle",
+      "description",
+      "isPrivate",
+      "licenses",
+      "keywords",
+      "collaborators",
+      "data",
+      "resources"
+    ],
+    "dataset_title": "NBA Basketball Database",
+    "dataset_subtitle": "235-table star schema for NBA, 1946-present: DuckDB/SQLite",
+    "dataset_description_head": "# NBA Basketball Database\n\nThe most comprehensive open NBA database available \u2014 a 235-table analytics warehouse extracted from the current `nba_api` runtime surface and normalized into a star schema covering every season from 1946-47 to present.\n\n## Start Here\n\nThis release includes DuckDB, and SQLite. Choose the format that matches your workflow.\nThis release documents 235 cataloged outputs across DuckDB, and SQLite.\n\n## Quick Queries\n\n```python\nimport duckdb\ncon = duckdb.connect(\"nba.duckdb\", read_only=True)\n\n# Player season averages\ncon.sql(\"SELECT * FROM agg_player_season WHERE season_year = '2024-25' ORDER BY avg_pts DESC LIMIT 10\")\n\n# Shot chart for a player\ncon.sql(\"SELECT loc_x, loc_y, shot_made_flag FROM fact_shot_chart WHERE player_id = 201939\")\n\n# Team standings\ncon.sql(\"SELECT * FROM fact_standings WHERE season_year = '2024-25' ORDER BY conference_rank\")\n```\n\n## What You Get\n\nA warehouse-style NBA dataset with normalized dimensions, event facts, aggregate rollups, and ready-to-query analytics views.\n\n| Layer | Count | Description |\n|-------|------:|-------------|\n| Dimensions | 18 | Players, teams, games, arenas, seasons, coaches, and officials. |\n| Bridges | 5 | Explicit bridge tables for officials, game-team sides, lineup membership, and player/team-season links. |\n| Facts | 179 | Box scores, play-by-play, shot charts, tracking, standings, matchups, and dashboards. |\n| Aggregations | 19 | Season totals, career stats, all-time leaders, rolling windows, and rate-n"
+  },
+  "duckdb": {
+    "exists": true,
+    "size_bytes": 12288,
+    "tables": []
+  },
+  "sqlite": {
+    "exists": true,
+    "size_bytes": 2349588480,
+    "tables": {
+      "common_player_info": {
+        "type": "table",
+        "row_count": 3632,
+        "columns": [
+          "person_id",
+          "first_name",
+          "last_name",
+          "display_first_last",
+          "display_last_comma_first",
+          "display_fi_last",
+          "player_slug",
+          "birthdate",
+          "school",
+          "country",
+          "last_affiliation",
+          "height",
+          "weight",
+          "season_exp",
+          "jersey",
+          "position",
+          "rosterstatus",
+          "games_played_current_season_flag",
+          "team_id",
+          "team_name",
+          "team_abbreviation",
+          "team_code",
+          "team_city",
+          "playercode",
+          "from_year",
+          "to_year",
+          "dleague_flag",
+          "nba_flag",
+          "games_played_flag",
+          "draft_year",
+          "draft_round",
+          "draft_number",
+          "greatest_75_flag"
+        ]
+      },
+      "draft_combine_stats": {
+        "type": "table",
+        "row_count": 1633,
+        "columns": [
+          "season",
+          "player_id",
+          "first_name",
+          "last_name",
+          "player_name",
+          "position",
+          "height_wo_shoes",
+          "height_wo_shoes_ft_in",
+          "height_w_shoes",
+          "height_w_shoes_ft_in",
+          "weight",
+          "wingspan",
+          "wingspan_ft_in",
+          "standing_reach",
+          "standing_reach_ft_in",
+          "body_fat_pct",
+          "hand_length",
+          "hand_width",
+          "standing_vertical_leap",
+          "max_vertical_leap",
+          "lane_agility_time",
+          "modified_lane_agility_time",
+          "three_quarter_sprint",
+          "bench_press",
+          "spot_fifteen_corner_left",
+          "spot_fifteen_break_left",
+          "spot_fifteen_top_key",
+          "spot_fifteen_break_right",
+          "spot_fifteen_corner_right",
+          "spot_college_corner_left",
+          "spot_college_break_left",
+          "spot_college_top_key",
+          "spot_college_break_right",
+          "spot_college_corner_right",
+          "spot_nba_corner_left",
+          "spot_nba_break_left",
+          "spot_nba_top_key",
+          "spot_nba_break_right",
+          "spot_nba_corner_right",
+          "off_drib_fifteen_break_left",
+          "off_drib_fifteen_top_key",
+          "off_drib_fifteen_break_right",
+          "off_drib_college_break_left",
+          "off_drib_college_top_key",
+          "off_drib_college_break_right",
+          "on_move_fifteen",
+          "on_move_college"
+        ]
+      },
+      "draft_history": {
+        "type": "table",
+        "row_count": 8257,
+        "columns": [
+          "person_id",
+          "player_name",
+          "season",
+          "round_number",
+          "round_pick",
+          "overall_pick",
+          "draft_type",
+          "team_id",
+          "team_city",
+          "team_name",
+          "team_abbreviation",
+          "organization",
+          "organization_type",
+          "player_profile_flag"
+        ]
+      },
+      "game": {
+        "type": "table",
+        "row_count": 65698,
+        "columns": [
+          "season_id",
+          "team_id_home",
+          "team_abbreviation_home",
+          "team_name_home",
+          "game_id",
+          "game_date",
+          "matchup_home",
+          "wl_home",
+          "min",
+          "fgm_home",
+          "fga_home",
+          "fg_pct_home",
+          "fg3m_home",
+          "fg3a_home",
+          "fg3_pct_home",
+          "ftm_home",
+          "fta_home",
+          "ft_pct_home",
+          "oreb_home",
+          "dreb_home",
+          "reb_home",
+          "ast_home",
+          "stl_home",
+          "blk_home",
+          "tov_home",
+          "pf_home",
+          "pts_home",
+          "plus_minus_home",
+          "video_available_home",
+          "team_id_away",
+          "team_abbreviation_away",
+          "team_name_away",
+          "matchup_away",
+          "wl_away",
+          "fgm_away",
+          "fga_away",
+          "fg_pct_away",
+          "fg3m_away",
+          "fg3a_away",
+          "fg3_pct_away",
+          "ftm_away",
+          "fta_away",
+          "ft_pct_away",
+          "oreb_away",
+          "dreb_away",
+          "reb_away",
+          "ast_away",
+          "stl_away",
+          "blk_away",
+          "tov_away",
+          "pf_away",
+          "pts_away",
+          "plus_minus_away",
+          "video_available_away",
+          "season_type"
+        ]
+      },
+      "game_info": {
+        "type": "table",
+        "row_count": 58053,
+        "columns": [
+          "game_id",
+          "game_date",
+          "attendance",
+          "game_time"
+        ]
+      },
+      "game_summary": {
+        "type": "table",
+        "row_count": 58110,
+        "columns": [
+          "game_date_est",
+          "game_sequence",
+          "game_id",
+          "game_status_id",
+          "game_status_text",
+          "gamecode",
+          "home_team_id",
+          "visitor_team_id",
+          "season",
+          "live_period",
+          "live_pc_time",
+          "natl_tv_broadcaster_abbreviation",
+          "live_period_time_bcast",
+          "wh_status"
+        ]
+      },
+      "inactive_players": {
+        "type": "table",
+        "row_count": 110191,
+        "columns": [
+          "game_id",
+          "player_id",
+          "first_name",
+          "last_name",
+          "jersey_num",
+          "team_id",
+          "team_city",
+          "team_name",
+          "team_abbreviation"
+        ]
+      },
+      "line_score": {
+        "type": "table",
+        "row_count": 58053,
+        "columns": [
+          "game_date_est",
+          "game_sequence",
+          "game_id",
+          "team_id_home",
+          "team_abbreviation_home",
+          "team_city_name_home",
+          "team_nickname_home",
+          "team_wins_losses_home",
+          "pts_qtr1_home",
+          "pts_qtr2_home",
+          "pts_qtr3_home",
+          "pts_qtr4_home",
+          "pts_ot1_home",
+          "pts_ot2_home",
+          "pts_ot3_home",
+          "pts_ot4_home",
+          "pts_ot5_home",
+          "pts_ot6_home",
+          "pts_ot7_home",
+          "pts_ot8_home",
+          "pts_ot9_home",
+          "pts_ot10_home",
+          "pts_home",
+          "team_id_away",
+          "team_abbreviation_away",
+          "team_city_name_away",
+          "team_nickname_away",
+          "team_wins_losses_away",
+          "pts_qtr1_away",
+          "pts_qtr2_away",
+          "pts_qtr3_away",
+          "pts_qtr4_away",
+          "pts_ot1_away",
+          "pts_ot2_away",
+          "pts_ot3_away",
+          "pts_ot4_away",
+          "pts_ot5_away",
+          "pts_ot6_away",
+          "pts_ot7_away",
+          "pts_ot8_away",
+          "pts_ot9_away",
+          "pts_ot10_away",
+          "pts_away"
+        ]
+      },
+      "officials": {
+        "type": "table",
+        "row_count": 70971,
+        "columns": [
+          "game_id",
+          "official_id",
+          "first_name",
+          "last_name",
+          "jersey_num"
+        ]
+      },
+      "other_stats": {
+        "type": "table",
+        "row_count": 28271,
+        "columns": [
+          "game_id",
+          "league_id",
+          "team_id_home",
+          "team_abbreviation_home",
+          "team_city_home",
+          "pts_paint_home",
+          "pts_2nd_chance_home",
+          "pts_fb_home",
+          "largest_lead_home",
+          "lead_changes",
+          "times_tied",
+          "team_turnovers_home",
+          "total_turnovers_home",
+          "team_rebounds_home",
+          "pts_off_to_home",
+          "team_id_away",
+          "team_abbreviation_away",
+          "team_city_away",
+          "pts_paint_away",
+          "pts_2nd_chance_away",
+          "pts_fb_away",
+          "largest_lead_away",
+          "team_turnovers_away",
+          "total_turnovers_away",
+          "team_rebounds_away",
+          "pts_off_to_away"
+        ]
+      },
+      "play_by_play": {
+        "type": "table",
+        "row_count": 13592899,
+        "columns": [
+          "game_id",
+          "eventnum",
+          "eventmsgtype",
+          "eventmsgactiontype",
+          "period",
+          "wctimestring",
+          "pctimestring",
+          "homedescription",
+          "neutraldescription",
+          "visitordescription",
+          "score",
+          "scoremargin",
+          "person1type",
+          "player1_id",
+          "player1_name",
+          "player1_team_id",
+          "player1_team_city",
+          "player1_team_nickname",
+          "player1_team_abbreviation",
+          "person2type",
+          "player2_id",
+          "player2_name",
+          "player2_team_id",
+          "player2_team_city",
+          "player2_team_nickname",
+          "player2_team_abbreviation",
+          "person3type",
+          "player3_id",
+          "player3_name",
+          "player3_team_id",
+          "player3_team_city",
+          "player3_team_nickname",
+          "player3_team_abbreviation",
+          "video_available_flag"
+        ]
+      },
+      "player": {
+        "type": "table",
+        "row_count": 4815,
+        "columns": [
+          "id",
+          "full_name",
+          "first_name",
+          "last_name",
+          "is_active"
+        ]
+      },
+      "team": {
+        "type": "table",
+        "row_count": 30,
+        "columns": [
+          "id",
+          "full_name",
+          "abbreviation",
+          "nickname",
+          "city",
+          "state",
+          "year_founded"
+        ]
+      },
+      "team_details": {
+        "type": "table",
+        "row_count": 27,
+        "columns": [
+          "team_id",
+          "abbreviation",
+          "nickname",
+          "yearfounded",
+          "city",
+          "arena",
+          "arenacapacity",
+          "owner",
+          "generalmanager",
+          "headcoach",
+          "dleagueaffiliation",
+          "facebook",
+          "instagram",
+          "twitter"
+        ]
+      },
+      "team_history": {
+        "type": "table",
+        "row_count": 50,
+        "columns": [
+          "team_id",
+          "city",
+          "nickname",
+          "year_founded",
+          "year_active_till"
+        ]
+      },
+      "team_info_common": {
+        "type": "table",
+        "row_count": 0,
+        "columns": [
+          "team_id",
+          "season_year",
+          "team_city",
+          "team_name",
+          "team_abbreviation",
+          "team_conference",
+          "team_division",
+          "team_code",
+          "team_slug",
+          "w",
+          "l",
+          "pct",
+          "conf_rank",
+          "div_rank",
+          "min_year",
+          "max_year",
+          "league_id",
+          "season_id",
+          "pts_rank",
+          "pts_pg",
+          "reb_rank",
+          "reb_pg",
+          "ast_rank",
+          "ast_pg",
+          "opp_pts_rank",
+          "opp_pts_pg"
+        ]
+      }
+    }
+  },
+  "csv_audit": {
+    "common_player_info": {
+      "size_bytes": 1030547,
+      "row_count": 4171,
+      "exact_duplicate_rows": 0,
+      "columns": [
+        {
+          "name": "person_id",
+          "dtype": "int64",
+          "nulls": 0,
+          "null_pct": 0.0
+        },
+        {
+          "name": "first_name",
+          "dtype": "str",
+          "nulls": 0,
+          "null_pct": 0.0
+        },
+        {
+          "name": "last_name",
+          "dtype": "str",
+          "nulls": 0,
+          "null_pct": 0.0
+        },
+        {
+          "name": "display_first_last",
+          "dtype": "str",
+          "nulls": 0,
+          "null_pct": 0.0
+        },
+        {
+          "name": "display_last_comma_first",
+          "dtype": "str",
+          "nulls": 0,
+          "null_pct": 0.0
+        },
+        {
+          "name": "display_fi_last",
+          "dtype": "str",
+          "nulls": 0,
+          "null_pct": 0.0
+        },
+        {
+          "name": "player_slug",
+          "dtype": "str",
+          "nulls": 0,
+          "null_pct": 0.0
+        },
+        {
+          "name": "birthdate",
+          "dtype": "str",
+          "nulls": 0,
+          "null_pct": 0.0
+        },
+        {
+          "name": "school",
+          "dtype": "str",
+          "nulls": 15,
+          "null_pct": 0.36
+        },
+        {
+          "name": "country",
+          "dtype": "str",
+          "nulls": 1,
+          "null_pct": 0.02
+        },
+        {
+          "name": "last_affiliation",
+          "dtype": "str",
+          "nulls": 0,
+          "null_pct": 0.0
+        },
+        {
+          "name": "height",
+          "dtype": "str",
+          "nulls": 96,
+          "null_pct": 2.3
+        },
+        {
+          "name": "weight",
+          "dtype": "float64",
+          "nulls": 100,
+          "null_pct": 2.4
+        },
+        {
+          "name": "season_exp",
+          "dtype": "float64",
+          "nulls": 0,
+          "null_pct": 0.0
+        },
+        {
+          "name": "jersey",
+          "dtype": "str",
+          "nulls": 980,
+          "null_pct": 23.5
+        },
+        {
+          "name": "position",
+          "dtype": "str",
+          "nulls": 63,
+          "null_pct": 1.51
+        },
+        {
+          "name": "rosterstatus",
+          "dtype": "str",
+          "nulls": 0,
+          "null_pct": 0.0
+        },
+        {
+          "name": "games_played_current_season_flag",
+          "dtype": "str",
+          "nulls": 0,
+          "null_pct": 0.0
+        },
+        {
+          "name": "team_id",
+          "dtype": "int64",
+          "nulls": 0,
+          "null_pct": 0.0
+        },
+        {
+          "name": "team_name",
+          "dtype": "str",
+          "nulls": 702,
+          "null_pct": 16.83
+        },
+        {
+          "name": "team_abbreviation",
+          "dtype": "str",
+          "nulls": 702,
+          "null_pct": 16.83
+        },
+        {
+          "name": "team_code",
+          "dtype": "str",
+          "nulls": 702,
+          "null_pct": 16.83
+        },
+        {
+          "name": "team_city",
+          "dtype": "str",
+          "nulls": 702,
+          "null_pct": 16.83
+        },
+        {
+          "name": "playercode",
+          "dtype": "str",
+          "nulls": 1,
+          "null_pct": 0.02
+        },
+        {
+          "name": "from_year",
+          "dtype": "float64",
+          "nulls": 15,
+          "null_pct": 0.36
+        },
+        {
+          "name": "to_year",
+          "dtype": "float64",
+          "nulls": 15,
+          "null_pct": 0.36
+        },
+        {
+          "name": "dleague_flag",
+          "dtype": "str",
+          "nulls": 0,
+          "null_pct": 0.0
+        },
+        {
+          "name": "nba_flag",
+          "dtype": "str",
+          "nulls": 0,
+          "null_pct": 0.0
+        },
+        {
+          "name": "games_played_flag",
+          "dtype": "str",
+          "nulls": 0,
+          "null_pct": 0.0
+        },
+        {
+          "name": "draft_year",
+          "dtype": "str",
+          "nulls": 0,
+          "null_pct": 0.0
+        },
+        {
+          "name": "draft_round",
+          "dtype": "str",
+          "nulls": 164,
+          "null_pct": 3.93
+        },
+        {
+          "name": "draft_number",
+          "dtype": "str",
+          "nulls": 223,
+          "null_pct": 5.35
+        },
+        {
+          "name": "greatest_75_flag",
+          "dtype": "str",
+          "nulls": 0,
+          "null_pct": 0.0
+        }
+      ],
+      "columns_with_nulls": {
+        "school": 15,
+        "country": 1,
+        "height": 96,
+        "weight": 100,
+        "jersey": 980,
+        "position": 63,
+        "team_name": 702,
+        "team_abbreviation": 702,
+        "team_code": 702,
+        "team_city": 702,
+        "playercode": 1,
+        "from_year": 15,
+        "to_year": 15,
+        "draft_round": 164,
+        "draft_number": 223
+      }
+    },
+    "draft_combine_stats": {
+      "size_bytes": 204037,
+      "row_count": 1202,
+      "exact_duplicate_rows": 0,
+      "columns": [
+        {
+          "name": "season",
+          "dtype": "int64",
+          "nulls": 0,
+          "null_pct": 0.0
+        },
+        {
+          "name": "player_id",
+          "dtype": "int64",
+          "nulls": 0,
+          "null_pct": 0.0
+        },
+        {
+          "name": "first_name",
+          "dtype": "str",
+          "nulls": 0,
+          "null_pct": 0.0
+        },
+        {
+          "name": "last_name",
+          "dtype": "str",
+          "nulls": 0,
+          "null_pct": 0.0
+        },
+        {
+          "name": "player_name",
+          "dtype": "str",
+          "nulls": 0,
+          "null_pct": 0.0
+        },
+        {
+          "name": "position",
+          "dtype": "str",
+          "nulls": 5,
+          "null_pct": 0.42
+        },
+        {
+          "name": "height_wo_shoes",
+          "dtype": "float64",
+          "nulls": 49,
+          "null_pct": 4.08
+        },
+        {
+          "name": "height_wo_shoes_ft_in",
+          "dtype": "str",
+          "nulls": 49,
+          "null_pct": 4.08
+        },
+        {
+          "name": "height_w_shoes",
+          "dtype": "float64",
+          "nulls": 194,
+          "null_pct": 16.14
+        },
+        {
+          "name": "height_w_shoes_ft_in",
+          "dtype": "str",
+          "nulls": 194,
+          "null_pct": 16.14
+        },
+        {
+          "name": "weight",
+          "dtype": "float64",
+          "nulls": 50,
+          "null_pct": 4.16
+        },
+        {
+          "name": "wingspan",
+          "dtype": "float64",
+          "nulls": 49,
+          "null_pct": 4.08
+        },
+        {
+          "name": "wingspan_ft_in",
+          "dtype": "str",
+          "nulls": 49,
+          "null_pct": 4.08
+        },
+        {
+          "name": "standing_reach",
+          "dtype": "float64",
+          "nulls": 50,
+          "null_pct": 4.16
+        },
+        {
+          "name": "standing_reach_ft_in",
+          "dtype": "str",
+          "nulls": 50,
+          "null_pct": 4.16
+        },
+        {
+          "name": "body_fat_pct",
+          "dtype": "float64",
+          "nulls": 199,
+          "null_pct": 16.56
+        },
+        {
+          "name": "hand_length",
+          "dtype": "float64",
+          "nulls": 483,
+          "null_pct": 40.18
+        },
+        {
+          "name": "hand_width",
+          "dtype": "float64",
+          "nulls": 483,
+          "null_pct": 40.18
+        },
+        {
+          "name": "standing_vertical_leap",
+          "dtype": "float64",
+          "nulls": 185,
+          "null_pct": 15.39
+        },
+        {
+          "name": "max_vertical_leap",
+          "dtype": "float64",
+          "nulls": 185,
+          "null_pct": 15.39
+        },
+        {
+          "name": "lane_agility_time",
+          "dtype": "float64",
+          "nulls": 194,
+          "null_pct": 16.14
+        },
+        {
+          "name": "modified_lane_agility_time",
+          "dtype": "float64",
+          "nulls": 791,
+          "null_pct": 65.81
+        },
+        {
+          "name": "three_quarter_sprint",
+          "dtype": "float64",
+          "nulls": 190,
+          "null_pct": 15.81
+        },
+        {
+          "name": "bench_press",
+          "dtype": "float64",
+          "nulls": 394,
+          "null_pct": 32.78
+        },
+        {
+          "name": "spot_fifteen_corner_left",
+          "dtype": "str",
+          "nulls": 1128,
+          "null_pct": 93.84
+        },
+        {
+          "name": "spot_fifteen_break_left",
+          "dtype": "str",
+          "nulls": 1126,
+          "null_pct": 93.68
+        },
+        {
+          "name": "spot_fifteen_top_key",
+          "dtype": "str",
+          "nulls": 1126,
+          "null_pct": 93.68
+        },
+        {
+          "name": "spot_fifteen_break_right",
+          "dtype": "str",
+          "nulls": 1126,
+          "null_pct": 93.68
+        },
+        {
+          "name": "spot_fifteen_corner_right",
+          "dtype": "str",
+          "nulls": 1126,
+          "null_pct": 93.68
+        },
+        {
+          "name": "spot_college_corner_left",
+          "dtype": "str",
+          "nulls": 957,
+          "null_pct": 79.62
+        },
+        {
+          "name": "spot_college_break_left",
+          "dtype": "str",
+          "nulls": 1036,
+          "null_pct": 86.19
+        },
+        {
+          "name": "spot_college_top_key",
+          "dtype": "str",
+          "nulls": 1036,
+          "null_pct": 86.19
+        },
+        {
+          "name": "spot_college_break_right",
+          "dtype": "str",
+          "nulls": 1036,
+          "null_pct": 86.19
+        },
+        {
+          "name": "spot_college_corner_right",
+          "dtype": "str",
+          "nulls": 1036,
+          "null_pct": 86.19
+        },
+        {
+          "name": "spot_nba_corner_left",
+          "dtype": "str",
+          "nulls": 985,
+          "null_pct": 81.95
+        },
+        {
+          "name": "spot_nba_break_left",
+          "dtype": "str",
+          "nulls": 985,
+          "null_pct": 81.95
+        },
+        {
+          "name": "spot_nba_top_key",
+          "dtype": "str",
+          "nulls": 985,
+          "null_pct": 81.95
+        },
+        {
+          "name": "spot_nba_break_right",
+          "dtype": "str",
+          "nulls": 985,
+          "null_pct": 81.95
+        },
+        {
+          "name": "spot_nba_corner_right",
+          "dtype": "str",
+          "nulls": 985,
+          "null_pct": 81.95
+        },
+        {
+          "name": "off_drib_fifteen_break_left",
+          "dtype": "str",
+          "nulls": 1036,
+          "null_pct": 86.19
+        },
+        {
+          "name": "off_drib_fifteen_top_key",
+          "dtype": "str",
+          "nulls": 1036,
+          "null_pct": 86.19
+        },
+        {
+          "name": "off_drib_fifteen_break_right",
+          "dtype": "str",
+          "nulls": 1036,
+          "null_pct": 86.19
+        },
+        {
+          "name": "off_drib_college_break_left",
+          "dtype": "str",
+          "nulls": 1092,
+          "null_pct": 90.85
+        },
+        {
+          "name": "off_drib_college_top_key",
+          "dtype": "str",
+          "nulls": 1171,
+          "null_pct": 97.42
+        },
+        {
+          "name": "off_drib_college_break_right",
+          "dtype": "str",
+          "nulls": 1171,
+          "null_pct": 97.42
+        },
+        {
+          "name": "on_move_fifteen",
+          "dtype": "str",
+          "nulls": 1054,
+          "null_pct": 87.69
+        },
+        {
+          "name": "on_move_college",
+          "dtype": "str",
+          "nulls": 1086,
+          "null_pct": 90.35
+        }
+      ],
+      "columns_with_nulls": {
+        "position": 5,
+        "height_wo_shoes": 49,
+        "height_wo_shoes_ft_in": 49,
+        "height_w_shoes": 194,
+        "height_w_shoes_ft_in": 194,
+        "weight": 50,
+        "wingspan": 49,
+        "wingspan_ft_in": 49,
+        "standing_reach": 50,
+        "standing_reach_ft_in": 50,
+        "body_fat_pct": 199,
+        "hand_length": 483,
+        "hand_width": 483,
+        "standing_vertical_leap": 185,
+        "max_vertical_leap": 185,
+        "lane_agility_time": 194,
+        "modified_lane_agility_time": 791,
+        "three_quarter_sprint": 190,
+        "bench_press": 394,
+        "spot_fifteen_corner_left": 1128,
+        "spot_fifteen_break_left": 1126,
+        "spot_fifteen_top_key": 1126,
+        "spot_fifteen_break_right": 1126,
+        "spot_fifteen_corner_right": 1126,
+        "spot_college_corner_left": 957,
+        "spot_college_break_left": 1036,
+        "spot_college_top_key": 1036,
+        "spot_college_break_right": 1036,
+        "spot_college_corner_right": 1036,
+        "spot_nba_corner_left": 985,
+        "spot_nba_break_left": 985,
+        "spot_nba_top_key": 985,
+        "spot_nba_break_right": 985,
+        "spot_nba_corner_right": 985,
+        "off_drib_fifteen_break_left": 1036,
+        "off_drib_fifteen_top_key": 1036,
+        "off_drib_fifteen_break_right": 1036,
+        "off_drib_college_break_left": 1092,
+        "off_drib_college_top_key": 1171,
+        "off_drib_college_break_right": 1171,
+        "on_move_fifteen": 1054,
+        "on_move_college": 1086
+      },
+      "min_season": "2001",
+      "max_season": "2023"
+    },
+    "draft_history": {
+      "size_bytes": 829320,
+      "row_count": 7990,
+      "exact_duplicate_rows": 0,
+      "columns": [
+        {
+          "name": "person_id",
+          "dtype": "int64",
+          "nulls": 0,
+          "null_pct": 0.0
+        },
+        {
+          "name": "player_name",
+          "dtype": "str",
+          "nulls": 0,
+          "null_pct": 0.0
+        },
+        {
+          "name": "season",
+          "dtype": "int64",
+          "nulls": 0,
+          "null_pct": 0.0
+        },
+        {
+          "name": "round_number",
+          "dtype": "int64",
+          "nulls": 0,
+          "null_pct": 0.0
+        },
+        {
+          "name": "round_pick",
+          "dtype": "int64",
+          "nulls": 0,
+          "null_pct": 0.0
+        },
+        {
+          "name": "overall_pick",
+          "dtype": "int64",
+          "nulls": 0,
+          "null_pct": 0.0
+        },
+        {
+          "name": "draft_type",
+          "dtype": "str",
+          "nulls": 0,
+          "null_pct": 0.0
+        },
+        {
+          "name": "team_id",
+          "dtype": "int64",
+          "nulls": 0,
+          "null_pct": 0.0
+        },
+        {
+          "name": "team_city",
+          "dtype": "str",
+          "nulls": 0,
+          "null_pct": 0.0
+        },
+        {
+          "name": "team_name",
+          "dtype": "str",
+          "nulls": 0,
+          "null_pct": 0.0
+        },
+        {
+          "name": "team_abbreviation",
+          "dtype": "str",
+          "nulls": 0,
+          "null_pct": 0.0
+        },
+        {
+          "name": "organization",
+          "dtype": "str",
+          "nulls": 19,
+          "null_pct": 0.24
+        },
+        {
+          "name": "organization_type",
+          "dtype": "str",
+          "nulls": 19,
+          "null_pct": 0.24
+        },
+        {
+          "name": "player_profile_flag",
+          "dtype": "int64",
+          "nulls": 0,
+          "null_pct": 0.0
+        }
+      ],
+      "columns_with_nulls": {
+        "organization": 19,
+        "organization_type": 19
+      },
+      "min_season": "1947",
+      "max_season": "2023"
+    },
+    "game": {
+      "size_bytes": 20314762,
+      "row_count": 65698,
+      "exact_duplicate_rows": 0,
+      "columns": [
+        {
+          "name": "season_id",
+          "dtype": "int64",
+          "nulls": 0,
+          "null_pct": 0.0
+        },
+        {
+          "name": "team_id_home",
+          "dtype": "int64",
+          "nulls": 0,
+          "null_pct": 0.0
+        },
+        {
+          "name": "team_abbreviation_home",
+          "dtype": "str",
+          "nulls": 0,
+          "null_pct": 0.0
+        },
+        {
+          "name": "team_name_home",
+          "dtype": "str",
+          "nulls": 0,
+          "null_pct": 0.0
+        },
+        {
+          "name": "game_id",
+          "dtype": "int64",
+          "nulls": 0,
+          "null_pct": 0.0
+        },
+        {
+          "name": "game_date",
+          "dtype": "str",
+          "nulls": 0,
+          "null_pct": 0.0
+        },
+        {
+          "name": "matchup_home",
+          "dtype": "str",
+          "nulls": 0,
+          "null_pct": 0.0
+        },
+        {
+          "name": "wl_home",
+          "dtype": "str",
+          "nulls": 2,
+          "null_pct": 0.0
+        },
+        {
+          "name": "min",
+          "dtype": "int64",
+          "nulls": 0,
+          "null_pct": 0.0
+        },
+        {
+          "name": "fgm_home",
+          "dtype": "float64",
+          "nulls": 13,
+          "null_pct": 0.02
+        },
+        {
+          "name": "fga_home",
+          "dtype": "float64",
+          "nulls": 15447,
+          "null_pct": 23.51
+        },
+        {
+          "name": "fg_pct_home",
+          "dtype": "float64",
+          "nulls": 15490,
+          "null_pct": 23.58
+        },
+        {
+          "name": "fg3m_home",
+          "dtype": "float64",
+          "nulls": 13218,
+          "null_pct": 20.12
+        },
+        {
+          "name": "fg3a_home",
+          "dtype": "float64",
+          "nulls": 18683,
+          "null_pct": 28.44
+        },
+        {
+          "name": "fg3_pct_home",
+          "dtype": "float64",
+          "nulls": 19074,
+          "null_pct": 29.03
+        },
+        {
+          "name": "ftm_home",
+          "dtype": "float64",
+          "nulls": 16,
+          "null_pct": 0.02
+        },
+        {
+          "name": "fta_home",
+          "dtype": "float64",
+          "nulls": 3004,
+          "null_pct": 4.57
+        },
+        {
+          "name": "ft_pct_home",
+          "dtype": "float64",
+          "nulls": 3009,
+          "null_pct": 4.58
+        },
+        {
+          "name": "oreb_home",
+          "dtype": "float64",
+          "nulls": 18936,
+          "null_pct": 28.82
+        },
+        {
+          "name": "dreb_home",
+          "dtype": "float64",
+          "nulls": 18999,
+          "null_pct": 28.92
+        },
+        {
+          "name": "reb_home",
+          "dtype": "float64",
+          "nulls": 15729,
+          "null_pct": 23.94
+        },
+        {
+          "name": "ast_home",
+          "dtype": "float64",
+          "nulls": 15805,
+          "null_pct": 24.06
+        },
+        {
+          "name": "stl_home",
+          "dtype": "float64",
+          "nulls": 18849,
+          "null_pct": 28.69
+        },
+        {
+          "name": "blk_home",
+          "dtype": "float64",
+          "nulls": 18626,
+          "null_pct": 28.35
+        },
+        {
+          "name": "tov_home",
+          "dtype": "float64",
+          "nulls": 18684,
+          "null_pct": 28.44
+        },
+        {
+          "name": "pf_home",
+          "dtype": "float64",
+          "nulls": 2856,
+          "null_pct": 4.35
+        },
+        {
+          "name": "pts_home",
+          "dtype": "float64",
+          "nulls": 0,
+          "null_pct": 0.0
+        },
+        {
+          "name": "plus_minus_home",
+          "dtype": "int64",
+          "nulls": 0,
+          "null_pct": 0.0
+        },
+        {
+          "name": "video_available_home",
+          "dtype": "int64",
+          "nulls": 0,
+          "null_pct": 0.0
+        },
+        {
+          "name": "team_id_away",
+          "dtype": "int64",
+          "nulls": 0,
+          "null_pct": 0.0
+        },
+        {
+          "name": "team_abbreviation_away",
+          "dtype": "str",
+          "nulls": 0,
+          "null_pct": 0.0
+        },
+        {
+          "name": "team_name_away",
+          "dtype": "str",
+          "nulls": 0,
+          "null_pct": 0.0
+        },
+        {
+          "name": "matchup_away",
+          "dtype": "str",
+          "nulls": 0,
+          "null_pct": 0.0
+        },
+        {
+          "name": "wl_away",
+          "dtype": "str",
+          "nulls": 2,
+          "null_pct": 0.0
+        },
+        {
+          "name": "fgm_away",
+          "dtype": "float64",
+          "nulls": 13,
+          "null_pct": 0.02
+        },
+        {
+          "name": "fga_away",
+          "dtype": "float64",
+          "nulls": 15447,
+          "null_pct": 23.51
+        },
+        {
+          "name": "fg_pct_away",
+          "dtype": "float64",
+          "nulls": 15489,
+          "null_pct": 23.58
+        },
+        {
+          "name": "fg3m_away",
+          "dtype": "float64",
+          "nulls": 13218,
+          "null_pct": 20.12
+        },
+        {
+          "name": "fg3a_away",
+          "dtype": "float64",
+          "nulls": 18683,
+          "null_pct": 28.44
+        },
+        {
+          "name": "fg3_pct_away",
+          "dtype": "float64",
+          "nulls": 18962,
+          "null_pct": 28.86
+        },
+        {
+          "name": "ftm_away",
+          "dtype": "float64",
+          "nulls": 13,
+          "null_pct": 0.02
+        },
+        {
+          "name": "fta_away",
+          "dtype": "float64",
+          "nulls": 3004,
+          "null_pct": 4.57
+        },
+        {
+          "name": "ft_pct_away",
+          "dtype": "float64",
+          "nulls": 3006,
+          "null_pct": 4.58
+        },
+        {
+          "name": "oreb_away",
+          "dtype": "float64",
+          "nulls": 18936,
+          "null_pct": 28.82
+        },
+        {
+          "name": "dreb_away",
+          "dtype": "float64",
+          "nulls": 18998,
+          "null_pct": 28.92
+        },
+        {
+          "name": "reb_away",
+          "dtype": "float64",
+          "nulls": 15725,
+          "null_pct": 23.94
+        },
+        {
+          "name": "ast_away",
+          "dtype": "float64",
+          "nulls": 15801,
+          "null_pct": 24.05
+        },
+        {
+          "name": "stl_away",
+          "dtype": "float64",
+          "nulls": 18849,
+          "null_pct": 28.69
+        },
+        {
+          "name": "blk_away",
+          "dtype": "float64",
+          "nulls": 18625,
+          "null_pct": 28.35
+        },
+        {
+          "name": "tov_away",
+          "dtype": "float64",
+          "nulls": 18685,
+          "null_pct": 28.44
+        },
+        {
+          "name": "pf_away",
+          "dtype": "float64",
+          "nulls": 2851,
+          "null_pct": 4.34
+        },
+        {
+          "name": "pts_away",
+          "dtype": "float64",
+          "nulls": 0,
+          "null_pct": 0.0
+        },
+        {
+          "name": "plus_minus_away",
+          "dtype": "int64",
+          "nulls": 0,
+          "null_pct": 0.0
+        },
+        {
+          "name": "video_available_away",
+          "dtype": "int64",
+          "nulls": 0,
+          "null_pct": 0.0
+        },
+        {
+          "name": "season_type",
+          "dtype": "str",
+          "nulls": 0,
+          "null_pct": 0.0
+        }
+      ],
+      "columns_with_nulls": {
+        "wl_home": 2,
+        "fgm_home": 13,
+        "fga_home": 15447,
+        "fg_pct_home": 15490,
+        "fg3m_home": 13218,
+        "fg3a_home": 18683,
+        "fg3_pct_home": 19074,
+        "ftm_home": 16,
+        "fta_home": 3004,
+        "ft_pct_home": 3009,
+        "oreb_home": 18936,
+        "dreb_home": 18999,
+        "reb_home": 15729,
+        "ast_home": 15805,
+        "stl_home": 18849,
+        "blk_home": 18626,
+        "tov_home": 18684,
+        "pf_home": 2856,
+        "wl_away": 2,
+        "fgm_away": 13,
+        "fga_away": 15447,
+        "fg_pct_away": 15489,
+        "fg3m_away": 13218,
+        "fg3a_away": 18683,
+        "fg3_pct_away": 18962,
+        "ftm_away": 13,
+        "fta_away": 3004,
+        "ft_pct_away": 3006,
+        "oreb_away": 18936,
+        "dreb_away": 18998,
+        "reb_away": 15725,
+        "ast_away": 15801,
+        "stl_away": 18849,
+        "blk_away": 18625,
+        "tov_away": 18685,
+        "pf_away": 2851
+      },
+      "distinct_game_id": 65642,
+      "duplicate_game_id_rows": 56,
+      "min_game_date": "1946-11-01 00:00:00",
+      "max_game_date": "2023-06-12 00:00:00",
+      "season_type_counts": {
+        "Regular Season": 60192,
+        "Playoffs": 3842,
+        "Pre Season": 1536,
+        "All Star": 65,
+        "All-Star": 63
+      },
+      "min_season_id": 12005,
+      "max_season_id": 42022,
+      "games_by_year_since_2021": {
+        "2021": 1693,
+        "2022": 1407,
+        "2023": 770
+      }
+    },
+    "game_info": {
+      "size_bytes": 2395643,
+      "row_count": 58053,
+      "exact_duplicate_rows": 40,
+      "columns": [
+        {
+          "name": "game_id",
+          "dtype": "int64",
+          "nulls": 0,
+          "null_pct": 0.0
+        },
+        {
+          "name": "game_date",
+          "dtype": "str",
+          "nulls": 0,
+          "null_pct": 0.0
+        },
+        {
+          "name": "attendance",
+          "dtype": "float64",
+          "nulls": 5380,
+          "null_pct": 9.27
+        },
+        {
+          "name": "game_time",
+          "dtype": "str",
+          "nulls": 28111,
+          "null_pct": 48.42
+        }
+      ],
+      "columns_with_nulls": {
+        "attendance": 5380,
+        "game_time": 28111
+      },
+      "distinct_game_id": 58013,
+      "duplicate_game_id_rows": 40,
+      "min_game_date": "1946-11-01 00:00:00",
+      "max_game_date": "2023-06-12 00:00:00"
+    },
+    "game_summary": {
+      "size_bytes": 5622633,
+      "row_count": 58110,
+      "exact_duplicate_rows": 40,
+      "columns": [
+        {
+          "name": "game_date_est",
+          "dtype": "str",
+          "nulls": 0,
+          "null_pct": 0.0
+        },
+        {
+          "name": "game_sequence",
+          "dtype": "float64",
+          "nulls": 25532,
+          "null_pct": 43.94
+        },
+        {
+          "name": "game_id",
+          "dtype": "int64",
+          "nulls": 0,
+          "null_pct": 0.0
+        },
+        {
+          "name": "game_status_id",
+          "dtype": "int64",
+          "nulls": 0,
+          "null_pct": 0.0
+        },
+        {
+          "name": "game_status_text",
+          "dtype": "str",
+          "nulls": 25986,
+          "null_pct": 44.72
+        },
+        {
+          "name": "gamecode",
+          "dtype": "str",
+          "nulls": 0,
+          "null_pct": 0.0
+        },
+        {
+          "name": "home_team_id",
+          "dtype": "int64",
+          "nulls": 0,
+          "null_pct": 0.0
+        },
+        {
+          "name": "visitor_team_id",
+          "dtype": "int64",
+          "nulls": 0,
+          "null_pct": 0.0
+        },
+        {
+          "name": "season",
+          "dtype": "int64",
+          "nulls": 0,
+          "null_pct": 0.0
+        },
+        {
+          "name": "live_period",
+          "dtype": "int64",
+          "nulls": 0,
+          "null_pct": 0.0
+        },
+        {
+          "name": "live_pc_time",
+          "dtype": "str",
+          "nulls": 56086,
+          "null_pct": 96.52
+        },
+        {
+          "name": "natl_tv_broadcaster_abbreviation",
+          "dtype": "str",
+          "nulls": 51907,
+          "null_pct": 89.33
+        },
+        {
+          "name": "live_period_time_bcast",
+          "dtype": "str",
+          "nulls": 0,
+          "null_pct": 0.0
+        },
+        {
+          "name": "wh_status",
+          "dtype": "int64",
+          "nulls": 0,
+          "null_pct": 0.0
+        }
+      ],
+      "columns_with_nulls": {
+        "game_sequence": 25532,
+        "game_status_text": 25986,
+        "live_pc_time": 56086,
+        "natl_tv_broadcaster_abbreviation": 51907
+      },
+      "distinct_game_id": 58021,
+      "duplicate_game_id_rows": 89
+    },
+    "inactive_players": {
+      "size_bytes": 7379185,
+      "row_count": 110191,
+      "exact_duplicate_rows": 7,
+      "columns": [
+        {
+          "name": "game_id",
+          "dtype": "int64",
+          "nulls": 0,
+          "null_pct": 0.0
+        },
+        {
+          "name": "player_id",
+          "dtype": "int64",
+          "nulls": 0,
+          "null_pct": 0.0
+        },
+        {
+          "name": "first_name",
+          "dtype": "str",
+          "nulls": 1,
+          "null_pct": 0.0
+        },
+        {
+          "name": "last_name",
+          "dtype": "str",
+          "nulls": 1,
+          "null_pct": 0.0
+        },
+        {
+          "name": "jersey_num",
+          "dtype": "float64",
+          "nulls": 43,
+          "null_pct": 0.04
+        },
+        {
+          "name": "team_id",
+          "dtype": "int64",
+          "nulls": 0,
+          "null_pct": 0.0
+        },
+        {
+          "name": "team_city",
+          "dtype": "str",
+          "nulls": 0,
+          "null_pct": 0.0
+        },
+        {
+          "name": "team_name",
+          "dtype": "str",
+          "nulls": 0,
+          "null_pct": 0.0
+        },
+        {
+          "name": "team_abbreviation",
+          "dtype": "str",
+          "nulls": 0,
+          "null_pct": 0.0
+        }
+      ],
+      "columns_with_nulls": {
+        "first_name": 1,
+        "last_name": 1,
+        "jersey_num": 43
+      },
+      "distinct_games": 20312
+    },
+    "line_score": {
+      "size_bytes": 10699673,
+      "row_count": 58053,
+      "exact_duplicate_rows": 40,
+      "columns": [
+        {
+          "name": "game_date_est",
+          "dtype": "str",
+          "nulls": 0,
+          "null_pct": 0.0
+        },
+        {
+          "name": "game_sequence",
+          "dtype": "float64",
+          "nulls": 25532,
+          "null_pct": 43.98
+        },
+        {
+          "name": "game_id",
+          "dtype": "int64",
+          "nulls": 0,
+          "null_pct": 0.0
+        },
+        {
+          "name": "team_id_home",
+          "dtype": "int64",
+          "nulls": 0,
+          "null_pct": 0.0
+        },
+        {
+          "name": "team_abbreviation_home",
+          "dtype": "str",
+          "nulls": 0,
+          "null_pct": 0.0
+        },
+        {
+          "name": "team_city_name_home",
+          "dtype": "str",
+          "nulls": 0,
+          "null_pct": 0.0
+        },
+        {
+          "name": "team_nickname_home",
+          "dtype": "str",
+          "nulls": 0,
+          "null_pct": 0.0
+        },
+        {
+          "name": "team_wins_losses_home",
+          "dtype": "str",
+          "nulls": 0,
+          "null_pct": 0.0
+        },
+        {
+          "name": "pts_qtr1_home",
+          "dtype": "float64",
+          "nulls": 1004,
+          "null_pct": 1.73
+        },
+        {
+          "name": "pts_qtr2_home",
+          "dtype": "float64",
+          "nulls": 1013,
+          "null_pct": 1.74
+        },
+        {
+          "name": "pts_qtr3_home",
+          "dtype": "float64",
+          "nulls": 1045,
+          "null_pct": 1.8
+        },
+        {
+          "name": "pts_qtr4_home",
+          "dtype": "float64",
+          "nulls": 1044,
+          "null_pct": 1.8
+        },
+        {
+          "name": "pts_ot1_home",
+          "dtype": "float64",
+          "nulls": 25759,
+          "null_pct": 44.37
+        },
+        {
+          "name": "pts_ot2_home",
+          "dtype": "float64",
+          "nulls": 27051,
+          "null_pct": 46.6
+        },
+        {
+          "name": "pts_ot3_home",
+          "dtype": "float64",
+          "nulls": 27243,
+          "null_pct": 46.93
+        },
+        {
+          "name": "pts_ot4_home",
+          "dtype": "float64",
+          "nulls": 27270,
+          "null_pct": 46.97
+        },
+        {
+          "name": "pts_ot5_home",
+          "dtype": "float64",
+          "nulls": 45577,
+          "null_pct": 78.51
+        },
+        {
+          "name": "pts_ot6_home",
+          "dtype": "float64",
+          "nulls": 45578,
+          "null_pct": 78.51
+        },
+        {
+          "name": "pts_ot7_home",
+          "dtype": "float64",
+          "nulls": 45578,
+          "null_pct": 78.51
+        },
+        {
+          "name": "pts_ot8_home",
+          "dtype": "float64",
+          "nulls": 45578,
+          "null_pct": 78.51
+        },
+        {
+          "name": "pts_ot9_home",
+          "dtype": "float64",
+          "nulls": 45578,
+          "null_pct": 78.51
+        },
+        {
+          "name": "pts_ot10_home",
+          "dtype": "float64",
+          "nulls": 45578,
+          "null_pct": 78.51
+        },
+        {
+          "name": "pts_home",
+          "dtype": "float64",
+          "nulls": 0,
+          "null_pct": 0.0
+        },
+        {
+          "name": "team_id_away",
+          "dtype": "int64",
+          "nulls": 0,
+          "null_pct": 0.0
+        },
+        {
+          "name": "team_abbreviation_away",
+          "dtype": "str",
+          "nulls": 0,
+          "null_pct": 0.0
+        },
+        {
+          "name": "team_city_name_away",
+          "dtype": "str",
+          "nulls": 0,
+          "null_pct": 0.0
+        },
+        {
+          "name": "team_nickname_away",
+          "dtype": "str",
+          "nulls": 0,
+          "null_pct": 0.0
+        },
+        {
+          "name": "team_wins_losses_away",
+          "dtype": "str",
+          "nulls": 0,
+          "null_pct": 0.0
+        },
+        {
+          "name": "pts_qtr1_away",
+          "dtype": "float64",
+          "nulls": 1010,
+          "null_pct": 1.74
+        },
+        {
+          "name": "pts_qtr2_away",
+          "dtype": "float64",
+          "nulls": 1013,
+          "null_pct": 1.74
+        },
+        {
+          "name": "pts_qtr3_away",
+          "dtype": "float64",
+          "nulls": 1046,
+          "null_pct": 1.8
+        },
+        {
+          "name": "pts_qtr4_away",
+          "dtype": "float64",
+          "nulls": 1046,
+          "null_pct": 1.8
+        },
+        {
+          "name": "pts_ot1_away",
+          "dtype": "float64",
+          "nulls": 25759,
+          "null_pct": 44.37
+        },
+        {
+          "name": "pts_ot2_away",
+          "dtype": "float64",
+          "nulls": 27051,
+          "null_pct": 46.6
+        },
+        {
+          "name": "pts_ot3_away",
+          "dtype": "float64",
+          "nulls": 27243,
+          "null_pct": 46.93
+        },
+        {
+          "name": "pts_ot4_away",
+          "dtype": "float64",
+          "nulls": 27270,
+          "null_pct": 46.97
+        },
+        {
+          "name": "pts_ot5_away",
+          "dtype": "float64",
+          "nulls": 45577,
+          "null_pct": 78.51
+        },
+        {
+          "name": "pts_ot6_away",
+          "dtype": "float64",
+          "nulls": 45578,
+          "null_pct": 78.51
+        },
+        {
+          "name": "pts_ot7_away",
+          "dtype": "float64",
+          "nulls": 45578,
+          "null_pct": 78.51
+        },
+        {
+          "name": "pts_ot8_away",
+          "dtype": "float64",
+          "nulls": 45578,
+          "null_pct": 78.51
+        },
+        {
+          "name": "pts_ot9_away",
+          "dtype": "float64",
+          "nulls": 45578,
+          "null_pct": 78.51
+        },
+        {
+          "name": "pts_ot10_away",
+          "dtype": "float64",
+          "nulls": 45578,
+          "null_pct": 78.51
+        },
+        {
+          "name": "pts_away",
+          "dtype": "float64",
+          "nulls": 0,
+          "null_pct": 0.0
+        }
+      ],
+      "columns_with_nulls": {
+        "game_sequence": 25532,
+        "pts_qtr1_home": 1004,
+        "pts_qtr2_home": 1013,
+        "pts_qtr3_home": 1045,
+        "pts_qtr4_home": 1044,
+        "pts_ot1_home": 25759,
+        "pts_ot2_home": 27051,
+        "pts_ot3_home": 27243,
+        "pts_ot4_home": 27270,
+        "pts_ot5_home": 45577,
+        "pts_ot6_home": 45578,
+        "pts_ot7_home": 45578,
+        "pts_ot8_home": 45578,
+        "pts_ot9_home": 45578,
+        "pts_ot10_home": 45578,
+        "pts_qtr1_away": 1010,
+        "pts_qtr2_away": 1013,
+        "pts_qtr3_away": 1046,
+        "pts_qtr4_away": 1046,
+        "pts_ot1_away": 25759,
+        "pts_ot2_away": 27051,
+        "pts_ot3_away": 27243,
+        "pts_ot4_away": 27270,
+        "pts_ot5_away": 45577,
+        "pts_ot6_away": 45578,
+        "pts_ot7_away": 45578,
+        "pts_ot8_away": 45578,
+        "pts_ot9_away": 45578,
+        "pts_ot10_away": 45578
+      },
+      "distinct_game_id": 58013,
+      "duplicate_game_id_rows": 40
+    },
+    "officials": {
+      "size_bytes": 2335666,
+      "row_count": 70971,
+      "exact_duplicate_rows": 30,
+      "columns": [
+        {
+          "name": "game_id",
+          "dtype": "int64",
+          "nulls": 0,
+          "null_pct": 0.0
+        },
+        {
+          "name": "official_id",
+          "dtype": "int64",
+          "nulls": 0,
+          "null_pct": 0.0
+        },
+        {
+          "name": "first_name",
+          "dtype": "str",
+          "nulls": 0,
+          "null_pct": 0.0
+        },
+        {
+          "name": "last_name",
+          "dtype": "str",
+          "nulls": 0,
+          "null_pct": 0.0
+        },
+        {
+          "name": "jersey_num",
+          "dtype": "float64",
+          "nulls": 190,
+          "null_pct": 0.27
+        }
+      ],
+      "columns_with_nulls": {
+        "jersey_num": 190
+      },
+      "distinct_games": 23575,
+      "distinct_officials": 235
+    },
+    "other_stats": {
+      "size_bytes": 3498831,
+      "row_count": 28271,
+      "exact_duplicate_rows": 10,
+      "columns": [
+        {
+          "name": "game_id",
+          "dtype": "int64",
+          "nulls": 0,
+          "null_pct": 0.0
+        },
+        {
+          "name": "league_id",
+          "dtype": "int64",
+          "nulls": 0,
+          "null_pct": 0.0
+        },
+        {
+          "name": "team_id_home",
+          "dtype": "int64",
+          "nulls": 0,
+          "null_pct": 0.0
+        },
+        {
+          "name": "team_abbreviation_home",
+          "dtype": "str",
+          "nulls": 0,
+          "null_pct": 0.0
+        },
+        {
+          "name": "team_city_home",
+          "dtype": "str",
+          "nulls": 0,
+          "null_pct": 0.0
+        },
+        {
+          "name": "pts_paint_home",
+          "dtype": "int64",
+          "nulls": 0,
+          "null_pct": 0.0
+        },
+        {
+          "name": "pts_2nd_chance_home",
+          "dtype": "int64",
+          "nulls": 0,
+          "null_pct": 0.0
+        },
+        {
+          "name": "pts_fb_home",
+          "dtype": "int64",
+          "nulls": 0,
+          "null_pct": 0.0
+        },
+        {
+          "name": "largest_lead_home",
+          "dtype": "int64",
+          "nulls": 0,
+          "null_pct": 0.0
+        },
+        {
+          "name": "lead_changes",
+          "dtype": "int64",
+          "nulls": 0,
+          "null_pct": 0.0
+        },
+        {
+          "name": "times_tied",
+          "dtype": "int64",
+          "nulls": 0,
+          "null_pct": 0.0
+        },
+        {
+          "name": "team_turnovers_home",
+          "dtype": "float64",
+          "nulls": 2,
+          "null_pct": 0.01
+        },
+        {
+          "name": "total_turnovers_home",
+          "dtype": "float64",
+          "nulls": 316,
+          "null_pct": 1.12
+        },
+        {
+          "name": "team_rebounds_home",
+          "dtype": "float64",
+          "nulls": 1998,
+          "null_pct": 7.07
+        },
+        {
+          "name": "pts_off_to_home",
+          "dtype": "float64",
+          "nulls": 2123,
+          "null_pct": 7.51
+        },
+        {
+          "name": "team_id_away",
+          "dtype": "int64",
+          "nulls": 0,
+          "null_pct": 0.0
+        },
+        {
+          "name": "team_abbreviation_away",
+          "dtype": "str",
+          "nulls": 0,
+          "null_pct": 0.0
+        },
+        {
+          "name": "team_city_away",
+          "dtype": "str",
+          "nulls": 0,
+          "null_pct": 0.0
+        },
+        {
+          "name": "pts_paint_away",
+          "dtype": "int64",
+          "nulls": 0,
+          "null_pct": 0.0
+        },
+        {
+          "name": "pts_2nd_chance_away",
+          "dtype": "int64",
+          "nulls": 0,
+          "null_pct": 0.0
+        },
+        {
+          "name": "pts_fb_away",
+          "dtype": "int64",
+          "nulls": 0,
+          "null_pct": 0.0
+        },
+        {
+          "name": "largest_lead_away",
+          "dtype": "int64",
+          "nulls": 0,
+          "null_pct": 0.0
+        },
+        {
+          "name": "team_turnovers_away",
+          "dtype": "float64",
+          "nulls": 2,
+          "null_pct": 0.01
+        },
+        {
+          "name": "total_turnovers_away",
+          "dtype": "float64",
+          "nulls": 316,
+          "null_pct": 1.12
+        },
+        {
+          "name": "team_rebounds_away",
+          "dtype": "float64",
+          "nulls": 1998,
+          "null_pct": 7.07
+        },
+        {
+          "name": "pts_off_to_away",
+          "dtype": "float64",
+          "nulls": 2123,
+          "null_pct": 7.51
+        }
+      ],
+      "columns_with_nulls": {
+        "team_turnovers_home": 2,
+        "total_turnovers_home": 316,
+        "team_rebounds_home": 1998,
+        "pts_off_to_home": 2123,
+        "team_turnovers_away": 2,
+        "total_turnovers_away": 316,
+        "team_rebounds_away": 1998,
+        "pts_off_to_away": 2123
+      },
+      "distinct_game_id": 28261,
+      "duplicate_game_id_rows": 10
+    },
+    "play_by_play": {
+      "size_bytes": 2256476839,
+      "row_count": 13592899,
+      "columns": [
+        {
+          "name": "game_id",
+          "type": "VARCHAR"
+        },
+        {
+          "name": "eventnum",
+          "type": "BIGINT"
+        },
+        {
+          "name": "eventmsgtype",
+          "type": "BIGINT"
+        },
+        {
+          "name": "eventmsgactiontype",
+          "type": "BIGINT"
+        },
+        {
+          "name": "period",
+          "type": "BIGINT"
+        },
+        {
+          "name": "wctimestring",
+          "type": "VARCHAR"
+        },
+        {
+          "name": "pctimestring",
+          "type": "TIME"
+        },
+        {
+          "name": "homedescription",
+          "type": "VARCHAR"
+        },
+        {
+          "name": "neutraldescription",
+          "type": "VARCHAR"
+        },
+        {
+          "name": "visitordescription",
+          "type": "VARCHAR"
+        },
+        {
+          "name": "score",
+          "type": "VARCHAR"
+        },
+        {
+          "name": "scoremargin",
+          "type": "VARCHAR"
+        },
+        {
+          "name": "person1type",
+          "type": "DOUBLE"
+        },
+        {
+          "name": "player1_id",
+          "type": "BIGINT"
+        },
+        {
+          "name": "player1_name",
+          "type": "VARCHAR"
+        },
+        {
+          "name": "player1_team_id",
+          "type": "DOUBLE"
+        },
+        {
+          "name": "player1_team_city",
+          "type": "VARCHAR"
+        },
+        {
+          "name": "player1_team_nickname",
+          "type": "VARCHAR"
+        },
+        {
+          "name": "player1_team_abbreviation",
+          "type": "VARCHAR"
+        },
+        {
+          "name": "person2type",
+          "type": "DOUBLE"
+        },
+        {
+          "name": "player2_id",
+          "type": "BIGINT"
+        },
+        {
+          "name": "player2_name",
+          "type": "VARCHAR"
+        },
+        {
+          "name": "player2_team_id",
+          "type": "DOUBLE"
+        },
+        {
+          "name": "player2_team_city",
+          "type": "VARCHAR"
+        },
+        {
+          "name": "player2_team_nickname",
+          "type": "VARCHAR"
+        },
+        {
+          "name": "player2_team_abbreviation",
+          "type": "VARCHAR"
+        },
+        {
+          "name": "person3type",
+          "type": "DOUBLE"
+        },
+        {
+          "name": "player3_id",
+          "type": "BIGINT"
+        },
+        {
+          "name": "player3_name",
+          "type": "VARCHAR"
+        },
+        {
+          "name": "player3_team_id",
+          "type": "DOUBLE"
+        },
+        {
+          "name": "player3_team_city",
+          "type": "VARCHAR"
+        },
+        {
+          "name": "player3_team_nickname",
+          "type": "VARCHAR"
+        },
+        {
+          "name": "player3_team_abbreviation",
+          "type": "VARCHAR"
+        },
+        {
+          "name": "video_available_flag",
+          "type": "BIGINT"
+        }
+      ],
+      "distinct_games": 29818,
+      "dup_game_eventnum": 7360
+    },
+    "player": {
+      "size_bytes": 170184,
+      "row_count": 4831,
+      "exact_duplicate_rows": 0,
+      "columns": [
+        {
+          "name": "id",
+          "dtype": "int64",
+          "nulls": 0,
+          "null_pct": 0.0
+        },
+        {
+          "name": "full_name",
+          "dtype": "str",
+          "nulls": 0,
+          "null_pct": 0.0
+        },
+        {
+          "name": "first_name",
+          "dtype": "str",
+          "nulls": 6,
+          "null_pct": 0.12
+        },
+        {
+          "name": "last_name",
+          "dtype": "str",
+          "nulls": 0,
+          "null_pct": 0.0
+        },
+        {
+          "name": "is_active",
+          "dtype": "int64",
+          "nulls": 0,
+          "null_pct": 0.0
+        }
+      ],
+      "columns_with_nulls": {
+        "first_name": 6
+      },
+      "distinct_player_id": 4831,
+      "active_players": 582
+    },
+    "team": {
+      "size_bytes": 2027,
+      "row_count": 30,
+      "exact_duplicate_rows": 0,
+      "columns": [
+        {
+          "name": "id",
+          "dtype": "int64",
+          "nulls": 0,
+          "null_pct": 0.0
+        },
+        {
+          "name": "full_name",
+          "dtype": "str",
+          "nulls": 0,
+          "null_pct": 0.0
+        },
+        {
+          "name": "abbreviation",
+          "dtype": "str",
+          "nulls": 0,
+          "null_pct": 0.0
+        },
+        {
+          "name": "nickname",
+          "dtype": "str",
+          "nulls": 0,
+          "null_pct": 0.0
+        },
+        {
+          "name": "city",
+          "dtype": "str",
+          "nulls": 0,
+          "null_pct": 0.0
+        },
+        {
+          "name": "state",
+          "dtype": "str",
+          "nulls": 0,
+          "null_pct": 0.0
+        },
+        {
+          "name": "year_founded",
+          "dtype": "float64",
+          "nulls": 0,
+          "null_pct": 0.0
+        }
+      ],
+      "columns_with_nulls": {},
+      "distinct_team_id": 30
+    },
+    "team_details": {
+      "size_bytes": 5548,
+      "row_count": 25,
+      "exact_duplicate_rows": 0,
+      "columns": [
+        {
+          "name": "team_id",
+          "dtype": "int64",
+          "nulls": 0,
+          "null_pct": 0.0
+        },
+        {
+          "name": "abbreviation",
+          "dtype": "str",
+          "nulls": 0,
+          "null_pct": 0.0
+        },
+        {
+          "name": "nickname",
+          "dtype": "str",
+          "nulls": 0,
+          "null_pct": 0.0
+        },
+        {
+          "name": "yearfounded",
+          "dtype": "float64",
+          "nulls": 0,
+          "null_pct": 0.0
+        },
+        {
+          "name": "city",
+          "dtype": "str",
+          "nulls": 0,
+          "null_pct": 0.0
+        },
+        {
+          "name": "arena",
+          "dtype": "str",
+          "nulls": 0,
+          "null_pct": 0.0
+        },
+        {
+          "name": "arenacapacity",
+          "dtype": "float64",
+          "nulls": 9,
+          "null_pct": 36.0
+        },
+        {
+          "name": "owner",
+          "dtype": "str",
+          "nulls": 0,
+          "null_pct": 0.0
+        },
+        {
+          "name": "generalmanager",
+          "dtype": "str",
+          "nulls": 0,
+          "null_pct": 0.0
+        },
+        {
+          "name": "headcoach",
+          "dtype": "str",
+          "nulls": 1,
+          "null_pct": 4.0
+        },
+        {
+          "name": "dleagueaffiliation",
+          "dtype": "str",
+          "nulls": 0,
+          "null_pct": 0.0
+        },
+        {
+          "name": "facebook",
+          "dtype": "str",
+          "nulls": 0,
+          "null_pct": 0.0
+        },
+        {
+          "name": "instagram",
+          "dtype": "str",
+          "nulls": 0,
+          "null_pct": 0.0
+        },
+        {
+          "name": "twitter",
+          "dtype": "str",
+          "nulls": 0,
+          "null_pct": 0.0
+        }
+      ],
+      "columns_with_nulls": {
+        "arenacapacity": 9,
+        "headcoach": 1
+      }
+    },
+    "team_history": {
+      "size_bytes": 2070,
+      "row_count": 52,
+      "exact_duplicate_rows": 0,
+      "columns": [
+        {
+          "name": "team_id",
+          "dtype": "int64",
+          "nulls": 0,
+          "null_pct": 0.0
+        },
+        {
+          "name": "city",
+          "dtype": "str",
+          "nulls": 0,
+          "null_pct": 0.0
+        },
+        {
+          "name": "nickname",
+          "dtype": "str",
+          "nulls": 0,
+          "null_pct": 0.0
+        },
+        {
+          "name": "year_founded",
+          "dtype": "int64",
+          "nulls": 0,
+          "null_pct": 0.0
+        },
+        {
+          "name": "year_active_till",
+          "dtype": "int64",
+          "nulls": 0,
+          "null_pct": 0.0
+        }
+      ],
+      "columns_with_nulls": {}
+    },
+    "team_info_common": {
+      "size_bytes": 245,
+      "row_count": 0,
+      "exact_duplicate_rows": 0,
+      "columns": [
+        {
+          "name": "team_id",
+          "dtype": "object",
+          "nulls": 0,
+          "null_pct": NaN
+        },
+        {
+          "name": "season_year",
+          "dtype": "object",
+          "nulls": 0,
+          "null_pct": NaN
+        },
+        {
+          "name": "team_city",
+          "dtype": "object",
+          "nulls": 0,
+          "null_pct": NaN
+        },
+        {
+          "name": "team_name",
+          "dtype": "object",
+          "nulls": 0,
+          "null_pct": NaN
+        },
+        {
+          "name": "team_abbreviation",
+          "dtype": "object",
+          "nulls": 0,
+          "null_pct": NaN
+        },
+        {
+          "name": "team_conference",
+          "dtype": "object",
+          "nulls": 0,
+          "null_pct": NaN
+        },
+        {
+          "name": "team_division",
+          "dtype": "object",
+          "nulls": 0,
+          "null_pct": NaN
+        },
+        {
+          "name": "team_code",
+          "dtype": "object",
+          "nulls": 0,
+          "null_pct": NaN
+        },
+        {
+          "name": "team_slug",
+          "dtype": "object",
+          "nulls": 0,
+          "null_pct": NaN
+        },
+        {
+          "name": "w",
+          "dtype": "object",
+          "nulls": 0,
+          "null_pct": NaN
+        },
+        {
+          "name": "l",
+          "dtype": "object",
+          "nulls": 0,
+          "null_pct": NaN
+        },
+        {
+          "name": "pct",
+          "dtype": "object",
+          "nulls": 0,
+          "null_pct": NaN
+        },
+        {
+          "name": "conf_rank",
+          "dtype": "object",
+          "nulls": 0,
+          "null_pct": NaN
+        },
+        {
+          "name": "div_rank",
+          "dtype": "object",
+          "nulls": 0,
+          "null_pct": NaN
+        },
+        {
+          "name": "min_year",
+          "dtype": "object",
+          "nulls": 0,
+          "null_pct": NaN
+        },
+        {
+          "name": "max_year",
+          "dtype": "object",
+          "nulls": 0,
+          "null_pct": NaN
+        },
+        {
+          "name": "league_id",
+          "dtype": "object",
+          "nulls": 0,
+          "null_pct": NaN
+        },
+        {
+          "name": "season_id",
+          "dtype": "object",
+          "nulls": 0,
+          "null_pct": NaN
+        },
+        {
+          "name": "pts_rank",
+          "dtype": "object",
+          "nulls": 0,
+          "null_pct": NaN
+        },
+        {
+          "name": "pts_pg",
+          "dtype": "object",
+          "nulls": 0,
+          "null_pct": NaN
+        },
+        {
+          "name": "reb_rank",
+          "dtype": "object",
+          "nulls": 0,
+          "null_pct": NaN
+        },
+        {
+          "name": "reb_pg",
+          "dtype": "object",
+          "nulls": 0,
+          "null_pct": NaN
+        },
+        {
+          "name": "ast_rank",
+          "dtype": "object",
+          "nulls": 0,
+          "null_pct": NaN
+        },
+        {
+          "name": "ast_pg",
+          "dtype": "object",
+          "nulls": 0,
+          "null_pct": NaN
+        },
+        {
+          "name": "opp_pts_rank",
+          "dtype": "object",
+          "nulls": 0,
+          "null_pct": NaN
+        },
+        {
+          "name": "opp_pts_pg",
+          "dtype": "object",
+          "nulls": 0,
+          "null_pct": NaN
+        }
+      ],
+      "columns_with_nulls": {}
+    }
+  },
+  "cross_table_checks": {
+    "game_info": {
+      "unique_game_ids": 58013,
+      "coverage_of_game_pct": 88.38,
+      "orphan_game_ids_not_in_game": 0,
+      "missing_from_game": 7629
+    },
+    "game_summary": {
+      "unique_game_ids": 58021,
+      "coverage_of_game_pct": 88.39,
+      "orphan_game_ids_not_in_game": 0,
+      "missing_from_game": 7621
+    },
+    "line_score": {
+      "unique_game_ids": 58013,
+      "coverage_of_game_pct": 88.38,
+      "orphan_game_ids_not_in_game": 0,
+      "missing_from_game": 7629
+    },
+    "other_stats": {
+      "unique_game_ids": 28261,
+      "coverage_of_game_pct": 43.05,
+      "orphan_game_ids_not_in_game": 0,
+      "missing_from_game": 37381
+    },
+    "inactive_players": {
+      "unique_game_ids": 20312,
+      "coverage_of_game_pct": 30.94,
+      "orphan_game_ids_not_in_game": 0,
+      "missing_from_game": 45330
+    },
+    "officials": {
+      "unique_game_ids": 23575,
+      "coverage_of_game_pct": 35.91,
+      "orphan_game_ids_not_in_game": 0,
+      "missing_from_game": 42067
+    },
+    "play_by_play": {
+      "unique_game_ids": 29818,
+      "matched_in_game": 29818,
+      "orphan_game_ids_not_in_game": 0,
+      "min_pbp_date": "1996-11-01",
+      "max_pbp_date": "2023-06-09"
+    },
+    "modern_2000plus_game_count": 30407,
+    "modern_2000plus_other_stats_coverage_pct": 82.73
+  }
+}

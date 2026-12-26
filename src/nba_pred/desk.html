@@ -1,0 +1,1462 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <title>NBA Quant &amp; Exchange Trading Desk</title>
+  <style>
+    :root {
+      --bg: #0b0f14;
+      --panel: #131922;
+      --panel2: #18202c;
+      --border: #283344;
+      --text: #e6edf3;
+      --muted: #8b9bb0;
+      --accent: #4ea1ff;
+      --green: #2ea043;
+      --green-bg: rgba(46, 160, 67, 0.16);
+      --red: #f85149;
+      --red-bg: rgba(248, 81, 73, 0.16);
+      --amber: #d29922;
+      --amber-bg: rgba(210, 153, 34, 0.16);
+    }
+    * { box-sizing: border-box; }
+    body {
+      font-family: Inter, system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      margin: 0;
+      padding: 0;
+      font-size: 13px;
+    }
+    header {
+      background: var(--panel);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 20px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .brand h1 { margin: 0; font-size: 17px; color: var(--accent); letter-spacing: 0.2px; }
+    .badges { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .badge {
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--panel2);
+      font-size: 12px;
+      font-weight: 600;
+    }
+    .badge.ok { color: #56d364; border-color: #2ea043; background: var(--green-bg); }
+    .badge.warn { color: #e3b341; border-color: #d29922; background: var(--amber-bg); }
+    .badge.bad { color: #ff7b72; border-color: #f85149; background: var(--red-bg); }
+
+    nav {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+      padding: 8px 20px;
+      background: #0f141c;
+      border-bottom: 1px solid var(--border);
+    }
+    nav button {
+      background: transparent;
+      color: var(--muted);
+      border: 1px solid transparent;
+      padding: 7px 13px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 12.5px;
+    }
+    nav button:hover { color: var(--text); background: var(--panel2); }
+    nav button.active {
+      color: #fff;
+      background: #1f6feb;
+      border-color: #388bfd;
+    }
+
+    main { padding: 18px 20px 40px; max-width: 1520px; margin: 0 auto; }
+    .tab-pane { display: none; }
+    .tab-pane.active { display: block; }
+
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+    .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+    @media (max-width: 1050px) { .grid-2, .grid-3, .grid-4 { grid-template-columns: 1fr; } }
+
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 15px 16px;
+      margin-bottom: 16px;
+    }
+    .card h2 {
+      margin: 0 0 12px 0;
+      font-size: 14.5px;
+      color: var(--accent);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+    .card h3 { margin: 12px 0 8px 0; font-size: 13px; color: #c9d1d9; }
+
+    .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-bottom: 12px; }
+    .kpi {
+      background: var(--panel2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+    }
+    .kpi .lbl { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.4px; }
+    .kpi .val { font-size: 18px; font-weight: 700; margin-top: 4px; color: #fff; }
+    .kpi .sub { font-size: 11px; color: var(--muted); margin-top: 2px; }
+
+    table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+    th, td { border-bottom: 1px solid #212b38; padding: 7px 8px; text-align: left; white-space: nowrap; }
+    th { color: var(--muted); font-weight: 600; font-size: 11.5px; text-transform: uppercase; background: #10161e; position: sticky; top: 0; }
+    tr.clickable:hover { background: #1b2432; cursor: pointer; }
+    tr.selected { background: rgba(31, 111, 235, 0.18); }
+    .table-wrap { overflow-x: auto; max-height: 460px; overflow-y: auto; border: 1px solid #212b38; border-radius: 6px; }
+
+    .form-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; margin-bottom: 12px; }
+    .field { display: flex; flex-direction: column; gap: 4px; }
+    .field label { font-size: 11px; color: var(--muted); font-weight: 600; }
+    input, select {
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 6px 8px;
+      border-radius: 5px;
+      font-size: 12.5px;
+    }
+    input:focus, select:focus { outline: none; border-color: var(--accent); }
+    .btn {
+      background: #238636;
+      color: #fff;
+      border: 1px solid #2ea043;
+      padding: 7px 13px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 12.5px;
+    }
+    .btn:hover { filter: brightness(1.1); }
+    .btn.secondary { background: var(--panel2); border-color: var(--border); color: var(--text); }
+    .btn.primary { background: #1f6feb; border-color: #388bfd; }
+    .btn.sm { padding: 4px 8px; font-size: 11.5px; }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .row-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+
+    pre {
+      background: var(--bg);
+      border: 1px solid #212b38;
+      padding: 10px 12px;
+      border-radius: 6px;
+      overflow-x: auto;
+      font-size: 12px;
+      margin: 8px 0 0;
+    }
+    .pill { padding: 2px 7px; border-radius: 4px; font-size: 11px; font-weight: 600; display: inline-block; }
+    .pill.ok { background: var(--green-bg); color: #56d364; }
+    .pill.bad { background: var(--red-bg); color: #ff7b72; }
+    .pill.warn { background: var(--amber-bg); color: #e3b341; }
+    .pill.info { background: rgba(78, 161, 255, 0.16); color: #79c0ff; }
+
+    .hist-row { display: flex; align-items: center; gap: 8px; margin-bottom: 4px; font-size: 11.5px; }
+    .hist-lbl { width: 72px; color: var(--muted); text-align: right; }
+    .hist-bar-wrap { flex: 1; background: var(--bg); height: 14px; border-radius: 3px; overflow: hidden; }
+    .hist-bar { background: linear-gradient(90deg, #1f6feb, #58a6ff); height: 100%; }
+    .hist-pct { width: 52px; color: var(--text); font-variant-numeric: tabular-nums; }
+
+    .progress-outer { width: 100%; height: 10px; background: var(--bg); border: 1px solid var(--border); border-radius: 999px; overflow: hidden; margin-top: 6px; }
+    .progress-inner { height: 100%; background: linear-gradient(90deg, #2ea043, #58a6ff); }
+
+    .player-checks { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 6px; max-height: 200px; overflow-y: auto; padding: 8px; background: var(--bg); border: 1px solid var(--border); border-radius: 6px; }
+    .player-check-item { display: flex; align-items: center; gap: 6px; font-size: 12px; }
+
+    #toast {
+      position: fixed; right: 20px; bottom: 20px; z-index: 99;
+      background: #1f2937; border: 1px solid var(--accent); color: #fff;
+      padding: 10px 14px; border-radius: 8px; display: none; max-width: 420px;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.45);
+    }
+    .muted { color: var(--muted); }
+    .team-name { font-weight: 700; color: #fff; font-size: 13px; }
+    .team-sub { font-size: 11px; color: var(--muted); margin-top: 2px; }
+    .win-fav { color: #56d364; font-weight: 700; }
+    .win-dog { color: var(--muted); font-weight: 600; }
+    .filter-bar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-bottom: 10px; }
+    .filter-btn { background: var(--panel2); color: var(--muted); border: 1px solid var(--border); padding: 5px 10px; border-radius: 999px; cursor: pointer; font-size: 12px; font-weight: 600; }
+    .filter-btn.active { background: #1f6feb; color: #fff; border-color: #388bfd; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <h1>NBA Quant &amp; Exchange Trading Desk</h1>
+      <span class="muted">Full Head-to-Toe Model Console</span>
+    </div>
+    <div class="badges">
+      <span id="hdr_paper_lock" class="badge warn">PAPER_ONLY</span>
+      <span id="hdr_gates" class="badge">Gates: ...</span>
+      <span id="hdr_leak" class="badge">Leakage: ...</span>
+      <span id="hdr_phaseb" class="badge">Phase B: .../300</span>
+      <span id="hdr_pnl" class="badge">PnL: ...</span>
+      <button class="btn secondary sm" onclick="initAll()">Refresh All</button>
+    </div>
+  </header>
+  <div id="paper_mode_banner" style="background: rgba(210,153,34,0.14); border-bottom: 1px solid rgba(210,153,34,0.45); color: #e3b341; padding: 8px 20px; font-size: 12.5px; font-weight: 600; display: flex; justify-content: space-between; align-items: center;">
+    <span>Fundamental-only prices — no market anchor — paper mode</span>
+    <span class="muted" style="font-weight: 400;">Fail-closed PAPER_ONLY lock active · Live execution disabled (HTTP 403)</span>
+  </div>
+
+  <nav id="nav_tabs">
+    <button class="active" data-tab="slate" onclick="switchTab('slate')">1. Tonight's Slate</button>
+    <button data-tab="live" onclick="switchTab('live')">2. Live In-Play Pricer</button>
+    <button data-tab="sim" onclick="switchTab('sim')">3. Monte Carlo &amp; Props Lab</button>
+    <button data-tab="elasticity" onclick="switchTab('elasticity')">4. Star Elasticity</button>
+    <button data-tab="paper" onclick="switchTab('paper')">5. Paper Desk &amp; Devig</button>
+    <button data-tab="audit" onclick="switchTab('audit')">6. 6-Gate Audit (Gates 1-7)</button>
+    <button data-tab="ops" onclick="switchTab('ops')">7. Ops, Injuries &amp; Warehouse</button>
+    <button data-tab="xbook" onclick="switchTab('xbook')">8. Pinnacle vs 1xBet &amp; Props</button>
+  </nav>
+
+  <main>
+    <!-- TAB 1: SLATE -->
+    <section id="tab-slate" class="tab-pane active">
+      <div class="card">
+        <h2>
+          <span>Upcoming NBA Predictions (Full Team Names · Local Tip-Off · Winner &amp; Score)</span>
+          <div class="row-actions">
+            <span id="sched_verify_pill" class="badge">Schedule: checking vs ESPN...</span>
+            <button class="btn secondary sm" onclick="verifySchedule(true)">Verify Schedule vs ESPN</button>
+            <button class="btn primary sm" onclick="repriceSlate()">Re-Price Slate (ASOF)</button>
+          </div>
+        </h2>
+        <div id="slate_date_filters" class="filter-bar"></div>
+        <div id="sched_verify_box" style="display:none; margin-bottom:10px;">
+          <pre id="sched_verify_pre"></pre>
+        </div>
+        <div class="table-wrap" id="slate_table_wrap">Loading...</div>
+      </div>
+
+      <div id="slate_detail_card" class="card" style="display:none;">
+        <h2>
+          <span id="slate_detail_title">Game Inspector</span>
+          <div class="row-actions">
+            <button class="btn secondary sm" onclick="sendSelectedGameToLive()">Send to Live Pricer</button>
+            <button class="btn secondary sm" onclick="sendSelectedGameToSim()">Send to Possession Sim</button>
+            <button class="btn primary sm" onclick="sendSelectedGameToBet()">Open Paper Bet Ticket</button>
+          </div>
+        </h2>
+        <div class="kpis" id="slate_detail_kpis"></div>
+        <div class="grid-2">
+          <div>
+            <h3>Top Rotation Player Props (3-Layer PMF + ASOF Elasticity Adjusted)</h3>
+            <div class="table-wrap" id="slate_props_table"></div>
+          </div>
+          <div>
+            <h3>Empirical Bayes With/Without Star Elasticity Beneficiaries</h3>
+            <div class="table-wrap" id="slate_el_table"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: LIVE IN-PLAY -->
+    <section id="tab-live" class="tab-pane">
+      <div class="grid-2">
+        <div class="card">
+          <h2>Live / Recent Scoreboard State (DuckDB <span class="muted">live_game_state</span>)
+            <button class="btn secondary sm" onclick="loadLiveGames()">Reload</button>
+          </h2>
+          <div class="table-wrap" id="live_games_wrap">Loading...</div>
+        </div>
+
+        <div class="card">
+          <h2>M4 Live Brownian-Bridge Exchange Pricer + 2OT Mixture</h2>
+          <div class="form-grid">
+            <div class="field">
+              <label>Anchor From Slate Game</label>
+              <select id="live_slate_sel" onchange="applySlateToLive()"></select>
+            </div>
+            <div class="field"><label>Period (1-4=Reg, 5+=OT)</label><input id="live_period" type="number" value="4" min="1" max="10"/></div>
+            <div class="field"><label>Clock Remaining (sec)</label><input id="live_clock" type="number" value="95" min="0" max="720" step="1"/></div>
+            <div class="field"><label>Home Score</label><input id="live_hs" type="number" value="104" min="0"/></div>
+            <div class="field"><label>Away Score</label><input id="live_as" type="number" value="102" min="0"/></div>
+            <div class="field"><label>Pregame Margin (H-A)</label><input id="live_pre_m" type="number" value="2.0" step="0.5"/></div>
+            <div class="field"><label>Pregame Reg Total</label><input id="live_pre_t" type="number" value="222.0" step="0.5"/></div>
+            <div class="field"><label>Target Total Line (opt)</label><input id="live_line" type="number" value="224.5" step="0.5"/></div>
+            <div class="field"><label>Commission Rate</label><input id="live_comm" type="number" value="0.015" step="0.005"/></div>
+            <div class="field"><label>Mkt Home Price Prob (opt)</label><input id="live_mkt_h" type="number" placeholder="e.g. 0.62" step="0.01"/></div>
+            <div class="field"><label>Mkt Over Price Prob (opt)</label><input id="live_mkt_o" type="number" placeholder="e.g. 0.45" step="0.01"/></div>
+            <div class="field"><label>Stoppage / Timeout</label><select id="live_brk"><option value="true" selected>True (Safe Maker)</option><option value="false">False (Live Clock Widened)</option></select></div>
+          </div>
+          <div class="row-actions">
+            <button class="btn primary" onclick="runLivePrice()">Price Live State</button>
+            <button class="btn" onclick="sendLiveToPaperBet()">Load Live Edge into Paper Ticket</button>
+          </div>
+          <div class="kpis" id="live_kpis" style="margin-top:12px;"></div>
+          <pre id="live_raw_out">Click "Price Live State"...</pre>
+        </div>
+      </div>
+      <div class="card">
+        <h2>Shadow Microstructure &amp; RL Timing Advisor (<span class="muted">SHADOW_ONLY = True</span>)</h2>
+        <div class="form-grid">
+          <div class="field"><label>Model Edge</label><input id="shad_edge" type="number" value="0.025" step="0.005"/></div>
+          <div class="field"><label>Threshold (tau)</label><input id="shad_tau" type="number" value="0.02" step="0.005"/></div>
+          <div class="field"><label>Dead Ball</label><select id="shad_db"><option value="true" selected>True</option><option value="false">False</option></select></div>
+          <div class="field"><label>Max Toxicity</label><input id="shad_max_tox" type="number" value="0.35" step="0.05"/></div>
+          <div class="field"><label>Snapshots Remaining</label><input id="shad_rem" type="number" value="2" min="0" max="20"/></div>
+        </div>
+        <div class="row-actions" style="margin-top:10px;">
+          <button class="btn secondary" onclick="runShadowAdvisor()">Run Shadow Timing Advisor</button>
+        </div>
+        <pre id="shadow_advisor_out" style="margin-top:10px;">Click "Run Shadow Timing Advisor" to inspect quote toxicity, VPIN status, and discrete timing action.</pre>
+      </div>
+    </section>
+
+    <!-- TAB 3: SIMULATOR & PROPS LAB -->
+    <section id="tab-sim" class="tab-pane">
+      <div class="grid-2">
+        <div class="card">
+          <h2>M2 Possession-Level Markov Game Simulator</h2>
+          <div class="form-grid">
+            <div class="field">
+              <label>Preset Slate Game</label>
+              <select id="sim_slate_sel" onchange="applySlateToSim()"></select>
+            </div>
+            <div class="field"><label>Pregame Margin (override)</label><input id="sim_pre_m" type="number" placeholder="blank = use PPP" step="0.5"/></div>
+            <div class="field"><label>Pregame Reg Total (override)</label><input id="sim_pre_t" type="number" placeholder="blank = use PPP" step="0.5"/></div>
+            <div class="field"><label>Home PPP</label><input id="sim_h_ppp" type="number" value="1.15" step="0.01"/></div>
+            <div class="field"><label>Away PPP</label><input id="sim_a_ppp" type="number" value="1.11" step="0.01"/></div>
+            <div class="field"><label>Expected Pace</label><input id="sim_pace" type="number" value="99.0" step="0.5"/></div>
+            <div class="field"><label>Home Spread Line</label><input id="sim_spread" type="number" value="-3.5" step="0.5"/></div>
+            <div class="field"><label>Total Line</label><input id="sim_total" type="number" value="224.5" step="0.5"/></div>
+            <div class="field"><label>Monte Carlo Draws</label><input id="sim_n" type="number" value="4000" min="500" max="20000" step="500"/></div>
+          </div>
+          <button class="btn primary" onclick="runGameSim()">Run Game Possession Sim</button>
+          <div class="kpis" id="sim_game_kpis" style="margin-top:12px;"></div>
+          <h3>Alt-Line Totals Probability Ladder (with OT Mixture Policy)</h3>
+          <div class="table-wrap" id="sim_ladder_wrap"></div>
+        </div>
+
+        <div class="card">
+          <h2>3-Layer Generative Player Prop Simulator</h2>
+          <div class="form-grid">
+            <div class="field" style="grid-column: span 2;">
+              <label>Search NBA Player (auto-loads trailing rates)</label>
+              <div class="row-actions">
+                <input id="prop_player_q" type="text" placeholder="Type name e.g. Shai, Jokic, Doncic..." style="flex:1"/>
+                <button class="btn secondary sm" onclick="searchPlayersForProp()">Search</button>
+              </div>
+              <select id="prop_player_sel" onchange="applyPlayerToProp()" style="margin-top:4px;"></select>
+            </div>
+            <div class="field"><label>Base Minutes</label><input id="prop_min" type="number" value="34.0" step="0.5"/></div>
+            <div class="field"><label>PTS / Min</label><input id="prop_pts_pm" type="number" value="0.78" step="0.01"/></div>
+            <div class="field"><label>REB / Min</label><input id="prop_reb_pm" type="number" value="0.18" step="0.01"/></div>
+            <div class="field"><label>AST / Min</label><input id="prop_ast_pm" type="number" value="0.20" step="0.01"/></div>
+            <div class="field"><label>3PM / Min</label><input id="prop_fg3_pm" type="number" value="0.08" step="0.01"/></div>
+            <div class="field"><label>Fouls / Min</label><input id="prop_pf_pm" type="number" value="0.065" step="0.005"/></div>
+            <div class="field"><label>Delta Vacant Team Min</label><input id="prop_vac" type="number" value="0.0" step="1.0"/></div>
+            <div class="field"><label>Usage Elasticity</label><input id="prop_elast" type="number" value="0.25" step="0.05"/></div>
+            <div class="field"><label>Home Team?</label><select id="prop_home"><option value="true" selected>Home</option><option value="false">Away</option></select></div>
+            <div class="field"><label>Target Stat</label><select id="prop_stat"><option value="pts">Points (PTS)</option><option value="pra">PTS+REB+AST (PRA)</option><option value="reb">Rebounds</option><option value="ast">Assists</option><option value="fg3m">3PM</option><option value="minutes">Minutes</option></select></div>
+            <div class="field"><label>Prop Line</label><input id="prop_line" type="number" value="25.5" step="0.5"/></div>
+            <div class="field"><label>Mkt Over Prob (opt)</label><input id="prop_mkt_o" type="number" placeholder="0.52" step="0.01"/></div>
+            <div class="field"><label>Mkt Under Prob (opt)</label><input id="prop_mkt_u" type="number" placeholder="0.52" step="0.01"/></div>
+          </div>
+          <button class="btn primary" onclick="runPropSim()">Simulate 3-Layer Player Prop PMF</button>
+          <div class="kpis" id="sim_prop_kpis" style="margin-top:12px;"></div>
+          <div class="grid-2">
+            <div>
+              <h3>Simulated Stat Summary</h3>
+              <div class="table-wrap" id="sim_prop_stats"></div>
+            </div>
+            <div>
+              <h3>Simulated PMF Histogram</h3>
+              <div id="sim_prop_hist"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: STAR ELASTICITY -->
+    <section id="tab-elasticity" class="tab-pane">
+      <div class="card">
+        <h2>Empirical Bayes With/Without Star Elasticity Explorer</h2>
+        <div class="form-grid">
+          <div class="field"><label>NBA Team</label><select id="el_team_sel" onchange="loadTeamPlayersForElasticity()"></select></div>
+          <div class="field"><label>Before Date (ASOF PIT)</label><input id="el_before" type="date" value="2026-12-01"/></div>
+          <div class="field"><label>Min Season</label><input id="el_season" type="number" value="2024" min="2019" max="2027"/></div>
+          <div class="field"><label>Shrinkage K</label><input id="el_k" type="number" value="15" min="1" max="100"/></div>
+        </div>
+        <div class="field" style="margin-bottom:10px;">
+          <label>Select Absent Star(s) / Teammate(s):</label>
+          <div id="el_player_checks" class="player-checks">Select a team...</div>
+        </div>
+        <button class="btn primary" onclick="runElasticityQuery()">Compute With/Without Redistribution</button>
+        <div class="table-wrap" id="el_out_wrap" style="margin-top:12px;"></div>
+      </div>
+    </section>
+
+    <!-- TAB 5: PAPER DESK & DEVIG -->
+    <section id="tab-paper" class="tab-pane">
+      <div class="grid-2">
+        <div class="card">
+          <h2>0.25× Fractional Exchange Kelly Paper Bet Ticket</h2>
+          <div class="form-grid">
+            <div class="field"><label>Slate Game Preset</label><select id="pb_slate_sel" onchange="applySlateToBet()"></select></div>
+            <div class="field"><label>Game ID</label><input id="pb_gid" type="text" placeholder="0022600312"/></div>
+            <div class="field"><label>Exchange</label><select id="pb_exch"><option value="kalshi">kalshi</option><option value="polymarket">polymarket</option><option value="betfair">betfair</option><option value="manual">manual</option></select></div>
+            <div class="field"><label>Market</label><select id="pb_mkt"><option value="h2h">h2h</option><option value="totals">totals</option></select></div>
+            <div class="field"><label>Selection</label><select id="pb_sel"><option value="home">home</option><option value="away">away</option><option value="over">over</option><option value="under">under</option></select></div>
+            <div class="field"><label>Line (totals)</label><input id="pb_line" type="number" step="0.5" placeholder="blank for h2h"/></div>
+            <div class="field"><label>Model Fair Prob</label><input id="pb_fair" type="number" value="0.65" step="0.005"/></div>
+            <div class="field"><label>Market Price Prob</label><input id="pb_price" type="number" value="0.58" step="0.005"/></div>
+            <div class="field"><label>Bankroll ($)</label><input id="pb_bank" type="number" value="10000" step="500"/></div>
+            <div class="field"><label>Commission Rate</label><input id="pb_comm" type="number" value="0.015" step="0.005"/></div>
+            <div class="field"><label>Ensemble Disagreement</label><input id="pb_disag" type="number" value="0.05" step="0.01"/></div>
+          </div>
+          <div class="row-actions">
+            <button class="btn secondary" onclick="previewKelly()">Preview 0.25× Kelly</button>
+            <button class="btn" onclick="submitPaperBet()">Place Paper Bet in DuckDB</button>
+          </div>
+          <pre id="pb_out">Click "Preview 0.25× Kelly" or "Place Paper Bet"...</pre>
+        </div>
+
+        <div class="card">
+          <h2>Power Devigging &amp; American/Implied Prob Calculator</h2>
+          <div class="form-grid">
+            <div class="field"><label>Side A Implied Prob</label><input id="dv_pa" type="number" value="0.524" step="0.002"/></div>
+            <div class="field"><label>Side B Implied Prob</label><input id="dv_pb" type="number" value="0.524" step="0.002"/></div>
+            <div class="field"><label>OR American Odds A</label><input id="dv_aa" type="number" placeholder="-110"/></div>
+            <div class="field"><label>OR American Odds B</label><input id="dv_ab" type="number" placeholder="-110"/></div>
+          </div>
+          <button class="btn primary" onclick="runDevig()">Compute Power Devig Fair Probs</button>
+          <pre id="dv_out">Removes favorite-longshot bias via p1^k + p2^k = 1...</pre>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>
+          <span>Paper Execution Ledger &amp; Phase B Validation Tracker</span>
+          <button class="btn secondary sm" onclick="loadLedger()">Reload &amp; Settle</button>
+        </h2>
+        <div class="kpis" id="ledger_kpis"></div>
+        <div style="margin-bottom:14px;">
+          <div style="display:flex; justify-content:space-between; font-size:12px;">
+            <span>Phase B Gate Progress (Target: 300–500 settled paper bets + sustained positive CLV before real funds)</span>
+            <span id="phaseb_lbl">0 / 300 settled</span>
+          </div>
+          <div class="progress-outer"><div id="phaseb_bar" class="progress-inner" style="width:0%"></div></div>
+        </div>
+        <div class="table-wrap" id="ledger_table_wrap">Loading...</div>
+      </div>
+    </section>
+
+    <!-- TAB 6: 7-GATE AUDIT & BACKTEST -->
+    <section id="tab-audit" class="tab-pane">
+      <div class="card" id="nyk_sas_postmortem_card" style="border-left: 3px solid var(--warn);">
+        <h2>NYK / SAS Loss Post-Mortem &amp; Phase 1-2 Safeguards</h2>
+        <p class="muted" style="font-size:12.5px; margin:0 0 8px 0;">
+          Post-mortem from NYK @ SAS (tight spread, Cup/clutch/2OT tail): (1) Naive Gaussian &amp; logistic OT underestimated 2OT/tight-spread totals and clutch variance;
+          (2) Unpenalized meta intercept &amp; unsigned magnitudes induced directional bias; (3) Absent market anchor lacked explicit abstention.
+        </p>
+        <div style="display:flex; gap:8px; flex-wrap:wrap; font-size:12px;">
+          <span class="pill ok">F7a Fold-Local OT PMF</span>
+          <span class="pill ok">Gate 7a-7c Wilson CIs &amp; Clutch Replay</span>
+          <span class="pill ok">M4 Zero-Intercept + Sides Abstain</span>
+          <span class="pill warn">PAPER_ONLY Fail-Closed Lock</span>
+        </div>
+      </div>
+      <div class="card">
+        <h2>7 Institutional Promotion Gates (Wilson CIs · <span class="muted">reports/model_evaluation.json</span>)</h2>
+        <div class="grid-3" id="gates_grid">Loading...</div>
+      </div>
+      <div class="grid-2">
+        <div class="card">
+          <h2>Walk-Forward Out-of-Sample Evaluation (2022–2027)</h2>
+          <div class="table-wrap" id="metrics_table_wrap"></div>
+        </div>
+        <div class="card">
+          <h2>Meta-Learner Feature Ablation Study</h2>
+          <div class="table-wrap" id="ablation_table_wrap"></div>
+          <h3>Player Props Walk-Forward OOS (2,000 player-games)</h3>
+          <div class="table-wrap" id="props_oos_wrap"></div>
+        </div>
+      </div>
+      <div class="card">
+        <h2>Alt-Line OT Mixture vs. Naive Gaussian Tail Comparison</h2>
+        <div class="table-wrap" id="alt_table_wrap"></div>
+      </div>
+    </section>
+
+    <!-- TAB 7: OPS, INJURIES & WAREHOUSE -->
+    <section id="tab-ops" class="tab-pane">
+      <div class="card">
+        <h2>Pipeline Operations &amp; Point-in-Time Controls</h2>
+        <div class="row-actions" style="margin-bottom:12px;">
+          <button class="btn primary" onclick="runMonitorOps()">Run Leakage &amp; Drift Monitor</button>
+          <button class="btn" onclick="runCollectLiveOps()">Collect Live ESPN Scoreboard &amp; Injuries</button>
+          <label><input id="ops_inc_ex" type="checkbox"/> Include Exchange Feed</label>
+          <label><input id="ops_inc_ref" type="checkbox"/> Include Referees</label>
+          <button class="btn secondary" onclick="repriceSlate()">Re-Price Tonight's Slate</button>
+        </div>
+        <div class="grid-2">
+          <div>
+            <h3>Leakage Scanner &amp; Source-Drift Freshness</h3>
+            <pre id="ops_monitor_pre">Loading...</pre>
+          </div>
+          <div>
+            <h3>Warehouse Row Counts (DuckDB <span class="muted">data/warehouse/nba.duckdb</span>)</h3>
+            <div class="table-wrap" id="ops_counts_wrap"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <h2>Recent Known Injuries (<span class="muted">availability</span> ASOF Log)</h2>
+          <div class="table-wrap" id="ops_inj_wrap"></div>
+        </div>
+        <div class="card">
+          <h2>Exchange Orderbook Snapshots (<span class="muted">exchange_orderbook</span>)</h2>
+          <div class="table-wrap" id="ops_ob_wrap"></div>
+        </div>
+      </div>
+    </section>
+    <!-- TAB 8: CROSS-BOOK DIAGNOSTIC, ODDSPAPI & REAL GATE 7B -->
+    <section id="tab-xbook" class="tab-pane">
+      <div class="card">
+        <h2>
+          <span>OddsPapi Market Coverage &amp; Real 2-Season Gate 7b Replay</span>
+          <div class="row-actions">
+            <button class="btn primary sm" onclick="loadCrossBookTab()">Refresh Live Data</button>
+          </div>
+        </h2>
+        <div class="kpis" id="xbook_kpis">Loading...</div>
+      </div>
+
+      <div class="card">
+        <h2>
+          <span>Pinnacle vs 1xBet vs Model Fair (Ranked by EV_raw · 3 Sanity Filters)</span>
+          <span class="badge" id="xbook_filter_badge">Loading...</span>
+        </h2>
+        <div class="table-wrap" id="xbook_table_wrap">Loading...</div>
+      </div>
+
+      <div class="card">
+        <h2>
+          <span>1xBet Manual / Diagnostic Log (onebet_odds)</span>
+          <span class="badge" id="onebet_count_badge">0 rows</span>
+        </h2>
+        <div class="table-wrap" id="onebet_table_wrap">Loading...</div>
+      </div>
+
+      <div class="card">
+        <h2>
+          <span>Gate 7b Real-PBP OT Calibration by Margin Bucket (1,661 Games / 18,545 States)</span>
+          <span class="badge ok" id="g7b_real_badge">Loading...</span>
+        </h2>
+        <div class="table-wrap" id="g7b_real_wrap">Loading...</div>
+      </div>
+    </section>
+  </main>
+
+  <div id="toast"></div>
+
+<script>
+const STATE = {
+  slate: [],
+  slateFilter: 'ALL',
+  scheduleVerify: null,
+  liveGames: [],
+  selectedGame: null,
+  summary: {},
+  ledger: {},
+  ops: {},
+  teams: []
+};
+
+function esc(v) {
+  return String(v ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+
+function toast(msg, ms = 3500) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.style.display = 'block';
+  clearTimeout(toast._t);
+  toast._t = setTimeout(() => { el.style.display = 'none'; }, ms);
+}
+
+function switchTab(name) {
+  document.querySelectorAll('#nav_tabs button').forEach(b => b.classList.toggle('active', b.dataset.tab === name));
+  document.querySelectorAll('.tab-pane').forEach(p => p.classList.toggle('active', p.id === `tab-${name}`));
+}
+
+const STATIC_MAP = {
+  '/api/summary': 'data/summary.json',
+  '/api/slate': 'data/slate.json',
+  '/api/ledger': 'data/ledger.json',
+  '/api/live-games': 'data/live-games.json',
+  '/api/schedule-verify': 'data/schedule-verify.json',
+  '/api/teams': 'data/teams.json',
+  '/api/players': 'data/players.json',
+  '/api/ops/status': 'data/ops-status.json',
+  '/api/execution-status': 'data/execution-status.json',
+  '/api/cross-book': 'data/cross-book.json',
+  '/api/market-validation': 'data/market-validation.json',
+  '/api/onebet-odds': 'data/onebet-odds.json',
+  '/api/gate7b-real': 'data/gate7b-real.json'
+};
+
+async function apiJson(url, opts) {
+  if (window.STATIC_CLOUD_MODE) {
+    const method = (opts && opts.method ? opts.method : 'GET').toUpperCase();
+    const path = url.split('?')[0];
+    if (method !== 'GET') {
+      throw new Error('Read-only cloud snapshot (auto-updated daily via GitHub Actions). Use local desk or CLI for writes.');
+    }
+    const mapped = STATIC_MAP[path];
+    if (!mapped) return {};
+    const res = await fetch(mapped + '?v=' + Date.now());
+    if (!res.ok) return {};
+    return await res.json();
+  }
+  const res = await fetch(url, opts);
+  const txt = await res.text();
+  let data;
+  try { data = JSON.parse(txt); } catch { data = { error: txt }; }
+  if (!res.ok) throw new Error(data.detail || data.error || `HTTP ${res.status}`);
+  return data;
+}
+
+async function initAll() {
+  try {
+    await Promise.all([loadSummary(), loadSlate(), verifySchedule(false), loadLedger(), loadLiveGames(), loadTeams(), searchPlayersForProp(), loadOps()]);
+    if (window.STATIC_CLOUD_MODE) {
+      const meta = await apiJson('/api/summary');
+      const b = document.getElementById('paper_mode_banner');
+      if (b && window.STATIC_SYNC_TIME) {
+        b.children[0].textContent = 'Cloud Predictions Snapshot (Any Device · Read-Only · Auto-updated daily)';
+        b.children[1].textContent = 'Last Cloud Sync: ' + window.STATIC_SYNC_TIME;
+      }
+      toast('Cloud Predictions synced (' + (window.STATIC_SYNC_TIME || 'daily snapshot') + ').');
+    } else {
+      toast('Desk synced with DuckDB & frozen model bundle.');
+    }
+  } catch (e) {
+    toast('Sync error: ' + e.message, 5000);
+  }
+}
+
+/* ---------- TAB 1: SLATE ---------- */
+function formatLocalTip(isoStr) {
+  if (!isoStr) return '';
+  const d = new Date(isoStr.replace(' ', 'T'));
+  if (isNaN(d.getTime())) return String(isoStr).slice(0, 16);
+  return d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+}
+
+function getEtDateTodayTomorrow() {
+  const etToday = STATE.scheduleVerify?.et_today || new Date().toLocaleDateString('en-CA', { timeZone: 'America/New_York' });
+  const dObj = new Date(etToday + 'T12:00:00Z');
+  const etTomorrow = new Date(dObj.getTime() + 86400000).toISOString().slice(0, 10);
+  return { etToday, etTomorrow };
+}
+
+function dateLabelBadge(gd) {
+  const { etToday, etTomorrow } = getEtDateTodayTomorrow();
+  if (gd === etToday) return '<span class="pill ok">TONIGHT</span>';
+  if (gd === etTomorrow) return '<span class="pill info">TOMORROW</span>';
+  return `<span class="pill">${esc(gd)}</span>`;
+}
+
+async function verifySchedule(expandBox = false) {
+  const pill = document.getElementById('sched_verify_pill');
+  try {
+    const res = await apiJson('/api/schedule-verify');
+    STATE.scheduleVerify = res;
+    const parts = (res.dates || []).map(d => `${d.et_date.slice(5)}: ${d.matched_count}/${d.espn_count ?? d.db_count}`);
+    if (res.all_matched) {
+      pill.textContent = `Schedule Verified vs ESPN (${parts.join(' · ')})`;
+      pill.className = 'badge ok';
+    } else {
+      pill.textContent = `Schedule Check (${parts.join(' · ')})`;
+      pill.className = 'badge warn';
+    }
+    if (expandBox) {
+      const box = document.getElementById('sched_verify_box');
+      box.style.display = box.style.display === 'none' ? 'block' : 'none';
+      document.getElementById('sched_verify_pre').textContent = JSON.stringify(res, null, 2);
+    }
+    if (STATE.slate.length) renderSlateTable();
+  } catch (e) {
+    pill.textContent = 'Schedule Verify Offline';
+    pill.className = 'badge warn';
+  }
+}
+
+async function loadSlate() {
+  STATE.slate = await apiJson('/api/slate');
+  renderSlateSelects();
+  renderSlateFilters();
+  renderSlateTable();
+  if (STATE.slate.length) selectSlateGame(0);
+}
+
+function setSlateFilter(f) {
+  STATE.slateFilter = f;
+  renderSlateFilters();
+  renderSlateTable();
+}
+
+function renderSlateFilters() {
+  const dates = Array.from(new Set(STATE.slate.map(r => r.game_date)));
+  const { etToday, etTomorrow } = getEtDateTodayTomorrow();
+  const bar = document.getElementById('slate_date_filters');
+  const btns = [{ key: 'ALL', label: `All Upcoming (${STATE.slate.length})` }];
+  for (const d of dates) {
+    const cnt = STATE.slate.filter(r => r.game_date === d).length;
+    const tag = d === etToday ? `Tonight · ${d}` : (d === etTomorrow ? `Tomorrow · ${d}` : d);
+    btns.push({ key: d, label: `${tag} (${cnt})` });
+  }
+  bar.innerHTML = btns.map(b =>
+    `<button class="filter-btn ${STATE.slateFilter === b.key ? 'active' : ''}" onclick="setSlateFilter('${esc(b.key)}')">${esc(b.label)}</button>`
+  ).join('');
+}
+
+function renderSlateTable() {
+  const wrap = document.getElementById('slate_table_wrap');
+  if (!STATE.slate.length) {
+    wrap.innerHTML = '<div style="padding:12px">No upcoming predictions cached. Click Re-Price Slate.</div>';
+    return;
+  }
+  const rowsWithIdx = STATE.slate
+    .map((r, idx) => ({ r, idx }))
+    .filter(({ r }) => STATE.slateFilter === 'ALL' || r.game_date === STATE.slateFilter);
+
+  let html = `<table><tr>
+    <th>Date &amp; Tip-Off</th>
+    <th>Away Team (Visiting)</th>
+    <th>Home Team (Host Arena)</th>
+    <th>Model Winner &amp; Proj Score</th>
+    <th>Total &amp; OT</th>
+    <th>Home Quote (Bid/Ask)</th>
+    <th>Missing Injury RAPM</th>
+    <th>Top Star ΔPts</th>
+    <th>Status</th>
+  </tr>`;
+
+  for (const { r, idx } of rowsWithIdx) {
+    const pHome = Number(r.meta_p_home ?? 0.5);
+    const pAway = Number(r.meta_p_away ?? (1 - pHome));
+    const homeFav = pHome >= 0.5;
+    const favName = r.favored_name || (homeFav ? (r.home_name || r.home_abbr) : (r.away_name || r.away_abbr));
+    const favAbbr = r.favored_abbr || (homeFav ? r.home_abbr : r.away_abbr);
+    const favProb = Number(r.favored_prob ?? Math.max(pHome, pAway));
+    const marginAbs = Math.abs(Number(r.m1_mu_margin ?? 0)).toFixed(1);
+    const expA = r.expected_away_pts ?? (0.5 * (r.m1_mu_total_reg - r.m1_mu_margin)).toFixed(1);
+    const expH = r.expected_home_pts ?? (0.5 * (r.m1_mu_total_reg + r.m1_mu_margin)).toFixed(1);
+    const elSummary = (r.elasticity || []).slice(0, 2).map(e => `${esc(e.player)} (${e.est_pts_delta >= 0 ? '+' : ''}${e.est_pts_delta})`).join('<br>') || '<span class="muted">None</span>';
+    const badge = r.abstain ? '<span class="pill warn">ABSTAIN</span>' : '<span class="pill ok">TRADEABLE</span>';
+    const aStat = String(r.anchor_status || 'absent');
+    const aCls = aStat === 'fresh' ? 'ok' : (aStat === 'stale' ? 'warn' : 'bad');
+    const anchorBadge = `<span class="pill ${aCls}">ANCHOR: ${esc(aStat.toUpperCase())}</span>`;
+
+    html += `<tr class="clickable ${STATE.selectedGame?.game_id === r.game_id ? 'selected' : ''}" onclick="selectSlateGame(${idx})" id="slate_row_${idx}">
+      <td>${dateLabelBadge(r.game_date)}<div class="team-sub">${esc(r.game_date)} · ${esc(formatLocalTip(r.scheduled_start))}</div></td>
+      <td>
+        <div class="team-name">${esc(r.away_name || r.away_abbr)} <span class="muted">(${esc(r.away_abbr)})</span></div>
+        <div class="${!homeFav ? 'win-fav' : 'win-dog'}">Win: ${(pAway * 100).toFixed(1)}% · Away</div>
+      </td>
+      <td>
+        <div class="team-name">${esc(r.home_name || r.home_abbr)} <span class="muted">(${esc(r.home_abbr)})</span></div>
+        <div class="${homeFav ? 'win-fav' : 'win-dog'}">Win: ${(pHome * 100).toFixed(1)}% · ${esc(r.arena_name || 'Home')}</div>
+      </td>
+      <td>
+        <div class="team-name" style="color:#56d364;">${esc(favName)} (${(favProb * 100).toFixed(1)}%)</div>
+        <div class="team-sub">Proj: <b>${esc(r.away_abbr)} ${expA} – ${esc(r.home_abbr)} ${expH}</b> (${esc(favAbbr)} by ${marginAbs})</div>
+      </td>
+      <td>
+        <div><b>${Number(r.m1_mu_total_reg).toFixed(1)}</b> pts</div>
+        <div class="team-sub">235.5+: ${(r.p_over_235_5_mix * 100).toFixed(0)}% · OT ${(r.m1_p_ot * 100).toFixed(1)}%</div>
+      </td>
+      <td>${r.home_bid_prob} / ${r.home_ask_prob}<div class="team-sub">${esc(r.home_abbr)} YES bid/ask</div></td>
+      <td>${esc(r.away_abbr)}: ${r.away_missing_rapm.toFixed(2)}<div class="team-sub">${esc(r.home_abbr)}: ${r.home_missing_rapm.toFixed(2)}</div></td>
+      <td>${elSummary}</td>
+      <td>${badge}<div style="margin-top:4px;">${anchorBadge}</div></td>
+    </tr>`;
+  }
+  html += '</table>';
+  wrap.innerHTML = html;
+}
+
+function selectSlateGame(idx) {
+  const r = STATE.slate[idx];
+  if (!r) return;
+  STATE.selectedGame = r;
+  document.querySelectorAll('#slate_table_wrap tr.clickable').forEach(tr => tr.classList.remove('selected'));
+  const row = document.getElementById(`slate_row_${idx}`);
+  if (row) row.classList.add('selected');
+
+  const pHome = Number(r.meta_p_home ?? 0.5);
+  const pAway = Number(r.meta_p_away ?? (1 - pHome));
+  const homeFav = pHome >= 0.5;
+  const aName = r.away_name || r.away_abbr;
+  const hName = r.home_name || r.home_abbr;
+  const favName = r.favored_name || (homeFav ? hName : aName);
+  const favAbbr = r.favored_abbr || (homeFav ? r.home_abbr : r.away_abbr);
+  const expA = r.expected_away_pts ?? (0.5 * (r.m1_mu_total_reg - r.m1_mu_margin)).toFixed(1);
+  const expH = r.expected_home_pts ?? (0.5 * (r.m1_mu_total_reg + r.m1_mu_margin)).toFixed(1);
+
+  document.getElementById('slate_detail_card').style.display = 'block';
+  document.getElementById('slate_detail_title').textContent =
+    `${aName} (${r.away_abbr}, Away) @ ${hName} (${r.home_abbr}, Home) · ${r.arena_name || ''} · ${r.game_date}`;
+
+  document.getElementById('slate_detail_kpis').innerHTML = [
+    ['Predicted Winner', `${esc(favName)} (${(Math.max(pHome, pAway)*100).toFixed(1)}%)`, `${esc(favAbbr)} by ${Math.abs(r.m1_mu_margin).toFixed(1)} pts`],
+    ['Away vs Home Win%', `${esc(r.away_abbr)} ${(pAway*100).toFixed(1)}% | ${esc(r.home_abbr)} ${(pHome*100).toFixed(1)}%`, `${esc(r.home_abbr)} Bid/Ask ${r.home_bid_prob} / ${r.home_ask_prob}`],
+    ['Projected Score & Total', `${esc(r.away_abbr)} ${expA} – ${esc(r.home_abbr)} ${expH}`, `Reg Total ${r.m1_mu_total_reg.toFixed(1)} · OT ${(r.m1_p_ot*100).toFixed(1)}%`],
+    ['Alt Totals & Consensus', `235.5+: ${(r.p_over_235_5_mix*100).toFixed(1)}% | 245.5+: ${(r.p_over_245_5_mix*100).toFixed(1)}%`, `Disag ${r.disagreement.toFixed(4)} (${r.abstain ? 'ABSTAIN' : 'OK'})`],
+  ].map(([l,v,s]) => `<div class="kpi"><div class="lbl">${l}</div><div class="val" style="font-size:15px;">${v}</div><div class="sub">${s}</div></div>`).join('');
+
+  let ph = '<table><tr><th>Team</th><th>Player</th><th>Min</th><th>PTS (Q10 / Q50 / Q90)</th><th>PRA</th><th>Vacant Min</th><th>ΔMin</th><th>Est ΔPTS</th></tr>';
+  for (const p of (r.top_props || [])) {
+    const qRange = (p.pts_q10 !== undefined && p.pts_q50 !== undefined && p.pts_q90 !== undefined)
+      ? ` <span class="muted">(${p.pts_q10} / ${p.pts_q50} / ${p.pts_q90})</span>`
+      : '';
+    ph += `<tr><td>${esc(p.team)}</td><td><b>${esc(p.player)}</b></td><td>${p.min_mean}</td><td><b>${p.pts_mean}</b>${qRange}</td><td>${p.pra_mean}</td><td>${p.vacant_team_minutes}</td><td>${p.delta_min_shrunk >= 0 ? '+' : ''}${p.delta_min_shrunk}</td><td>${p.est_pts_delta >= 0 ? '+' : ''}${p.est_pts_delta}</td></tr>`;
+  }
+  ph += '</table>';
+  document.getElementById('slate_props_table').innerHTML = ph;
+
+  let eh = '<table><tr><th>Team</th><th>Beneficiary</th><th>With/W-O</th><th>ΔMin</th><th>ΔPTS/m</th><th>ΔAST/m</th><th>Est ΔPTS</th></tr>';
+  if (!(r.elasticity || []).length) {
+    eh += '<tr><td colspan="7" class="muted">No ASOF Out/Doubtful/Suspended triggers on file yet.</td></tr>';
+  } else {
+    for (const e of r.elasticity) {
+      eh += `<tr><td>${esc(e.team)}</td><td><b>${esc(e.player)}</b></td><td>${e.n_with} / ${e.n_wo}</td><td>${e.delta_min_shrunk >= 0 ? '+' : ''}${e.delta_min_shrunk}</td><td>${e.delta_pts_pm_shrunk}</td><td>${e.delta_ast_pm_shrunk}</td><td><b>${e.est_pts_delta >= 0 ? '+' : ''}${e.est_pts_delta}</b></td></tr>`;
+    }
+  }
+  eh += '</table>';
+  document.getElementById('slate_el_table').innerHTML = eh;
+}
+
+function renderSlateSelects() {
+  const opts = ['<option value="">-- Select Game --</option>']
+    .concat(STATE.slate.map((r, i) => `<option value="${i}">${esc(r.away_name || r.away_abbr)} @ ${esc(r.home_name || r.home_abbr)} (${esc(r.game_date)})</option>`))
+    .join('');
+  ['live_slate_sel', 'sim_slate_sel', 'pb_slate_sel'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.innerHTML = opts;
+  });
+}
+
+function sendSelectedGameToLive() {
+  if (!STATE.selectedGame) return;
+  const r = STATE.selectedGame;
+  document.getElementById('live_pre_m').value = r.m1_mu_margin;
+  document.getElementById('live_pre_t').value = r.m1_mu_total_reg;
+  document.getElementById('live_line').value = (Math.round(r.m1_mu_total_reg * 2) / 2).toFixed(1);
+  switchTab('live');
+  runLivePrice();
+}
+
+function sendSelectedGameToSim() {
+  if (!STATE.selectedGame) return;
+  const r = STATE.selectedGame;
+  document.getElementById('sim_pre_m').value = r.m1_mu_margin;
+  document.getElementById('sim_pre_t').value = r.m1_mu_total_reg;
+  document.getElementById('sim_spread').value = (-r.m1_mu_margin).toFixed(1);
+  document.getElementById('sim_total').value = (Math.round(r.m1_mu_total_reg * 2) / 2).toFixed(1);
+  switchTab('sim');
+  runGameSim();
+}
+
+function sendSelectedGameToBet() {
+  if (!STATE.selectedGame) return;
+  const r = STATE.selectedGame;
+  const favHome = Number(r.meta_p_home ?? 0.5) >= 0.5;
+  document.getElementById('pb_gid').value = r.game_id;
+  document.getElementById('pb_mkt').value = 'h2h';
+  document.getElementById('pb_sel').value = favHome ? 'home' : 'away';
+  document.getElementById('pb_line').value = '';
+  document.getElementById('pb_fair').value = favHome ? r.meta_p_home : (r.meta_p_away ?? (1 - r.meta_p_home).toFixed(4));
+  document.getElementById('pb_disag').value = r.disagreement;
+  switchTab('paper');
+  previewKelly();
+}
+
+/* ---------- TAB 2: LIVE IN-PLAY ---------- */
+async function loadLiveGames() {
+  const rows = await apiJson('/api/live-games');
+  STATE.liveGames = rows;
+  const wrap = document.getElementById('live_games_wrap');
+  if (!rows.length) { wrap.innerHTML = '<div style="padding:10px">No live_game_state rows yet.</div>'; return; }
+  let html = '<table><tr><th>Matchup (Away @ Home)</th><th>Status</th><th>Period / Clock</th><th>Score (A - H)</th><th>Action</th></tr>';
+  rows.forEach((g, idx) => {
+    const st = g.game_status_label || 'UNKNOWN';
+    const cls = st === 'LIVE' ? 'ok' : (st === 'PREGAME' ? 'info' : 'warn');
+    html += `<tr>
+      <td><b>${esc(g.away_name || g.away_abbr)} @ ${esc(g.home_name || g.home_abbr)}</b><br><span class="muted">${esc(g.game_date || '')} · ${esc(g.game_id)}</span></td>
+      <td><span class="pill ${cls}">${esc(st)}</span></td>
+      <td>Q${g.period} · ${g.clock_seconds.toFixed(0)}s</td>
+      <td><b>${g.away_score} - ${g.home_score}</b></td>
+      <td><button class="btn primary sm" onclick="loadLiveRow(${idx})">Load</button></td>
+    </tr>`;
+  });
+  html += '</table>';
+  wrap.innerHTML = html;
+}
+
+function loadLiveRow(idx) {
+  const g = STATE.liveGames[idx];
+  if (!g) return;
+  document.getElementById('live_period').value = g.period > 0 ? g.period : 1;
+  document.getElementById('live_clock').value = g.period > 0 ? g.clock_seconds : 720;
+  document.getElementById('live_hs').value = g.home_score;
+  document.getElementById('live_as').value = g.away_score;
+  document.getElementById('live_pre_m').value = g.pre_margin ?? 0;
+  document.getElementById('live_pre_t').value = g.pre_total ?? 222;
+  document.getElementById('pb_gid').value = g.game_id;
+  runLivePrice();
+}
+
+function applySlateToLive() {
+  const idx = document.getElementById('live_slate_sel').value;
+  if (idx === '') return;
+  const r = STATE.slate[Number(idx)];
+  document.getElementById('live_pre_m').value = r.m1_mu_margin;
+  document.getElementById('live_pre_t').value = r.m1_mu_total_reg;
+  document.getElementById('live_line').value = (Math.round(r.m1_mu_total_reg * 2) / 2).toFixed(1);
+  document.getElementById('pb_gid').value = r.game_id;
+}
+
+async function runLivePrice() {
+  const q = new URLSearchParams({
+    period: document.getElementById('live_period').value,
+    clock_sec: document.getElementById('live_clock').value,
+    home_score: document.getElementById('live_hs').value,
+    away_score: document.getElementById('live_as').value,
+    pre_margin: document.getElementById('live_pre_m').value,
+    pre_total: document.getElementById('live_pre_t').value,
+    is_break: document.getElementById('live_brk').value,
+    commission_rate: document.getElementById('live_comm').value,
+  });
+  const line = document.getElementById('live_line').value;
+  if (line !== '') q.set('target_total_line', line);
+  const mh = document.getElementById('live_mkt_h').value;
+  if (mh !== '') q.set('market_price_home', mh);
+  const mo = document.getElementById('live_mkt_o').value;
+  if (mo !== '') q.set('market_price_over', mo);
+
+  const res = await apiJson('/api/live?' + q.toString());
+  window._lastLive = res;
+  document.getElementById('live_kpis').innerHTML = [
+    ['Home Win Fair', `${(res.fair_home_win_prob*100).toFixed(2)}%`, `Maker ${res.home_bid_prob} / ${res.home_ask_prob}`],
+    ['Over Prob Fair', `${(res.fair_over_prob*100).toFixed(2)}%`, `Maker ${res.over_bid_prob} / ${res.over_ask_prob}`],
+    ['OT Prob (Smooth)', `${(res.fair_ot_prob*100).toFixed(2)}%`, `Exp Final ${res.expected_final_total.toFixed(1)}`],
+    ['Quote Safety', res.quote_safe ? 'SAFE' : 'WIDENED', res.adverse_selection_note],
+  ].map(([l,v,s]) => `<div class="kpi"><div class="lbl">${l}</div><div class="val">${v}</div><div class="sub">${esc(s)}</div></div>`).join('');
+  document.getElementById('live_raw_out').textContent = JSON.stringify(res, null, 2);
+}
+
+function sendLiveToPaperBet() {
+  if (!window._lastLive) { toast('Run Price Live State first.'); return; }
+  document.getElementById('pb_mkt').value = 'h2h';
+  document.getElementById('pb_sel').value = 'home';
+  document.getElementById('pb_fair').value = window._lastLive.fair_home_win_prob.toFixed(4);
+  const mh = document.getElementById('live_mkt_h').value;
+  if (mh) document.getElementById('pb_price').value = mh;
+  switchTab('paper');
+  previewKelly();
+}
+
+/* ---------- TAB 3: SIMULATOR & PROPS ---------- */
+function applySlateToSim() {
+  const idx = document.getElementById('sim_slate_sel').value;
+  if (idx === '') return;
+  const r = STATE.slate[Number(idx)];
+  document.getElementById('sim_pre_m').value = r.m1_mu_margin;
+  document.getElementById('sim_pre_t').value = r.m1_mu_total_reg;
+  document.getElementById('sim_spread').value = (-r.m1_mu_margin).toFixed(1);
+  document.getElementById('sim_total').value = (Math.round(r.m1_mu_total_reg * 2) / 2).toFixed(1);
+}
+
+async function runGameSim() {
+  const payload = {
+    home_ppp: Number(document.getElementById('sim_h_ppp').value),
+    away_ppp: Number(document.getElementById('sim_a_ppp').value),
+    expected_pace: Number(document.getElementById('sim_pace').value),
+    spread_line: Number(document.getElementById('sim_spread').value),
+    total_line: Number(document.getElementById('sim_total').value),
+    n_sims: Number(document.getElementById('sim_n').value),
+  };
+  const pm = document.getElementById('sim_pre_m').value;
+  const pt = document.getElementById('sim_pre_t').value;
+  if (pm !== '' && pt !== '') { payload.pre_margin = Number(pm); payload.pre_total_reg = Number(pt); }
+
+  const res = await apiJson('/api/sim/game', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(payload) });
+  document.getElementById('sim_game_kpis').innerHTML = [
+    ['Home Win%', `${(res.prob_home_win*100).toFixed(1)}%`, `Spread Cover ${(res.prob_cover*100).toFixed(1)}%`],
+    ['Over Prob', `${(res.prob_over*100).toFixed(1)}%`, `OT Rate ${(res.prob_ot*100).toFixed(2)}%`],
+    ['Margin (Mean±SD)', `${res.mean_margin} ± ${res.std_margin}`, `Score ${res.mean_home_pts} - ${res.mean_away_pts}`],
+    ['Total (Mean±SD)', `${res.mean_total} ± ${res.std_total}`, `P10/P50/P90: ${res.total_quantiles.p10}/${res.total_quantiles.p50}/${res.total_quantiles.p90}`],
+  ].map(([l,v,s]) => `<div class="kpi"><div class="lbl">${l}</div><div class="val">${v}</div><div class="sub">${s}</div></div>`).join('');
+
+  let html = '<table><tr><th>Alt Total Line</th><th>P(Over)</th><th>P(Under)</th></tr>';
+  for (const r of res.alt_total_ladder) {
+    html += `<tr><td><b>${r.line}</b></td><td>${(r.p_over*100).toFixed(2)}%</td><td>${(r.p_under*100).toFixed(2)}%</td></tr>`;
+  }
+  html += '</table>';
+  document.getElementById('sim_ladder_wrap').innerHTML = html;
+}
+
+async function searchPlayersForProp() {
+  const q = document.getElementById('prop_player_q').value;
+  const players = await apiJson('/api/players?' + new URLSearchParams({ q, limit: 30 }));
+  window._propPlayers = players;
+  const sel = document.getElementById('prop_player_sel');
+  sel.innerHTML = ['<option value="">-- Select Player (' + players.length + ' found) --</option>']
+    .concat(players.map((p, i) => `<option value="${i}">${esc(p.player_name)} (${esc(p.team_abbr)}) · ${p.avg_min}m · ${p.avg_pts}pts [${esc(p.player_id)}]</option>`))
+    .join('');
+}
+
+function applyPlayerToProp() {
+  const idx = document.getElementById('prop_player_sel').value;
+  if (idx === '') return;
+  const p = (window._propPlayers || [])[Number(idx)];
+  if (!p) return;
+  document.getElementById('prop_min').value = p.avg_min || 30;
+  document.getElementById('prop_pts_pm').value = p.pts_pm || 0.5;
+  document.getElementById('prop_reb_pm').value = p.reb_pm || 0.15;
+  document.getElementById('prop_ast_pm').value = p.ast_pm || 0.15;
+  document.getElementById('prop_fg3_pm').value = p.fg3m_pm || 0.06;
+  document.getElementById('prop_pf_pm').value = p.pf_pm || 0.06;
+  document.getElementById('prop_line').value = (Math.round((p.avg_pts || 15) * 2) / 2 - 0.5).toFixed(1);
+}
+
+async function runPropSim() {
+  const payload = {
+    base_minutes: Number(document.getElementById('prop_min').value),
+    pts_per_min: Number(document.getElementById('prop_pts_pm').value),
+    reb_per_min: Number(document.getElementById('prop_reb_pm').value),
+    ast_per_min: Number(document.getElementById('prop_ast_pm').value),
+    fg3m_per_min: Number(document.getElementById('prop_fg3_pm').value),
+    pf_per_min: Number(document.getElementById('prop_pf_pm').value),
+    vacant_team_minutes: Number(document.getElementById('prop_vac').value),
+    usage_elasticity: Number(document.getElementById('prop_elast').value),
+    is_home: document.getElementById('prop_home').value === 'true',
+    stat: document.getElementById('prop_stat').value,
+    line: Number(document.getElementById('prop_line').value),
+    pre_margin: Number(document.getElementById('sim_pre_m').value || 0),
+    pre_total_reg: Number(document.getElementById('sim_pre_t').value || 222),
+    expected_pace: Number(document.getElementById('sim_pace').value || 99),
+    n_sims: Number(document.getElementById('sim_n').value || 4000),
+  };
+  const po = document.getElementById('prop_mkt_o').value;
+  const pu = document.getElementById('prop_mkt_u').value;
+  if (po) payload.price_over = Number(po);
+  if (pu) payload.price_under = Number(pu);
+
+  const res = await apiJson('/api/sim/prop', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(payload) });
+  const ko = res.kelly_over ? `EV ${(res.kelly_over.ev_effective*100).toFixed(2)}% · Stake $${res.kelly_over.stake_usd}` : 'No Over price given';
+  const ku = res.kelly_under ? `EV ${(res.kelly_under.ev_effective*100).toFixed(2)}% · Stake $${res.kelly_under.stake_usd}` : 'No Under price given';
+  document.getElementById('sim_prop_kpis').innerHTML = [
+    [`P(${res.stat.toUpperCase()} > ${res.line})`, `${(res.p_over*100).toFixed(2)}%`, ko],
+    [`P(${res.stat.toUpperCase()} < ${res.line})`, `${(res.p_under*100).toFixed(2)}%`, ku],
+    [`${res.stat.toUpperCase()} Mean / Med`, `${res.summary_stats[res.stat].mean} / ${res.summary_stats[res.stat].p50}`, `IQR ${res.summary_stats[res.stat].p25}-${res.summary_stats[res.stat].p75}`],
+  ].map(([l,v,s]) => `<div class="kpi"><div class="lbl">${l}</div><div class="val">${v}</div><div class="sub">${s}</div></div>`).join('');
+
+  let sh = '<table><tr><th>Stat</th><th>Mean</th><th>SD</th><th>P25 / P50 / P75</th></tr>';
+  for (const [k, s] of Object.entries(res.summary_stats)) {
+    sh += `<tr><td><b>${esc(k.toUpperCase())}</b></td><td>${s.mean}</td><td>${s.std}</td><td>${s.p25} / ${s.p50} / ${s.p75}</td></tr>`;
+  }
+  sh += '</table>';
+  document.getElementById('sim_prop_stats').innerHTML = sh;
+
+  const maxP = Math.max(...res.histogram.map(h => h.prob), 0.01);
+  document.getElementById('sim_prop_hist').innerHTML = res.histogram.map(h => `
+    <div class="hist-row">
+      <div class="hist-lbl">${esc(h.label)}</div>
+      <div class="hist-bar-wrap"><div class="hist-bar" style="width:${(h.prob / maxP * 100).toFixed(1)}%"></div></div>
+      <div class="hist-pct">${(h.prob * 100).toFixed(1)}%</div>
+    </div>`).join('');
+}
+
+/* ---------- TAB 4: ELASTICITY ---------- */
+async function loadTeams() {
+  STATE.teams = await apiJson('/api/teams');
+  const sel = document.getElementById('el_team_sel');
+  sel.innerHTML = STATE.teams.map(t => `<option value="${esc(t.team_id)}">${esc(t.abbreviation)} - ${esc(t.full_name)}</option>`).join('');
+  if (STATE.teams.length) {
+    sel.value = STATE.teams.find(t => t.abbreviation === 'OKC')?.team_id || STATE.teams[0].team_id;
+    await loadTeamPlayersForElasticity();
+  }
+}
+
+async function loadTeamPlayersForElasticity() {
+  const tid = document.getElementById('el_team_sel').value;
+  const players = await apiJson('/api/players?' + new URLSearchParams({ team_id: tid, min_season: 2025, limit: 30 }));
+  document.getElementById('el_player_checks').innerHTML = players.map(p => `
+    <label class="player-check-item">
+      <input type="checkbox" class="el-absent-chk" value="${esc(p.player_id)}"/>
+      <span><b>${esc(p.player_name)}</b> (${p.avg_min}m)</span>
+    </label>`).join('') || '<span class="muted">No recent player logs for team.</span>';
+}
+
+async function runElasticityQuery() {
+  const tid = document.getElementById('el_team_sel').value;
+  const absent = Array.from(document.querySelectorAll('.el-absent-chk:checked')).map(c => c.value);
+  if (!absent.length) { toast('Select at least 1 absent player first.'); return; }
+  const q = new URLSearchParams({
+    team_id: tid,
+    absent_ids: absent.join(','),
+    before_date: document.getElementById('el_before').value,
+    min_season: document.getElementById('el_season').value,
+    shrinkage_k: document.getElementById('el_k').value,
+  });
+  const rows = await apiJson('/api/elasticity?' + q.toString());
+  const wrap = document.getElementById('el_out_wrap');
+  if (!rows.length) { wrap.innerHTML = '<div style="padding:12px">Insufficient with/without game sample (&lt; 2 absent games or &lt; 3 present games).</div>'; return; }
+  let html = '<table><tr><th>Player</th><th>N With</th><th>N W/O</th><th>Base Min</th><th>ΔMin (Shrunk)</th><th>ΔPTS/min</th><th>ΔAST/min</th><th>Est ΔPTS</th></tr>';
+  for (const r of rows) {
+    html += `<tr><td><b>${esc(r.player_name)}</b> (${esc(r.player_id)})</td><td>${r.n_with}</td><td>${r.n_wo}</td><td>${r.min_avg_with}</td><td>${r.delta_min_shrunk >= 0 ? '+' : ''}${r.delta_min_shrunk}</td><td>${r.delta_pts_pm_shrunk}</td><td>${r.delta_ast_pm_shrunk}</td><td><b>${r.est_pts_delta >= 0 ? '+' : ''}${r.est_pts_delta}</b></td></tr>`;
+  }
+  html += '</table>';
+  wrap.innerHTML = html;
+}
+
+/* ---------- TAB 5: PAPER DESK & DEVIG ---------- */
+function applySlateToBet() {
+  const idx = document.getElementById('pb_slate_sel').value;
+  if (idx === '') return;
+  const r = STATE.slate[Number(idx)];
+  const favHome = Number(r.meta_p_home ?? 0.5) >= 0.5;
+  document.getElementById('pb_gid').value = r.game_id;
+  document.getElementById('pb_mkt').value = 'h2h';
+  document.getElementById('pb_sel').value = favHome ? 'home' : 'away';
+  document.getElementById('pb_line').value = '';
+  document.getElementById('pb_fair').value = favHome ? r.meta_p_home : (r.meta_p_away ?? (1 - r.meta_p_home).toFixed(4));
+  document.getElementById('pb_disag').value = r.disagreement;
+  previewKelly();
+}
+
+function getPaperBetPayload() {
+  const line = document.getElementById('pb_line').value;
+  return {
+    game_id: document.getElementById('pb_gid').value.trim(),
+    exchange: document.getElementById('pb_exch').value,
+    market: document.getElementById('pb_mkt').value,
+    selection: document.getElementById('pb_sel').value,
+    fair_prob: Number(document.getElementById('pb_fair').value),
+    price_prob: Number(document.getElementById('pb_price').value),
+    bankroll: Number(document.getElementById('pb_bank').value),
+    commission_rate: Number(document.getElementById('pb_comm').value),
+    disagreement: Number(document.getElementById('pb_disag').value),
+    line: line === '' ? null : Number(line),
+  };
+}
+
+async function previewKelly() {
+  const p = getPaperBetPayload();
+  if (!p.game_id) { toast('Enter a Game ID first.'); return; }
+  const res = await apiJson('/api/kelly-preview', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(p) });
+  document.getElementById('pb_out').textContent = JSON.stringify(res, null, 2);
+}
+
+async function submitPaperBet() {
+  const p = getPaperBetPayload();
+  if (!p.game_id) { toast('Enter a Game ID first.'); return; }
+  const res = await apiJson('/api/paper-bet', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(p) });
+  document.getElementById('pb_out').textContent = JSON.stringify(res, null, 2);
+  await loadLedger();
+  toast(res.approved ? `Paper bet placed: ${res.client_order_id} ($${res.stake})` : `Rejected: ${res.reason}`);
+}
+
+async function runDevig() {
+  const aa = document.getElementById('dv_aa').value;
+  const ab = document.getElementById('dv_ab').value;
+  const payload = (aa !== '' && ab !== '')
+    ? { american_a: Number(aa), american_b: Number(ab) }
+    : { prob_a: Number(document.getElementById('dv_pa').value), prob_b: Number(document.getElementById('dv_pb').value) };
+  const res = await apiJson('/api/devig', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(payload) });
+  document.getElementById('dv_out').textContent = JSON.stringify(res, null, 2);
+}
+
+async function loadLedger() {
+  const l = await apiJson('/api/ledger');
+  STATE.ledger = l;
+  document.getElementById('hdr_phaseb').textContent = `Phase B: ${l.settled_bets}/300`;
+  const pnlEl = document.getElementById('hdr_pnl');
+  pnlEl.textContent = `PnL: $${l.realized_pnl} (${(l.roi*100).toFixed(2)}%)`;
+  pnlEl.className = 'badge ' + (l.realized_pnl >= 0 ? 'ok' : 'bad');
+
+  document.getElementById('ledger_kpis').innerHTML = [
+    ['Total Paper Bets', l.total_bets, 'orders + fills'],
+    ['Settled Bets', l.settled_bets, 'vs team_game_logs'],
+    ['Total Staked', `$${l.total_staked}`, '0.25× Kelly capped'],
+    ['Realized PnL', `$${l.realized_pnl}`, `ROI ${(l.roi*100).toFixed(2)}%`],
+  ].map(([lbl,v,s]) => `<div class="kpi"><div class="lbl">${lbl}</div><div class="val">${v}</div><div class="sub">${s}</div></div>`).join('');
+
+  const pct = Math.min(100, (l.settled_bets / 300) * 100).toFixed(1);
+  document.getElementById('phaseb_lbl').textContent = `${l.settled_bets} / 300 settled (${pct}%)`;
+  document.getElementById('phaseb_bar').style.width = `${pct}%`;
+
+  const wrap = document.getElementById('ledger_table_wrap');
+  const bets = l.bets || [];
+  if (!bets.length) { wrap.innerHTML = '<div style="padding:12px">No paper bets logged yet.</div>'; return; }
+  let html = '<table><tr><th>Order ID</th><th>Date</th><th>Matchup</th><th>Exchange</th><th>Market / Sel</th><th>Line</th><th>Stake</th><th>Price (Prob)</th><th>Final Score</th><th>Status</th><th>PnL</th></tr>';
+  for (const b of bets) {
+    const stCls = b.status === 'WON' ? 'ok' : (b.status === 'LOST' ? 'bad' : 'info');
+    const score = b.home_pts !== null ? `${b.away_pts} - ${b.home_pts}` : '-';
+    const pnl = b.pnl !== null ? `$${b.pnl}` : '-';
+    html += `<tr>
+      <td>${esc(b.client_order_id)}</td>
+      <td>${esc(b.game_date || '-')}</td>
+      <td><b>${esc(b.matchup)}</b></td>
+      <td>${esc(b.exchange)}</td>
+      <td>${esc(b.market)} / ${esc(b.selection)}</td>
+      <td>${b.line ?? '-'}</td>
+      <td>$${b.filled_stake}</td>
+      <td>${b.fill_decimal_price} (${(b.implied_prob*100).toFixed(1)}%)</td>
+      <td>${score}</td>
+      <td><span class="pill ${stCls}">${b.status}</span></td>
+      <td><b>${pnl}</b></td>
+    </tr>`;
+  }
+  html += '</table>';
+  wrap.innerHTML = html;
+}
+
+/* ---------- TAB 6: 6-GATE AUDIT ---------- */
+async function loadSummary() {
+  const s = await apiJson('/api/summary');
+  STATE.summary = s;
+  const gates = s.seven_gates || s.six_gates || {};
+  const entries = Object.entries(gates);
+  const passCount = entries.filter(([,v]) => v.passed).length;
+  const hg = document.getElementById('hdr_gates');
+  hg.textContent = `Gates: ${passCount}/${entries.length}`;
+  hg.className = 'badge ' + (passCount === entries.length && entries.length > 0 ? 'ok' : 'bad');
+
+  document.getElementById('gates_grid').innerHTML = entries.map(([name, g]) => `
+    <div class="kpi">
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <b>${esc(name)}</b>
+        <span class="pill ${g.passed ? 'ok' : 'bad'}">${g.passed ? 'PASSED' : 'FAILED'}</span>
+      </div>
+      <pre style="margin-top:8px; max-height:150px; overflow:auto;">${esc(JSON.stringify(g, null, 2))}</pre>
+    </div>`).join('') || '<div class="muted">No evaluation cached. Run `nba-pred train`.</div>';
+
+  const m = s.metrics || {};
+  let mh = '<table><tr><th>Metric</th><th>Value</th></tr>';
+  for (const [k, v] of Object.entries(m)) {
+    mh += `<tr><td><b>${esc(k)}</b></td><td>${esc(typeof v === 'object' ? JSON.stringify(v) : v)}</td></tr>`;
+  }
+  mh += '</table>';
+  document.getElementById('metrics_table_wrap').innerHTML = mh;
+
+  const ab = s.ablation || {};
+  let ah = '<table><tr><th>Dropped Base</th><th>OOS Log-Loss</th><th>Delta vs Full</th></tr>';
+  for (const [k, v] of Object.entries(ab)) {
+    ah += `<tr><td><b>${esc(k)}</b></td><td>${v.logloss?.toFixed(6)}</td><td>${v.delta_vs_full >= 0 ? '+' : ''}${v.delta_vs_full?.toFixed(6)}</td></tr>`;
+  }
+  ah += '</table>';
+  document.getElementById('ablation_table_wrap').innerHTML = ah;
+
+  const pr = s.props_oos_eval || {};
+  let prh = '<table><tr><th>Metric</th><th>Value</th></tr>';
+  for (const [k, v] of Object.entries(pr)) {
+    prh += `<tr><td><b>${esc(k)}</b></td><td>${esc(v)}</td></tr>`;
+  }
+  prh += '</table>';
+  document.getElementById('props_oos_wrap').innerHTML = prh;
+
+  const alt = s.alt_line_mixture_vs_gaussian || [];
+  let alh = '<table><tr><th>Alt Total Line</th><th>Mixture P(Over)</th><th>Naive Gaussian P(Over)</th><th>Mixture / Gaussian Multiple</th></tr>';
+  for (const r of alt) {
+    alh += `<tr><td><b>${r.alt_line}</b></td><td>${(r.mixture_p_over*100).toFixed(2)}%</td><td>${(r.gaussian_p_over*100).toFixed(2)}%</td><td><b>${r.mixture_over_gaussian_ratio}×</b></td></tr>`;
+  }
+  alh += '</table>';
+  document.getElementById('alt_table_wrap').innerHTML = alh;
+}
+
+/* ---------- TAB 7: OPS & WAREHOUSE ---------- */
+async function loadOps() {
+  const ops = await apiJson('/api/ops/status');
+  STATE.ops = ops;
+  const mon = ops.monitor || {};
+  const leakOk = mon.leakage_scanner?.passed;
+  const hl = document.getElementById('hdr_leak');
+  hl.textContent = leakOk ? 'Leakage: ZERO LEAKS' : 'Leakage: CHECK';
+  hl.className = 'badge ' + (leakOk ? 'ok' : 'bad');
+
+  document.getElementById('ops_monitor_pre').textContent = JSON.stringify(mon, null, 2);
+
+  let ch = '<table><tr><th>Warehouse Table</th><th>Rows</th></tr>';
+  for (const [tbl, cnt] of Object.entries(ops.table_counts || {})) {
+    ch += `<tr><td><b>${esc(tbl)}</b></td><td>${Number(cnt).toLocaleString()}</td></tr>`;
+  }
+  ch += '</table>';
+  document.getElementById('ops_counts_wrap').innerHTML = ch;
+
+  let ih = '<table><tr><th>Team</th><th>Player</th><th>Status</th><th>Reason</th><th>Source</th><th>Known At</th></tr>';
+  for (const r of (ops.live_injuries || [])) {
+    ih += `<tr><td>${esc(r.team_abbr)}</td><td><b>${esc(r.player_name)}</b></td><td><span class="pill warn">${esc(r.status)}</span></td><td>${esc(r.reason || '-')}</td><td>${esc(r.source_kind)}</td><td>${esc(String(r.known_at).slice(0,19))}</td></tr>`;
+  }
+  ih += '</table>';
+  document.getElementById('ops_inj_wrap').innerHTML = ih;
+
+  const ob = ops.exchange_orderbook || [];
+  let oh = '<table><tr><th>Exchange</th><th>Ticker</th><th>Market / Sel</th><th>Bid / Ask</th><th>Microprice</th><th>Observed</th></tr>';
+  if (!ob.length) {
+    oh += '<tr><td colspan="6" class="muted">No exchange_orderbook quotes collected yet (Kalshi/Polymarket time out from sandbox network; import JSONL via collectors/exchange_feed.py or run on unrestricted network).</td></tr>';
+  } else {
+    for (const r of ob) {
+      oh += `<tr><td>${esc(r.exchange)}</td><td>${esc(r.market_ticker)}</td><td>${esc(r.market)}/${esc(r.selection)}</td><td>${r.best_bid_prob} / ${r.best_ask_prob}</td><td>${r.microprice_prob}</td><td>${esc(String(r.observed_at).slice(0,19))}</td></tr>`;
+    }
+  }
+  oh += '</table>';
+  document.getElementById('ops_ob_wrap').innerHTML = oh;
+}
+
+async function runMonitorOps() {
+  toast('Running leakage & source-drift monitor...');
+  await apiJson('/api/ops/monitor', { method: 'POST' });
+  await loadOps();
+  toast('Monitor check completed.');
+}
+
+async function runCollectLiveOps() {
+  toast('Collecting live ESPN scoreboard & injuries...');
+  const res = await apiJson('/api/ops/collect-live', {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({
+      include_exchange: document.getElementById('ops_inc_ex').checked,
+      include_refs: document.getElementById('ops_inc_ref').checked,
+    })
+  });
+  await Promise.all([loadOps(), loadLiveGames()]);
+  toast(`Live collect status: ${res.collect.status} (${res.collect.failures.length} failure(s))`);
+}
+
+async function repriceSlate() {
+  toast('Re-pricing upcoming slate with ASOF injuries & elasticity...');
+  const res = await apiJson('/api/ops/predict', { method: 'POST' });
+  await loadSlate();
+  toast(`Slate re-priced (${res.priced_games} games).`);
+}
+
+async function runShadowAdvisor() {
+  const payload = {
+    edge: Number(document.getElementById('shad_edge').value),
+    tau: Number(document.getElementById('shad_tau').value),
+    is_dead_ball: document.getElementById('shad_db').value === 'true',
+    max_toxicity: Number(document.getElementById('shad_max_tox').value),
+    snapshots_remaining: Number(document.getElementById('shad_rem').value),
+    has_trade_prints: false,
+    snapshots: []
+  };
+  const res = await apiJson('/api/shadow-advisor', {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify(payload)
+  });
+  document.getElementById('shadow_advisor_out').textContent = JSON.stringify(res, null, 2);
+}
+
+async function loadCrossBookTab() {
+  try {
+    const [mv, xb, ob, g7b] = await Promise.all([
+      apiJson('/api/market-validation'),
+      apiJson('/api/cross-book'),
+      apiJson('/api/onebet-odds'),
+      apiJson('/api/gate7b-real')
+    ]);
+    const kpis = document.getElementById('xbook_kpis');
+    if (kpis) {
+      const pinN = (mv.by_bookmaker && mv.by_bookmaker.pinnacle) || 0;
+      const xbN = (mv.by_bookmaker && mv.by_bookmaker['1xbet']) || 0;
+      kpis.innerHTML = [
+        ['OddsPapi Total Quotes', mv.total_quotes || 0],
+        ['Pinnacle (Sharp)', pinN],
+        ['1xBet (Soft)', xbN],
+        ['Games Covered', mv.games_covered || 0],
+        ['Clean Scored', xb.n_clean_scored || 0],
+        ['Verified >=3% EV', xb.n_verified_candidates_ge_3pct || 0],
+        ['Gate 7b Win LL Δ', g7b.win_ll_vs_brownian ? g7b.win_ll_vs_brownian.mean_delta.toFixed(5) : '-'],
+        ['Gate 7b OT LL Δ', g7b.ot_ll_vs_brownian ? g7b.ot_ll_vs_brownian.mean_delta.toFixed(5) : '-']
+      ].map(([l, v]) => `<div class="kpi"><div class="label">${l}</div><div class="val">${v}</div></div>`).join('');
+    }
+    const fBadge = document.getElementById('xbook_filter_badge');
+    if (fBadge && xb.filter_counts) {
+      fBadge.textContent = `Filtered: ${xb.filter_counts.stale_ts} stale · ${xb.filter_counts.injury_flagged} injury · ${xb.filter_counts.roster_mismatch} roster`;
+    }
+    const xbWrap = document.getElementById('xbook_table_wrap');
+    if (xbWrap) {
+      const rows = xb.top_clean_by_ev_raw || [];
+      if (!rows.length) {
+        xbWrap.innerHTML = '<div class="muted">No clean rows yet. Run scripts/cross_book_diagnostic.py.</div>';
+      } else {
+        xbWrap.innerHTML = `<table><thead><tr><th>Matchup</th><th>Market / Player</th><th>Line</th><th>Sel</th><th>Pin Fair</th><th>1xBet Dec (Fair)</th><th>Model Fair</th><th>soft_gap</th><th>model_gap</th><th>EV_raw</th><th>Status</th></tr></thead><tbody>` +
+          rows.map(r => {
+            const label = r.player ? `${r.player} (${r.market.replace('player_players_','')})` : r.market;
+            const evCls = r.ev_raw >= 0.03 ? 'warn' : (r.ev_raw > 0 ? 'ok' : 'muted');
+            const badge = r.candidate ? '<span class="badge warn">MODEL vs MKT</span>' : (r.ev_raw > 0 ? '<span class="badge">WATCH</span>' : '<span class="badge">SKIP</span>');
+            return `<tr><td>${r.matchup}</td><td>${label}</td><td>${r.line}</td><td>${r.selection}</td><td>${(r.pinnacle_fair*100).toFixed(1)}%</td><td>${r.onebet_dec} (${(r.onebet_fair*100).toFixed(1)}%)</td><td>${r.model_fair !== null ? (r.model_fair*100).toFixed(1)+'%' : '-'}</td><td>${(r.soft_gap*100).toFixed(1)}%</td><td>${r.model_gap !== null ? (r.model_gap*100).toFixed(1)+'%' : '-'}</td><td class="${evCls}"><b>${(r.ev_raw*100).toFixed(1)}%</b></td><td>${badge}</td></tr>`;
+          }).join('') + '</tbody></table>';
+      }
+    }
+    const obBadge = document.getElementById('onebet_count_badge');
+    if (obBadge) obBadge.textContent = `${ob.total || 0} rows (${ob.settled || 0} settled)`;
+    const obWrap = document.getElementById('onebet_table_wrap');
+    if (obWrap) {
+      const rows = ob.rows || [];
+      if (!rows.length) {
+        obWrap.innerHTML = '<div class="muted">No 1xBet manual/diagnostic entries logged yet.</div>';
+      } else {
+        obWrap.innerHTML = `<table><thead><tr><th>Match</th><th>Market</th><th>Selection</th><th>Line</th><th>Odds</th><th>Model Fair</th><th>EV%</th><th>Decision</th><th>Settled</th><th>Result</th></tr></thead><tbody>` +
+          rows.map(r => `<tr><td>${r.match_text || '-'}</td><td>${r.market || '-'}</td><td>${r.selection || '-'}</td><td>${r.line ?? '-'}</td><td>${r.decimal_odds ?? '-'}</td><td>${r.model_fair_prob != null ? (r.model_fair_prob*100).toFixed(1)+'%' : '-'}</td><td>${r.ev_pct != null ? r.ev_pct+'%' : '-'}</td><td>${r.decision || '-'}</td><td>${r.settled ? 'YES' : 'OPEN'}</td><td>${r.result || '-'}</td></tr>`).join('') +
+          '</tbody></table>';
+      }
+    }
+    const g7Badge = document.getElementById('g7b_real_badge');
+    if (g7Badge) {
+      g7Badge.textContent = g7b.passed ? `PASS · ${g7b.n_games} games / ${g7b.n_states} states` : 'PENDING';
+      g7Badge.className = 'badge ' + (g7b.passed ? 'ok' : 'warn');
+    }
+    const g7Wrap = document.getElementById('g7b_real_wrap');
+    if (g7Wrap && g7b.margin_buckets) {
+      g7Wrap.innerHTML = `<table><thead><tr><th>|Margin| Bucket</th><th>States</th><th>Actual OT%</th><th>Calibrated Lookup OT%</th><th>Brownian OT%</th><th>Actual Home Win%</th><th>Lookup Home Win%</th></tr></thead><tbody>` +
+        g7b.margin_buckets.map(b => `<tr><td>${b.abs_margin_bucket}</td><td>${b.n_states}</td><td>${(b.actual_ot_rate*100).toFixed(2)}%</td><td><b>${(b.lookup_ot_pred*100).toFixed(2)}%</b></td><td>${(b.brownian_ot_pred*100).toFixed(2)}%</td><td>${(b.actual_home_win*100).toFixed(2)}%</td><td>${(b.lookup_home_win*100).toFixed(2)}%</td></tr>`).join('') +
+        '</tbody></table>';
+    }
+  } catch (e) {
+    console.error('loadCrossBookTab error', e);
+  }
+}
+
+const _origInitAll = initAll;
+initAll = async function() {
+  await _origInitAll();
+  loadCrossBookTab();
+};
+initAll();
+</script>
+</body>
+</html>

@@ -1,0 +1,149 @@
+{
+  "coverage": [
+    {
+      "table_name": "availability",
+      "n": 381235,
+      "known": 381235,
+      "unknown": 0
+    },
+    {
+      "table_name": "daily_odds",
+      "n": 227253,
+      "known": 0,
+      "unknown": 227253
+    },
+    {
+      "table_name": "exchange_orderbook",
+      "n": 0,
+      "known": 0,
+      "unknown": 0
+    },
+    {
+      "table_name": "fills",
+      "n": 4,
+      "known": 4,
+      "unknown": 0
+    },
+    {
+      "table_name": "games",
+      "n": 12042,
+      "known": 0,
+      "unknown": 12042
+    },
+    {
+      "table_name": "incentive_flags",
+      "n": 0,
+      "known": 0,
+      "unknown": 0
+    },
+    {
+      "table_name": "lineup_intervals",
+      "n": 9366,
+      "known": 0,
+      "unknown": 9366
+    },
+    {
+      "table_name": "lineup_observations",
+      "n": 305389,
+      "known": 0,
+      "unknown": 305389
+    },
+    {
+      "table_name": "live_game_state",
+      "n": 63,
+      "known": 63,
+      "unknown": 0
+    },
+    {
+      "table_name": "market_quotes",
+      "n": 8010,
+      "known": 8010,
+      "unknown": 0
+    },
+    {
+      "table_name": "official_assignments",
+      "n": 57,
+      "known": 57,
+      "unknown": 0
+    },
+    {
+      "table_name": "openrapm",
+      "n": 4682,
+      "known": 0,
+      "unknown": 4682
+    },
+    {
+      "table_name": "orders",
+      "n": 4,
+      "known": 4,
+      "unknown": 0
+    },
+    {
+      "table_name": "player_game_logs",
+      "n": 246782,
+      "known": 0,
+      "unknown": 246782
+    },
+    {
+      "table_name": "player_stints",
+      "n": 319914,
+      "known": 0,
+      "unknown": 319914
+    },
+    {
+      "table_name": "possessions",
+      "n": 486147,
+      "known": 0,
+      "unknown": 486147
+    },
+    {
+      "table_name": "shots",
+      "n": 438228,
+      "known": 0,
+      "unknown": 438228
+    },
+    {
+      "table_name": "source_documents",
+      "n": 114,
+      "known": 114,
+      "unknown": 0
+    },
+    {
+      "table_name": "team_game_logs",
+      "n": 22714,
+      "known": 0,
+      "unknown": 22714
+    },
+    {
+      "table_name": "travel_context",
+      "n": 22924,
+      "known": 22924,
+      "unknown": 0
+    },
+    {
+      "table_name": "venues",
+      "n": 102,
+      "known": 0,
+      "unknown": 102
+    }
+  ],
+  "quality_checks": {
+    "dim_teams_count": 30,
+    "dim_players_count": 5791,
+    "games_with_team_logs": 11357,
+    "games_with_player_logs": 11357,
+    "duplicate_stints": 0,
+    "bad_lineup_sizes": 0,
+    "lineup_interval_games": 3808,
+    "stints_failed_reconciliation": 23,
+    "venues_missing_geo": 2,
+    "travel_missing_distance": 30,
+    "travel_missing_known_at": 0,
+    "daily_odds_matched_game_id": 113581,
+    "daily_odds_unmatched_game_id": 113672,
+    "possessions_missing_offense_team": 0,
+    "retrospective_rows_with_invented_knowledge": 0,
+    "shots_missing_defender_distance": 438228
+  },
+  "warning": "Free-source bi-temporal warehouse. Retrospective tables have known_at=NULL and are quarantined from ASOF pregame features."
+}

@@ -1,0 +1,49 @@
+{
+  "dimensions": {
+    "teams": 30,
+    "team_history": 60,
+    "players": 4836,
+    "draft_history": 8257,
+    "draft_combine_stats": 1633
+  },
+  "pregame_and_postgame": {
+    "games_schedule": 65642,
+    "officials": 70941,
+    "inactive_players": 110184,
+    "games_boxscore": 65642,
+    "line_score": 58013,
+    "other_stats": 28261,
+    "game_info": 58013
+  },
+  "model_splits": {
+    "modern_regular_season_2005_2022": 20349,
+    "modern_playoffs_2005_2022": 1420,
+    "early_modern_1996_2004": 10812,
+    "historical_1946_1995": 31453,
+    "exhibition_preseason_allstar": 1608
+  },
+  "play_by_play": {
+    "play_by_play_rows": 13585539,
+    "season_partitions": 27
+  },
+  "duckdb_views": [
+    "dim_draft_combine_stats",
+    "dim_draft_history",
+    "dim_players",
+    "dim_team_history",
+    "dim_teams",
+    "event_play_by_play",
+    "postgame_game_info",
+    "postgame_games_boxscore",
+    "postgame_line_score",
+    "postgame_other_stats",
+    "pregame_games_schedule",
+    "pregame_inactive_players",
+    "pregame_officials",
+    "split_early_modern_1996_2004",
+    "split_exhibition",
+    "split_historical_1946_1995",
+    "split_modern_po_2005_2022",
+    "split_modern_rs_2005_2022"
+  ]
+}

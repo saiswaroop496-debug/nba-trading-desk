@@ -1,0 +1,19 @@
+{
+  "model": "1param_logit_shift",
+  "pooled_intercept": 0.260058,
+  "slope": 1.0,
+  "bucket_offsets": {
+    "tie": 0.0,
+    "1-3": 0.0,
+    "4-6": 0.0,
+    "7-12": 0.0
+  },
+  "cross_season_oos": {
+    "fit_season": 2024,
+    "val_season": 2025,
+    "c_fit_2024": 0.229967,
+    "val_ot_ll_raw": 0.23673,
+    "val_ot_ll_1param": 0.2284,
+    "val_ot_ll_brownian": 0.24489
+  }
+}

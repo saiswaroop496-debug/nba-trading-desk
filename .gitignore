@@ -1,0 +1,14 @@
+.env
+*.env
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+data/raw/
+data/warehouse/raw/
+data/backups/
+data/segregated/
+data/warehouse/nba.duckdb
+data/warehouse/nba.duckdb.*
+models/nba_desk_bundle.prev.joblib
+reports/model_evaluation.202*.json
