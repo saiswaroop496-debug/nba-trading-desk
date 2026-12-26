@@ -6,11 +6,11 @@
   "total_bias_pts": 0.0,
   "n_fit_games": 1246,
   "n_oos_games": 534,
-  "oos_raw_logloss": 0.6378,
-  "oos_cal_logloss": 0.64603,
-  "oos_logloss_delta": 0.00823,
-  "oos_raw_brier": 0.22381,
-  "oos_cal_brier": 0.22667,
+  "oos_raw_logloss": 0.63709,
+  "oos_cal_logloss": 0.64395,
+  "oos_logloss_delta": 0.00686,
+  "oos_raw_brier": 0.22346,
+  "oos_cal_brier": 0.22586,
   "latest_game_date": "2026-12-25 00:00:00",
-  "updated_at": "2026-12-26T16:44:55.537853+00:00"
+  "updated_at": "2026-12-26T17:17:04.665248+00:00"
 }
