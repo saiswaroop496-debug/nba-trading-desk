@@ -1,6 +1,6 @@
 {
-  "updated_at_utc": "2026-12-26T20:16:52.738179+00:00",
-  "updated_at_ist": "2026-12-27 01:46 IST",
+  "updated_at_utc": "2026-12-27T02:38:10.578798+00:00",
+  "updated_at_ist": "2026-12-27 08:08 IST",
   "ist_schedule": [
     {
       "time_ist": "11:30 AM IST",
@@ -19,23 +19,23 @@
     }
   ],
   "archive_settlement": {
-    "settled_now": 0,
-    "total_archived": 36,
-    "total_settled": 0,
-    "avg_logloss": null,
-    "avg_brier": null,
-    "winner_acc": null
+    "settled_now": 3,
+    "total_archived": 39,
+    "total_settled": 3,
+    "avg_logloss": 0.89868,
+    "avg_brier": 0.34737,
+    "winner_acc": 0.3333
   },
   "rl_agent": {
     "shadow_only": true,
     "trained": false,
     "mode": "rule_baseline_shadow",
-    "n_paths": 7526,
+    "n_paths": 6179,
     "min_paths": 200,
     "progress_pct": 0.0,
-    "oos_mdp_avg_clv": -2.8e-05,
-    "oos_rule_avg_clv": -0.000484,
-    "reason": "HOLD_RULE_BASELINE: n_games=8 (<30) or CI_low=0.000313 (<=0)"
+    "oos_mdp_avg_clv": -2.9e-05,
+    "oos_rule_avg_clv": -0.00029,
+    "reason": "HOLD_RULE_BASELINE: n_games=8 (<30) or CI_low=0.000147 (<=0)"
   },
   "online_calibrator": {
     "active": false,
@@ -43,21 +43,32 @@
     "slope": 1.0,
     "intercept": 0.0,
     "total_bias_pts": 0.0,
-    "n_fit_games": 1246,
-    "n_oos_games": 534,
-    "oos_raw_logloss": 0.63709,
-    "oos_cal_logloss": 0.64395,
-    "oos_logloss_delta": 0.00686,
-    "oos_raw_brier": 0.22346,
-    "oos_cal_brier": 0.22586,
-    "latest_game_date": "2026-12-25 00:00:00",
-    "updated_at": "2026-12-26T20:17:02.063703+00:00"
+    "n_fit_games": 1248,
+    "n_oos_games": 535,
+    "oos_raw_logloss": 0.63685,
+    "oos_cal_logloss": 0.6432,
+    "oos_logloss_delta": 0.00636,
+    "oos_raw_brier": 0.22335,
+    "oos_cal_brier": 0.22556,
+    "latest_game_date": "2026-12-26 00:00:00",
+    "updated_at": "2026-12-27T02:38:27.296273+00:00"
   },
   "full_retrain": {
     "ran": false,
     "reason": "slim_ci_db_seasons=2 (<5); online calibrator + RL updated instead"
   },
   "history": [
+    {
+      "ran_at_utc": "2026-12-27T02:38:10.578798+00:00",
+      "ran_at_ist": "2026-12-27 08:08 IST",
+      "settled_now": 3,
+      "total_settled": 3,
+      "archive_winner_acc": 0.3333,
+      "rl_n_paths": 6179,
+      "rl_trained": false,
+      "cal_decision": "kept_base_bundle",
+      "cal_oos_delta": 0.00636
+    },
     {
       "ran_at_utc": "2026-12-26T20:16:52.738179+00:00",
       "ran_at_ist": "2026-12-27 01:46 IST",

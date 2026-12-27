@@ -4,30 +4,12 @@
   "dates": [
     {
       "et_date": "2026-12-26",
-      "db_count": 8,
-      "espn_count": 8,
-      "matched_count": 8,
+      "db_count": 5,
+      "espn_count": 5,
+      "matched_count": 5,
       "exact_match": true,
       "espn_error": null,
       "games": [
-        {
-          "game_id": "0022600438",
-          "away": "Portland Trail Blazers (POR)",
-          "home": "Washington Wizards (WAS)",
-          "scheduled_start": "2026-12-26 18:00:00+00:00"
-        },
-        {
-          "game_id": "0022600439",
-          "away": "Charlotte Hornets (CHA)",
-          "home": "Atlanta Hawks (ATL)",
-          "scheduled_start": "2026-12-26 20:30:00+00:00"
-        },
-        {
-          "game_id": "0022600440",
-          "away": "Indiana Pacers (IND)",
-          "home": "Utah Jazz (UTA)",
-          "scheduled_start": "2026-12-26 22:00:00+00:00"
-        },
         {
           "game_id": "0022600441",
           "away": "New Orleans Pelicans (NOP)",
