@@ -1,6 +1,6 @@
 {
-  "updated_at_utc": "2026-12-27T12:13:56.104847+00:00",
-  "updated_at_ist": "2026-12-27 17:43 IST",
+  "updated_at_utc": "2026-12-27T20:54:00.236584+00:00",
+  "updated_at_ist": "2026-12-28 02:24 IST",
   "ist_schedule": [
     {
       "time_ist": "11:30 AM IST",
@@ -19,7 +19,7 @@
     }
   ],
   "archive_settlement": {
-    "settled_now": 5,
+    "settled_now": 0,
     "total_archived": 44,
     "total_settled": 8,
     "avg_logloss": 0.6553,
@@ -51,13 +51,24 @@
     "oos_raw_brier": 0.22141,
     "oos_cal_brier": 0.22302,
     "latest_game_date": "2026-12-26 00:00:00",
-    "updated_at": "2026-12-27T12:14:13.144947+00:00"
+    "updated_at": "2026-12-27T20:54:07.777129+00:00"
   },
   "full_retrain": {
     "ran": false,
     "reason": "slim_ci_db_seasons=2 (<5); online calibrator + RL updated instead"
   },
   "history": [
+    {
+      "ran_at_utc": "2026-12-27T20:54:00.236584+00:00",
+      "ran_at_ist": "2026-12-28 02:24 IST",
+      "settled_now": 0,
+      "total_settled": 8,
+      "archive_winner_acc": 0.625,
+      "rl_n_paths": 6179,
+      "rl_trained": false,
+      "cal_decision": "kept_base_bundle",
+      "cal_oos_delta": 0.00463
+    },
     {
       "ran_at_utc": "2026-12-27T12:13:56.104847+00:00",
       "ran_at_ist": "2026-12-27 17:43 IST",
