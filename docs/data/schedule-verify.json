@@ -4,18 +4,12 @@
   "dates": [
     {
       "et_date": "2026-12-27",
-      "db_count": 7,
-      "espn_count": 7,
-      "matched_count": 7,
+      "db_count": 6,
+      "espn_count": 6,
+      "matched_count": 6,
       "exact_match": true,
       "espn_error": null,
       "games": [
-        {
-          "game_id": "0022600448",
-          "away": "Charlotte Hornets (CHA)",
-          "home": "Miami Heat (MIA)",
-          "scheduled_start": "2026-12-27 23:00:00+00:00"
-        },
         {
           "game_id": "0022600452",
           "away": "Portland Trail Blazers (POR)",

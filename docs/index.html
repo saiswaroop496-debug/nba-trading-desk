@@ -609,8 +609,8 @@
 
 <script>
 window.STATIC_CLOUD_MODE = true;
-window.STATIC_SYNC_TIME = "2026-12-28 02:37 UTC";
-window.STATIC_SYNC_TIME_IST = "28 Dec 2026, 08:07 AM IST";
+window.STATIC_SYNC_TIME = "2026-12-28 02:43 UTC";
+window.STATIC_SYNC_TIME_IST = "28 Dec 2026, 08:13 AM IST";
 </script>
 <script>
 const STATE = {
@@ -855,10 +855,14 @@ function _staticSimGame(req) {
   const roundHalf = x => Math.round(x * 2) / 2;
   const ladder = [-15, -10, -5, 0, 5, 10, 15].map(d => {
     const ln = roundHalf(totalLine + d);
-    let ov = 0;
-    for (let i = 0; i < nSims; i++) if (sim.totalPts[i] > ln) ov++;
+    let ov = 0, un = 0;
+    for (let i = 0; i < nSims; i++) {
+      if (sim.totalPts[i] > ln) ov++;
+      else if (sim.totalPts[i] < ln) un++;
+    }
     const pOv = ov / nSims;
-    return { line: ln, sim_p_over: Number(pOv.toFixed(4)), fair_over_decimal: Number((1 / Math.max(pOv, 1e-4)).toFixed(2)) };
+    const pUn = un / nSims;
+    return { line: ln, p_over: Number(pOv.toFixed(4)), p_under: Number(pUn.toFixed(4)) };
   });
   return {
     engine: 'client_side_sim_cloud',

@@ -772,15 +772,15 @@
     "player_name": "Bam Adebayo",
     "team_abbr": "MIA",
     "team_id": "1610612748",
-    "gp": 112,
-    "avg_min": 31.46,
-    "avg_pts": 19.16,
-    "avg_reb": 9.31,
-    "avg_ast": 3.13,
-    "pts_pm": 0.609,
-    "reb_pm": 0.296,
-    "ast_pm": 0.0993,
-    "fg3m_pm": 0.046,
+    "gp": 113,
+    "avg_min": 31.5,
+    "avg_pts": 19.22,
+    "avg_reb": 9.32,
+    "avg_ast": 3.15,
+    "pts_pm": 0.6101,
+    "reb_pm": 0.2958,
+    "ast_pm": 0.1,
+    "fg3m_pm": 0.0458,
     "pf_pm": 0.0553
   },
   {
@@ -1136,6 +1136,22 @@
     "pf_pm": 0.1034
   },
   {
+    "player_id": "1641706",
+    "player_name": "Brandon Miller",
+    "team_abbr": "CHA",
+    "team_id": "1610612766",
+    "gp": 103,
+    "avg_min": 30.38,
+    "avg_pts": 19.75,
+    "avg_reb": 4.61,
+    "avg_ast": 3.29,
+    "pts_pm": 0.6501,
+    "reb_pm": 0.1518,
+    "ast_pm": 0.1084,
+    "fg3m_pm": 0.0978,
+    "pf_pm": 0.0905
+  },
+  {
     "player_id": "1630286",
     "player_name": "Trevon Scott",
     "team_abbr": "BKN",
@@ -1166,22 +1182,6 @@
     "ast_pm": 0.1566,
     "fg3m_pm": 0.0264,
     "pf_pm": 0.0387
-  },
-  {
-    "player_id": "1641706",
-    "player_name": "Brandon Miller",
-    "team_abbr": "CHA",
-    "team_id": "1610612766",
-    "gp": 102,
-    "avg_min": 30.32,
-    "avg_pts": 19.62,
-    "avg_reb": 4.61,
-    "avg_ast": 3.28,
-    "pts_pm": 0.647,
-    "reb_pm": 0.152,
-    "ast_pm": 0.1083,
-    "fg3m_pm": 0.0976,
-    "pf_pm": 0.0909
   },
   {
     "player_id": "1628368",
@@ -1360,6 +1360,22 @@
     "pf_pm": 0.1138
   },
   {
+    "player_id": "1630558",
+    "player_name": "Davion Mitchell",
+    "team_abbr": "MIA",
+    "team_id": "1610612748",
+    "gp": 109,
+    "avg_min": 29.77,
+    "avg_pts": 10.96,
+    "avg_reb": 2.56,
+    "avg_ast": 6.89,
+    "pts_pm": 0.3683,
+    "reb_pm": 0.086,
+    "ast_pm": 0.2314,
+    "fg3m_pm": 0.0484,
+    "pf_pm": 0.0841
+  },
+  {
     "player_id": "1641705",
     "player_name": "Victor Wembanyama",
     "team_abbr": "SAS",
@@ -1374,22 +1390,6 @@
     "ast_pm": 0.0985,
     "fg3m_pm": 0.062,
     "pf_pm": 0.0771
-  },
-  {
-    "player_id": "1630558",
-    "player_name": "Davion Mitchell",
-    "team_abbr": "MIA",
-    "team_id": "1610612748",
-    "gp": 108,
-    "avg_min": 29.71,
-    "avg_pts": 10.96,
-    "avg_reb": 2.56,
-    "avg_ast": 6.9,
-    "pts_pm": 0.369,
-    "reb_pm": 0.0863,
-    "ast_pm": 0.2322,
-    "fg3m_pm": 0.0486,
-    "pf_pm": 0.0835
   },
   {
     "player_id": "1627734",
@@ -1460,16 +1460,16 @@
     "player_name": "Giannis Antetokounmpo",
     "team_abbr": "MIA",
     "team_id": "1610612748",
-    "gp": 70,
-    "avg_min": 29.48,
-    "avg_pts": 26.54,
-    "avg_reb": 10.74,
+    "gp": 71,
+    "avg_min": 29.56,
+    "avg_pts": 26.55,
+    "avg_reb": 10.73,
     "avg_ast": 5.3,
-    "pts_pm": 0.9003,
-    "reb_pm": 0.3644,
-    "ast_pm": 0.1798,
-    "fg3m_pm": 0.016,
-    "pf_pm": 0.0858
+    "pts_pm": 0.898,
+    "reb_pm": 0.363,
+    "ast_pm": 0.1791,
+    "fg3m_pm": 0.0172,
+    "pf_pm": 0.0867
   },
   {
     "player_id": "1631157",
@@ -1872,6 +1872,22 @@
     "pf_pm": 0.0762
   },
   {
+    "player_id": "1628960",
+    "player_name": "Grayson Allen",
+    "team_abbr": "CHA",
+    "team_id": "1610612766",
+    "gp": 83,
+    "avg_min": 28.07,
+    "avg_pts": 15.42,
+    "avg_reb": 3.05,
+    "avg_ast": 3.43,
+    "pts_pm": 0.5494,
+    "reb_pm": 0.1086,
+    "ast_pm": 0.1223,
+    "fg3m_pm": 0.1069,
+    "pf_pm": 0.0755
+  },
+  {
     "player_id": "1630577",
     "player_name": "Julian Champagnie",
     "team_abbr": "SAS",
@@ -1902,22 +1918,6 @@
     "ast_pm": 0.0726,
     "fg3m_pm": 0.0465,
     "pf_pm": 0.0839
-  },
-  {
-    "player_id": "1628960",
-    "player_name": "Grayson Allen",
-    "team_abbr": "CHA",
-    "team_id": "1610612766",
-    "gp": 82,
-    "avg_min": 28.0,
-    "avg_pts": 15.32,
-    "avg_reb": 3.01,
-    "avg_ast": 3.45,
-    "pts_pm": 0.5471,
-    "reb_pm": 0.1076,
-    "ast_pm": 0.1233,
-    "fg3m_pm": 0.1067,
-    "pf_pm": 0.0758
   },
   {
     "player_id": "201942",
@@ -2080,22 +2080,6 @@
     "pf_pm": 0.0522
   },
   {
-    "player_id": "203952",
-    "player_name": "Andrew Wiggins",
-    "team_abbr": "MIA",
-    "team_id": "1610612748",
-    "gp": 107,
-    "avg_min": 27.59,
-    "avg_pts": 13.2,
-    "avg_reb": 4.02,
-    "avg_ast": 2.21,
-    "pts_pm": 0.4783,
-    "reb_pm": 0.1457,
-    "ast_pm": 0.08,
-    "fg3m_pm": 0.0637,
-    "pf_pm": 0.0772
-  },
-  {
     "player_id": "1628386",
     "player_name": "Jarrett Allen",
     "team_abbr": "CLE",
@@ -2110,6 +2094,22 @@
     "ast_pm": 0.0593,
     "fg3m_pm": 0.0017,
     "pf_pm": 0.0629
+  },
+  {
+    "player_id": "203952",
+    "player_name": "Andrew Wiggins",
+    "team_abbr": "MIA",
+    "team_id": "1610612748",
+    "gp": 108,
+    "avg_min": 27.56,
+    "avg_pts": 13.15,
+    "avg_reb": 4.0,
+    "avg_ast": 2.19,
+    "pts_pm": 0.4771,
+    "reb_pm": 0.1452,
+    "ast_pm": 0.0793,
+    "fg3m_pm": 0.0638,
+    "pf_pm": 0.0773
   },
   {
     "player_id": "1631113",
@@ -2484,16 +2484,16 @@
     "player_name": "Pelle Larsson",
     "team_abbr": "MIA",
     "team_id": "1610612748",
-    "gp": 104,
-    "avg_min": 26.17,
-    "avg_pts": 11.09,
+    "gp": 105,
+    "avg_min": 26.16,
+    "avg_pts": 11.1,
     "avg_reb": 3.31,
-    "avg_ast": 3.21,
-    "pts_pm": 0.4236,
-    "reb_pm": 0.1264,
-    "ast_pm": 0.1227,
+    "avg_ast": 3.2,
+    "pts_pm": 0.4245,
+    "reb_pm": 0.1267,
+    "ast_pm": 0.1223,
     "fg3m_pm": 0.036,
-    "pf_pm": 0.0827
+    "pf_pm": 0.0834
   },
   {
     "player_id": "1628398",
@@ -2560,22 +2560,6 @@
     "pf_pm": 0.0849
   },
   {
-    "player_id": "1626220",
-    "player_name": "Royce O'Neale",
-    "team_abbr": "CHA",
-    "team_id": "1610612766",
-    "gp": 110,
-    "avg_min": 25.92,
-    "avg_pts": 8.74,
-    "avg_reb": 4.34,
-    "avg_ast": 2.31,
-    "pts_pm": 0.3371,
-    "reb_pm": 0.1673,
-    "ast_pm": 0.0891,
-    "fg3m_pm": 0.0919,
-    "pf_pm": 0.0831
-  },
-  {
     "player_id": "1628381",
     "player_name": "John Collins",
     "team_abbr": "DET",
@@ -2606,6 +2590,22 @@
     "ast_pm": 0.0637,
     "fg3m_pm": 0.0422,
     "pf_pm": 0.0979
+  },
+  {
+    "player_id": "1626220",
+    "player_name": "Royce O'Neale",
+    "team_abbr": "CHA",
+    "team_id": "1610612766",
+    "gp": 111,
+    "avg_min": 25.74,
+    "avg_pts": 8.66,
+    "avg_reb": 4.3,
+    "avg_ast": 2.29,
+    "pts_pm": 0.3364,
+    "reb_pm": 0.167,
+    "ast_pm": 0.0889,
+    "fg3m_pm": 0.0917,
+    "pf_pm": 0.083
   },
   {
     "player_id": "1629652",
@@ -3392,6 +3392,22 @@
     "pf_pm": 0.0742
   },
   {
+    "player_id": "203471",
+    "player_name": "Dennis Schr\u00f6der",
+    "team_abbr": "CHA",
+    "team_id": "1610612766",
+    "gp": 115,
+    "avg_min": 23.0,
+    "avg_pts": 9.56,
+    "avg_reb": 2.54,
+    "avg_ast": 4.21,
+    "pts_pm": 0.4154,
+    "reb_pm": 0.1104,
+    "ast_pm": 0.183,
+    "fg3m_pm": 0.0408,
+    "pf_pm": 0.0718
+  },
+  {
     "player_id": "1642347",
     "player_name": "Jamal Shead",
     "team_abbr": "TOR",
@@ -3406,22 +3422,6 @@
     "ast_pm": 0.2366,
     "fg3m_pm": 0.0439,
     "pf_pm": 0.0982
-  },
-  {
-    "player_id": "203471",
-    "player_name": "Dennis Schr\u00f6der",
-    "team_abbr": "CHA",
-    "team_id": "1610612766",
-    "gp": 114,
-    "avg_min": 22.9,
-    "avg_pts": 9.49,
-    "avg_reb": 2.54,
-    "avg_ast": 4.18,
-    "pts_pm": 0.4144,
-    "reb_pm": 0.1111,
-    "ast_pm": 0.1827,
-    "fg3m_pm": 0.041,
-    "pf_pm": 0.0728
   },
   {
     "player_id": "1642276",
@@ -3636,16 +3636,16 @@
     "player_name": "Klay Thompson",
     "team_abbr": "MIA",
     "team_id": "1610612748",
-    "gp": 107,
-    "avg_min": 22.12,
-    "avg_pts": 11.94,
-    "avg_reb": 2.0,
-    "avg_ast": 1.57,
-    "pts_pm": 0.5401,
-    "reb_pm": 0.0904,
-    "ast_pm": 0.071,
-    "fg3m_pm": 0.1335,
-    "pf_pm": 0.0545
+    "gp": 108,
+    "avg_min": 22.11,
+    "avg_pts": 11.98,
+    "avg_reb": 1.99,
+    "avg_ast": 1.56,
+    "pts_pm": 0.5418,
+    "reb_pm": 0.09,
+    "ast_pm": 0.0703,
+    "fg3m_pm": 0.1336,
+    "pf_pm": 0.0548
   },
   {
     "player_id": "1642848",
@@ -3728,22 +3728,6 @@
     "pf_pm": 0.0583
   },
   {
-    "player_id": "1626171",
-    "player_name": "Bobby Portis Jr.",
-    "team_abbr": "MIA",
-    "team_id": "1610612748",
-    "gp": 106,
-    "avg_min": 21.91,
-    "avg_pts": 11.35,
-    "avg_reb": 5.89,
-    "avg_ast": 1.42,
-    "pts_pm": 0.5179,
-    "reb_pm": 0.2687,
-    "ast_pm": 0.065,
-    "fg3m_pm": 0.0801,
-    "pf_pm": 0.0758
-  },
-  {
     "player_id": "1631174",
     "player_name": "Tyler Burton",
     "team_abbr": "GSW",
@@ -3790,6 +3774,22 @@
     "ast_pm": 0.0941,
     "fg3m_pm": 0.0941,
     "pf_pm": 0.0718
+  },
+  {
+    "player_id": "1626171",
+    "player_name": "Bobby Portis Jr.",
+    "team_abbr": "MIA",
+    "team_id": "1610612748",
+    "gp": 107,
+    "avg_min": 21.82,
+    "avg_pts": 11.35,
+    "avg_reb": 5.87,
+    "avg_ast": 1.42,
+    "pts_pm": 0.52,
+    "reb_pm": 0.269,
+    "ast_pm": 0.0651,
+    "fg3m_pm": 0.081,
+    "pf_pm": 0.0754
   },
   {
     "player_id": "1631230",
@@ -3904,22 +3904,6 @@
     "pf_pm": 0.1519
   },
   {
-    "player_id": "1642883",
-    "player_name": "Sion James",
-    "team_abbr": "CHA",
-    "team_id": "1610612766",
-    "gp": 121,
-    "avg_min": 21.5,
-    "avg_pts": 5.1,
-    "avg_reb": 3.36,
-    "avg_ast": 2.03,
-    "pts_pm": 0.2372,
-    "reb_pm": 0.1561,
-    "ast_pm": 0.0946,
-    "fg3m_pm": 0.0438,
-    "pf_pm": 0.083
-  },
-  {
     "player_id": "1630188",
     "player_name": "Jalen Smith",
     "team_abbr": "CHI",
@@ -3966,6 +3950,22 @@
     "ast_pm": 0.0808,
     "fg3m_pm": 0.0901,
     "pf_pm": 0.1181
+  },
+  {
+    "player_id": "1642883",
+    "player_name": "Sion James",
+    "team_abbr": "CHA",
+    "team_id": "1610612766",
+    "gp": 122,
+    "avg_min": 21.44,
+    "avg_pts": 5.12,
+    "avg_reb": 3.34,
+    "avg_ast": 2.02,
+    "pts_pm": 0.2389,
+    "reb_pm": 0.156,
+    "ast_pm": 0.0944,
+    "fg3m_pm": 0.0443,
+    "pf_pm": 0.0837
   },
   {
     "player_id": "1629611",
@@ -4304,6 +4304,22 @@
     "pf_pm": 0.0685
   },
   {
+    "player_id": "1641750",
+    "player_name": "Ryan Kalkbrenner",
+    "team_abbr": "CHA",
+    "team_id": "1610612766",
+    "gp": 110,
+    "avg_min": 20.34,
+    "avg_pts": 6.75,
+    "avg_reb": 5.38,
+    "avg_ast": 0.96,
+    "pts_pm": 0.3317,
+    "reb_pm": 0.2647,
+    "ast_pm": 0.0474,
+    "fg3m_pm": 0.0004,
+    "pf_pm": 0.0805
+  },
+  {
     "player_id": "1642271",
     "player_name": "Kyle Filipowski",
     "team_abbr": "UTA",
@@ -4336,6 +4352,22 @@
     "pf_pm": 0.0526
   },
   {
+    "player_id": "1643553",
+    "player_name": "Ryan Conwell",
+    "team_abbr": "MIA",
+    "team_id": "1610612748",
+    "gp": 35,
+    "avg_min": 20.29,
+    "avg_pts": 8.69,
+    "avg_reb": 1.71,
+    "avg_ast": 2.03,
+    "pts_pm": 0.4282,
+    "reb_pm": 0.0845,
+    "ast_pm": 0.1,
+    "fg3m_pm": 0.0887,
+    "pf_pm": 0.1056
+  },
+  {
     "player_id": "203084",
     "player_name": "Harrison Barnes",
     "team_abbr": "SAS",
@@ -4350,22 +4382,6 @@
     "ast_pm": 0.0695,
     "fg3m_pm": 0.0644,
     "pf_pm": 0.041
-  },
-  {
-    "player_id": "1641750",
-    "player_name": "Ryan Kalkbrenner",
-    "team_abbr": "CHA",
-    "team_id": "1610612766",
-    "gp": 109,
-    "avg_min": 20.27,
-    "avg_pts": 6.75,
-    "avg_reb": 5.39,
-    "avg_ast": 0.96,
-    "pts_pm": 0.3332,
-    "reb_pm": 0.2662,
-    "ast_pm": 0.0475,
-    "fg3m_pm": 0.0005,
-    "pf_pm": 0.0806
   },
   {
     "player_id": "1631246",
@@ -4416,20 +4432,20 @@
     "pf_pm": 0.0591
   },
   {
-    "player_id": "1643553",
-    "player_name": "Ryan Conwell",
-    "team_abbr": "MIA",
-    "team_id": "1610612748",
-    "gp": 34,
-    "avg_min": 20.11,
-    "avg_pts": 8.68,
-    "avg_reb": 1.74,
-    "avg_ast": 2.03,
-    "pts_pm": 0.4314,
-    "reb_pm": 0.0863,
-    "ast_pm": 0.1009,
-    "fg3m_pm": 0.0892,
-    "pf_pm": 0.1053
+    "player_id": "1629684",
+    "player_name": "Grant Williams",
+    "team_abbr": "CHA",
+    "team_id": "1610612766",
+    "gp": 56,
+    "avg_min": 20.12,
+    "avg_pts": 7.25,
+    "avg_reb": 3.45,
+    "avg_ast": 1.23,
+    "pts_pm": 0.3604,
+    "reb_pm": 0.1713,
+    "ast_pm": 0.0612,
+    "fg3m_pm": 0.0754,
+    "pf_pm": 0.0888
   },
   {
     "player_id": "1642364",
@@ -4526,22 +4542,6 @@
     "ast_pm": 0.0167,
     "fg3m_pm": 0.0668,
     "pf_pm": 0.1502
-  },
-  {
-    "player_id": "1629684",
-    "player_name": "Grant Williams",
-    "team_abbr": "CHA",
-    "team_id": "1610612766",
-    "gp": 55,
-    "avg_min": 19.91,
-    "avg_pts": 7.04,
-    "avg_reb": 3.4,
-    "avg_ast": 1.25,
-    "pts_pm": 0.3533,
-    "reb_pm": 0.1707,
-    "ast_pm": 0.063,
-    "fg3m_pm": 0.074,
-    "pf_pm": 0.0858
   },
   {
     "player_id": "1627752",
@@ -5616,6 +5616,22 @@
     "pf_pm": 0.0678
   },
   {
+    "player_id": "1643515",
+    "player_name": "Christian Anderson",
+    "team_abbr": "CHA",
+    "team_id": "1610612766",
+    "gp": 32,
+    "avg_min": 17.2,
+    "avg_pts": 7.31,
+    "avg_reb": 1.88,
+    "avg_ast": 2.56,
+    "pts_pm": 0.4251,
+    "reb_pm": 0.109,
+    "ast_pm": 0.149,
+    "fg3m_pm": 0.0854,
+    "pf_pm": 0.0799
+  },
+  {
     "player_id": "1626209",
     "player_name": "Mario Hezonja",
     "team_abbr": "CLE",
@@ -5662,22 +5678,6 @@
     "ast_pm": 0.1275,
     "fg3m_pm": 0.0565,
     "pf_pm": 0.0492
-  },
-  {
-    "player_id": "1643515",
-    "player_name": "Christian Anderson",
-    "team_abbr": "CHA",
-    "team_id": "1610612766",
-    "gp": 31,
-    "avg_min": 17.11,
-    "avg_pts": 7.32,
-    "avg_reb": 1.9,
-    "avg_ast": 2.45,
-    "pts_pm": 0.428,
-    "reb_pm": 0.1113,
-    "ast_pm": 0.1433,
-    "fg3m_pm": 0.0867,
-    "pf_pm": 0.0811
   },
   {
     "player_id": "1642504",
@@ -5872,22 +5872,6 @@
     "pf_pm": 0.135
   },
   {
-    "player_id": "1631107",
-    "player_name": "Nikola Jovi\u0107",
-    "team_abbr": "MIA",
-    "team_id": "1610612748",
-    "gp": 77,
-    "avg_min": 16.83,
-    "avg_pts": 7.03,
-    "avg_reb": 3.27,
-    "avg_ast": 2.31,
-    "pts_pm": 0.4174,
-    "reb_pm": 0.1944,
-    "ast_pm": 0.1373,
-    "fg3m_pm": 0.0617,
-    "pf_pm": 0.0864
-  },
-  {
     "player_id": "1630165",
     "player_name": "Killian Hayes",
     "team_abbr": "SAC",
@@ -5918,6 +5902,22 @@
     "ast_pm": 0.0501,
     "fg3m_pm": 0.0501,
     "pf_pm": 0.1159
+  },
+  {
+    "player_id": "1631107",
+    "player_name": "Nikola Jovi\u0107",
+    "team_abbr": "MIA",
+    "team_id": "1610612748",
+    "gp": 78,
+    "avg_min": 16.78,
+    "avg_pts": 6.96,
+    "avg_reb": 3.26,
+    "avg_ast": 2.32,
+    "pts_pm": 0.4149,
+    "reb_pm": 0.1941,
+    "ast_pm": 0.1383,
+    "fg3m_pm": 0.0611,
+    "pf_pm": 0.0864
   },
   {
     "player_id": "1641775",
@@ -6548,16 +6548,16 @@
     "player_name": "Tidjane Sala\u00fcn",
     "team_abbr": "CHA",
     "team_id": "1610612766",
-    "gp": 73,
-    "avg_min": 15.42,
-    "avg_pts": 5.89,
-    "avg_reb": 3.78,
+    "gp": 74,
+    "avg_min": 15.43,
+    "avg_pts": 5.96,
+    "avg_reb": 3.8,
     "avg_ast": 0.64,
-    "pts_pm": 0.3819,
-    "reb_pm": 0.2452,
-    "ast_pm": 0.0417,
-    "fg3m_pm": 0.0719,
-    "pf_pm": 0.103
+    "pts_pm": 0.3862,
+    "reb_pm": 0.2461,
+    "ast_pm": 0.0412,
+    "fg3m_pm": 0.0736,
+    "pf_pm": 0.1033
   },
   {
     "player_id": "1630570",
@@ -6606,22 +6606,6 @@
     "ast_pm": 0.162,
     "fg3m_pm": 0.0037,
     "pf_pm": 0.1141
-  },
-  {
-    "player_id": "1630696",
-    "player_name": "Dru Smith",
-    "team_abbr": "MIA",
-    "team_id": "1610612748",
-    "gp": 90,
-    "avg_min": 15.26,
-    "avg_pts": 5.02,
-    "avg_reb": 2.24,
-    "avg_ast": 2.37,
-    "pts_pm": 0.3291,
-    "reb_pm": 0.1471,
-    "ast_pm": 0.1551,
-    "fg3m_pm": 0.0335,
-    "pf_pm": 0.1019
   },
   {
     "player_id": "1629020",
@@ -6686,6 +6670,22 @@
     "ast_pm": 0.0424,
     "fg3m_pm": 0.0466,
     "pf_pm": 0.072
+  },
+  {
+    "player_id": "1630696",
+    "player_name": "Dru Smith",
+    "team_abbr": "MIA",
+    "team_id": "1610612748",
+    "gp": 91,
+    "avg_min": 15.21,
+    "avg_pts": 4.97,
+    "avg_reb": 2.24,
+    "avg_ast": 2.41,
+    "pts_pm": 0.3266,
+    "reb_pm": 0.1474,
+    "ast_pm": 0.1583,
+    "fg3m_pm": 0.0332,
+    "pf_pm": 0.1026
   },
   {
     "player_id": "1631323",
@@ -7328,6 +7328,22 @@
     "pf_pm": 0.0933
   },
   {
+    "player_id": "1643419",
+    "player_name": "Hannes Steinbach",
+    "team_abbr": "CHA",
+    "team_id": "1610612766",
+    "gp": 15,
+    "avg_min": 13.39,
+    "avg_pts": 5.47,
+    "avg_reb": 4.87,
+    "avg_ast": 0.6,
+    "pts_pm": 0.4082,
+    "reb_pm": 0.3634,
+    "ast_pm": 0.0448,
+    "fg3m_pm": 0.0,
+    "pf_pm": 0.0548
+  },
+  {
     "player_id": "1643591",
     "player_name": "Tobe Awaka",
     "team_abbr": "CHI",
@@ -7566,22 +7582,6 @@
     "ast_pm": 0.1535,
     "fg3m_pm": 0.0384,
     "pf_pm": 0.0959
-  },
-  {
-    "player_id": "1643419",
-    "player_name": "Hannes Steinbach",
-    "team_abbr": "CHA",
-    "team_id": "1610612766",
-    "gp": 14,
-    "avg_min": 13.0,
-    "avg_pts": 5.57,
-    "avg_reb": 4.71,
-    "avg_ast": 0.5,
-    "pts_pm": 0.4286,
-    "reb_pm": 0.3626,
-    "ast_pm": 0.0385,
-    "fg3m_pm": 0.0,
-    "pf_pm": 0.0549
   },
   {
     "player_id": "1641761",

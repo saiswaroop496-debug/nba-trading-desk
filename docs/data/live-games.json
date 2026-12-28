@@ -9,14 +9,14 @@
     "home_name": "Denver Nuggets",
     "away_name": "Indiana Pacers",
     "period": 3,
-    "clock_seconds": 380.0,
-    "home_score": 74,
-    "away_score": 55,
+    "clock_seconds": 222.0,
+    "home_score": 80,
+    "away_score": 65,
     "game_status": 2,
     "game_status_label": "LIVE",
-    "observed_at": "2026-12-28 02:36:03.965184+00",
+    "observed_at": "2026-12-28 02:42:06.206055+00",
     "pre_margin": 7.88,
-    "pre_total": 227.16
+    "pre_total": 227.12
   },
   {
     "game_id": "0022600455",
@@ -28,14 +28,14 @@
     "home_name": "Golden State Warriors",
     "away_name": "Minnesota Timberwolves",
     "period": 2,
-    "clock_seconds": 42.8,
+    "clock_seconds": 0.0,
     "home_score": 55,
-    "away_score": 46,
+    "away_score": 48,
     "game_status": 2,
     "game_status_label": "LIVE",
-    "observed_at": "2026-12-28 02:36:03.965184+00",
+    "observed_at": "2026-12-28 02:42:06.206055+00",
     "pre_margin": -4.36,
-    "pre_total": 226.41
+    "pre_total": 226.37
   },
   {
     "game_id": "0022600457",
@@ -47,14 +47,14 @@
     "home_name": "Los Angeles Lakers",
     "away_name": "Memphis Grizzlies",
     "period": 1,
-    "clock_seconds": 149.0,
-    "home_score": 19,
-    "away_score": 17,
+    "clock_seconds": 0.0,
+    "home_score": 25,
+    "away_score": 30,
     "game_status": 2,
     "game_status_label": "LIVE",
-    "observed_at": "2026-12-28 02:36:03.965184+00",
+    "observed_at": "2026-12-28 02:42:06.206055+00",
     "pre_margin": 1.91,
-    "pre_total": 223.74
+    "pre_total": 223.69
   },
   {
     "game_id": "0022600456",
@@ -65,15 +65,15 @@
     "away_abbr": "PHI",
     "home_name": "Los Angeles Clippers",
     "away_name": "Philadelphia 76ers",
-    "period": 1,
-    "clock_seconds": 0.0,
-    "home_score": 30,
-    "away_score": 34,
+    "period": 2,
+    "clock_seconds": 498.0,
+    "home_score": 39,
+    "away_score": 43,
     "game_status": 2,
     "game_status_label": "LIVE",
-    "observed_at": "2026-12-28 02:36:03.965184+00",
+    "observed_at": "2026-12-28 02:42:06.206055+00",
     "pre_margin": -3.37,
-    "pre_total": 220.13
+    "pre_total": 220.09
   },
   {
     "game_id": "0022600010",
@@ -337,7 +337,7 @@
     "away_score": 119,
     "game_status": 3,
     "game_status_label": "FINAL",
-    "observed_at": "2026-12-28 02:36:03.965184+00",
+    "observed_at": "2026-12-28 02:42:06.206055+00",
     "pre_margin": 0.0,
     "pre_total": 222.0
   },
@@ -356,7 +356,7 @@
     "away_score": 104,
     "game_status": 3,
     "game_status_label": "FINAL",
-    "observed_at": "2026-12-28 02:36:03.965184+00",
+    "observed_at": "2026-12-28 02:42:06.206055+00",
     "pre_margin": 0.0,
     "pre_total": 222.0
   },
@@ -375,9 +375,9 @@
     "away_score": 129,
     "game_status": 3,
     "game_status_label": "FINAL",
-    "observed_at": "2026-12-28 02:36:03.965184+00",
-    "pre_margin": 6.14,
-    "pre_total": 221.77
+    "observed_at": "2026-12-28 02:42:06.206055+00",
+    "pre_margin": 0.0,
+    "pre_total": 222.0
   },
   {
     "game_id": "0022600450",
@@ -394,7 +394,7 @@
     "away_score": 92,
     "game_status": 3,
     "game_status_label": "FINAL",
-    "observed_at": "2026-12-28 02:36:03.965184+00",
+    "observed_at": "2026-12-28 02:42:06.206055+00",
     "pre_margin": 0.0,
     "pre_total": 222.0
   },
@@ -413,7 +413,7 @@
     "away_score": 122,
     "game_status": 3,
     "game_status_label": "FINAL",
-    "observed_at": "2026-12-28 02:36:03.965184+00",
+    "observed_at": "2026-12-28 02:42:06.206055+00",
     "pre_margin": 0.0,
     "pre_total": 222.0
   },
@@ -432,7 +432,7 @@
     "away_score": 106,
     "game_status": 3,
     "game_status_label": "FINAL",
-    "observed_at": "2026-12-28 02:36:03.965184+00",
+    "observed_at": "2026-12-28 02:42:06.206055+00",
     "pre_margin": 0.0,
     "pre_total": 222.0
   },
@@ -451,9 +451,9 @@
     "away_score": 97,
     "game_status": 3,
     "game_status_label": "FINAL",
-    "observed_at": "2026-12-28 02:36:03.965184+00",
+    "observed_at": "2026-12-28 02:42:06.206055+00",
     "pre_margin": -0.09,
-    "pre_total": 218.45
+    "pre_total": 218.41
   },
   {
     "game_id": "0022600453",
@@ -470,8 +470,8 @@
     "away_score": 96,
     "game_status": 3,
     "game_status_label": "FINAL",
-    "observed_at": "2026-12-28 02:36:03.965184+00",
+    "observed_at": "2026-12-28 02:42:06.206055+00",
     "pre_margin": 6.13,
-    "pre_total": 211.17
+    "pre_total": 211.13
   }
 ]
