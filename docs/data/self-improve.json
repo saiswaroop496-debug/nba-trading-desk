@@ -1,6 +1,6 @@
 {
-  "updated_at_utc": "2026-12-26T16:44:47.952191+00:00",
-  "updated_at_ist": "2026-12-26 22:14 IST",
+  "updated_at_utc": "2026-12-28T02:36:34.905604+00:00",
+  "updated_at_ist": "2026-12-28 08:06 IST",
   "ist_schedule": [
     {
       "time_ist": "11:30 AM IST",
@@ -20,22 +20,22 @@
   ],
   "archive_settlement": {
     "settled_now": 0,
-    "total_archived": 36,
-    "total_settled": 0,
-    "avg_logloss": null,
-    "avg_brier": null,
-    "winner_acc": null
+    "total_archived": 49,
+    "total_settled": 13,
+    "avg_logloss": 0.69617,
+    "avg_brier": 0.24122,
+    "winner_acc": 0.6154
   },
   "rl_agent": {
     "shadow_only": true,
     "trained": false,
     "mode": "rule_baseline_shadow",
-    "n_paths": 12,
+    "n_paths": 6179,
     "min_paths": 200,
-    "progress_pct": 6.0,
-    "oos_mdp_avg_clv": null,
-    "oos_rule_avg_clv": null,
-    "reason": "ACCUMULATING_REAL_PATHS: 12 / 200"
+    "progress_pct": 0.0,
+    "oos_mdp_avg_clv": -2.9e-05,
+    "oos_rule_avg_clv": -0.00029,
+    "reason": "HOLD_RULE_BASELINE: n_games=8 (<30) or CI_low=0.000147 (<=0)"
   },
   "online_calibrator": {
     "active": false,
@@ -43,21 +43,32 @@
     "slope": 1.0,
     "intercept": 0.0,
     "total_bias_pts": 0.0,
-    "n_fit_games": 1246,
-    "n_oos_games": 534,
-    "oos_raw_logloss": 0.6378,
-    "oos_cal_logloss": 0.64603,
-    "oos_logloss_delta": 0.00823,
-    "oos_raw_brier": 0.22381,
-    "oos_cal_brier": 0.22667,
-    "latest_game_date": "2026-12-25 00:00:00",
-    "updated_at": "2026-12-26T16:44:55.537853+00:00"
+    "n_fit_games": 1255,
+    "n_oos_games": 538,
+    "oos_raw_logloss": 0.63465,
+    "oos_cal_logloss": 0.64012,
+    "oos_logloss_delta": 0.00547,
+    "oos_raw_brier": 0.22213,
+    "oos_cal_brier": 0.22392,
+    "latest_game_date": "2026-12-27 00:00:00",
+    "updated_at": "2026-12-28T02:36:45.561350+00:00"
   },
   "full_retrain": {
     "ran": false,
-    "reason": "online_gap_mode"
+    "reason": "slim_ci_db_seasons=2 (<5); online calibrator + RL updated instead"
   },
   "history": [
+    {
+      "ran_at_utc": "2026-12-28T02:36:34.905604+00:00",
+      "ran_at_ist": "2026-12-28 08:06 IST",
+      "settled_now": 0,
+      "total_settled": 13,
+      "archive_winner_acc": 0.6154,
+      "rl_n_paths": 6179,
+      "rl_trained": false,
+      "cal_decision": "kept_base_bundle",
+      "cal_oos_delta": 0.00547
+    },
     {
       "ran_at_utc": "2026-12-26T16:44:47.952191+00:00",
       "ran_at_ist": "2026-12-26 22:14 IST",
