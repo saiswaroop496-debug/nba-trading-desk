@@ -27,7 +27,7 @@ import numpy as np
 import pandas as pd
 from sklearn.linear_model import LogisticRegression
 
-from nba_lab.core import DATA, ROOT, db, record_id
+from nba_lab.core import DATA, ROOT, db, record_id, sha256
 from nba_pred.audit import brier_score, log_loss
 from nba_pred.features import build_game_feature_table
 from nba_pred.market import clip_prob
@@ -77,12 +77,15 @@ def chronological_game_split(
     train_ids = set(g.iloc[:cut]["game_id"])
     test_ids = set(g.iloc[cut:]["game_id"])
 
-    assert train_ids.isdisjoint(test_ids), "game appears in both folds"
-    assert g.iloc[:cut]["kickoff_utc"].max() < g.iloc[cut:]["kickoff_utc"].min(), "time overlap"
+    if not train_ids.isdisjoint(test_ids):
+        raise ValueError("game appears in both folds")
+    if g.iloc[:cut]["kickoff_utc"].max() >= g.iloc[cut:]["kickoff_utc"].min():
+        raise ValueError("time overlap between train and test folds")
 
     tr = quotes[quotes["game_id"].isin(train_ids)].copy()
     te = quotes[quotes["game_id"].isin(test_ids)].copy()
-    assert set(tr["game_id"]).isdisjoint(set(te["game_id"])), "game leakage across split"
+    if not set(tr["game_id"]).isdisjoint(set(te["game_id"])):
+        raise ValueError("game leakage across split")
     return tr, te
 
 
@@ -148,9 +151,12 @@ def build_causal_states(
     q["toxicity"] = (q["vol_sofar"] / float(ref_vol)).clip(0.0, 5.0)
 
     # HARD GUARDS: pre-tip strictly enforced; close must never be reachable from any state column
-    assert (q["ts"] < q["kickoff_utc"]).all(), "Post-tip quote leaked into pregame causal state"
-    assert not (set(STATE_COLS) & FORBIDDEN_STATE_COLS), "Forbidden close/reward column in STATE_COLS"
-    assert q[STATE_COLS].notna().all().all(), "NaN in causal state — fix joins, do not bfill"
+    if not (q["ts"] < q["kickoff_utc"]).all():
+        raise ValueError("Post-tip quote leaked into pregame causal state")
+    if set(STATE_COLS) & FORBIDDEN_STATE_COLS:
+        raise ValueError("Forbidden close/reward column in STATE_COLS")
+    if not q[STATE_COLS].notna().all().all():
+        raise ValueError("NaN in causal state — fix joins, do not bfill")
     return q[["game_id", "ts", "side"] + STATE_COLS]
 
 
@@ -274,7 +280,8 @@ def settle_archived_predictions(*, db_path: Path | None = None) -> dict:
             ll = -(y * math.log(prob) + (1.0 - y) * math.log(1.0 - prob))
             bs = (prob - y) ** 2
             correct = bool((prob >= 0.5) == (hp > ap))
-            is_ot = bool(float(h_min or 240.0) > 245.0)
+            hm = float(h_min) if h_min is not None else 48.0
+            is_ot = bool((50.5 < hm < 120.0) or (hm > 245.0))
             con.execute(
                 """
                 UPDATE prediction_archive
@@ -341,11 +348,12 @@ def extract_real_quote_trajectories(*, db_path: Path | None = None) -> list[list
                   AND q.decimal_price > 1.01
                   AND q.known_at IS NOT NULL
                   AND COALESCE(q.is_live, FALSE) = FALSE
+                  AND (g.scheduled_start IS NULL OR q.known_at <= g.scheduled_start)
                 ORDER BY q.game_id, q.market, period, q.selection, player_key, line_key, q.known_at ASC
                 """
             ).df()
             if not mq_df.empty:
-                mq_df["_ts"] = pd.to_datetime(mq_df["known_at"], utc=True, errors="coerce")
+                mq_df["_ts"] = pd.to_datetime(mq_df["known_at"], utc=True, errors="coerce").dt.as_unit("ns")
                 mq_df["_prob"] = np.clip(1.0 / mq_df["decimal_price"].to_numpy(dtype=float), 0.01, 0.99)
                 pin_df = mq_df[mq_df["bookmaker"] == "pinnacle"]
                 pin_hist: dict[tuple[str, ...], tuple[np.ndarray, np.ndarray]] = {}
@@ -353,7 +361,7 @@ def extract_real_quote_trajectories(*, db_path: Path | None = None) -> list[list
                 for key, grp in pin_df.groupby(["game_id", "market", "period", "selection", "player_key", "line_key"]):
                     grp_s = grp.sort_values("_ts")
                     k_str = tuple(map(str, key))
-                    ts_ns = grp_s["_ts"].astype("int64").to_numpy()
+                    ts_ns = grp_s["_ts"].dt.as_unit("ns").astype("int64").to_numpy()
                     pr = grp_s["_prob"].to_numpy(dtype=float)
                     pin_hist[k_str] = (ts_ns, pr)
                     pin_close[k_str] = float(pr[-1])
@@ -375,7 +383,7 @@ def extract_real_quote_trajectories(*, db_path: Path | None = None) -> list[list
                     for i in range(n_s):
                         p_cur = float(probs[i])
                         t_cur = ts_list.iloc[i]
-                        t_ns = int(t_cur.value) if pd.notna(t_cur) else 0
+                        t_ns = int(pd.Timestamp(t_cur).as_unit("ns").value) if pd.notna(t_cur) else 0
                         dt_min = 1.0
                         dp = 0.0
                         if i > 0 and pd.notna(t_cur) and pd.notna(ts_list.iloc[i - 1]):
@@ -480,41 +488,67 @@ def extract_real_quote_trajectories(*, db_path: Path | None = None) -> list[list
     return [t for _, t in dated_trajectories]
 
 
-def _eval_policy_clv(paths: list[list[dict]], policy: dict[str, str], *, tau: float = 0.02) -> tuple[float, float]:
-    """Compare average realized CLV of MDP policy vs rule baseline across paths."""
+def _simulate_trajectory_reward(path: list[dict], policy: dict[str, str], *, use_mdp: bool, tau: float = 0.02) -> float:
+    """Roll out a policy sequentially along a real quote trajectory: bet at first trigger, hold on wait, 0 on abstain."""
     from nba_pred.rl_timing import discretize_state
 
-    mdp_rews, rule_rews = [], []
-    for path in paths:
-        for idx, step in enumerate(path):
+    n_s = len(path)
+    idx = 0
+    while idx < n_s:
+        step = path[idx]
+        rem = int(step.get("snapshots_remaining", max(0, n_s - 1 - idx)))
+        rule_a = rule_timing_decision(
+            edge=float(step.get("edge", 0.0)),
+            tau=tau,
+            is_dead_ball=bool(step.get("is_dead_ball", False)),
+            toxicity_score=float(step.get("toxicity_score", 0.0)),
+            snapshots_remaining=rem,
+        )["action"]
+        if use_mdp:
             state_key = "|".join(
                 discretize_state(
                     edge=float(step.get("edge", 0.0)),
                     toxicity_score=float(step.get("toxicity_score", 0.0)),
                     is_dead_ball=bool(step.get("is_dead_ball", False)),
-                    snapshots_remaining=int(step.get("snapshots_remaining", max(0, len(path) - 1 - idx))),
+                    snapshots_remaining=rem,
                     tau=tau,
                 )
             )
-            rule_a = rule_timing_decision(
-                edge=float(step.get("edge", 0.0)),
-                tau=tau,
-                is_dead_ball=bool(step.get("is_dead_ball", False)),
-                toxicity_score=float(step.get("toxicity_score", 0.0)),
-                snapshots_remaining=int(step.get("snapshots_remaining", 0)),
-            )["action"]
-            mdp_a = policy.get(state_key, rule_a)
-            r_bet = pessimistic_fill_prob(
-                float(step.get("toxicity_score", 0.0)),
-                is_dead_ball=bool(step.get("is_dead_ball", False)),
-                spread=float(step.get("spread", 0.02)),
-            ) * realized_clv_reward(
-                float(step.get("exec_price_prob", 0.5)),
-                float(step.get("close_mid_prob", 0.5)),
-                side=str(step.get("side", "buy")),
+            action = policy.get(state_key, rule_a)
+        else:
+            action = rule_a
+
+        if action == "bet_now":
+            return float(
+                pessimistic_fill_prob(
+                    float(step.get("toxicity_score", 0.0)),
+                    is_dead_ball=bool(step.get("is_dead_ball", False)),
+                    spread=float(step.get("spread", 0.02)),
+                )
+                * realized_clv_reward(
+                    float(step.get("exec_price_prob", 0.5)),
+                    float(step.get("close_mid_prob", 0.5)),
+                    side=str(step.get("side", "buy")),
+                )
             )
-            mdp_rews.append(r_bet if mdp_a == "bet_now" else 0.0)
-            rule_rews.append(r_bet if rule_a == "bet_now" else 0.0)
+        if action == "abstain":
+            return 0.0
+        if action == "wait_until_dead_ball":
+            nxt_db = next((j for j in range(idx + 1, n_s) if path[j].get("is_dead_ball")), None)
+            if nxt_db is None:
+                return 0.0
+            idx = nxt_db
+        else:
+            idx += 1
+    return 0.0
+
+
+def _eval_policy_clv(paths: list[list[dict]], policy: dict[str, str], *, tau: float = 0.02) -> tuple[float, float]:
+    """Compare trajectory-level average realized CLV of MDP policy vs rule baseline across validation paths."""
+    if not paths:
+        return 0.0, 0.0
+    mdp_rews = [_simulate_trajectory_reward(p, policy, use_mdp=True, tau=tau) for p in paths if p]
+    rule_rews = [_simulate_trajectory_reward(p, policy, use_mdp=False, tau=tau) for p in paths if p]
     return (
         float(np.mean(mdp_rews)) if mdp_rews else 0.0,
         float(np.mean(rule_rews)) if rule_rews else 0.0,
@@ -529,43 +563,18 @@ def _clustered_bootstrap_clv_diff(
     n_boot: int = 1000,
     seed: int = 42,
 ) -> dict[str, Any]:
-    """Game-clustered bootstrap 95% CI for (MDP CLV - Rule CLV) across validation paths."""
-    from nba_pred.rl_timing import discretize_state
-
+    """Game-clustered bootstrap 95% CI for trajectory-level (MDP CLV - Rule CLV) across validation paths."""
     by_game: dict[str, list[float]] = {}
     all_diffs: list[float] = []
     for idx_p, path in enumerate(paths):
-        gid = str(path[0].get("game_id") or f"__ungrouped_{idx_p}") if path else f"__ungrouped_{idx_p}"
-        for idx, step in enumerate(path):
-            state_key = "|".join(
-                discretize_state(
-                    edge=float(step.get("edge", 0.0)),
-                    toxicity_score=float(step.get("toxicity_score", 0.0)),
-                    is_dead_ball=bool(step.get("is_dead_ball", False)),
-                    snapshots_remaining=int(step.get("snapshots_remaining", max(0, len(path) - 1 - idx))),
-                    tau=tau,
-                )
-            )
-            rule_a = rule_timing_decision(
-                edge=float(step.get("edge", 0.0)),
-                tau=tau,
-                is_dead_ball=bool(step.get("is_dead_ball", False)),
-                toxicity_score=float(step.get("toxicity_score", 0.0)),
-                snapshots_remaining=int(step.get("snapshots_remaining", 0)),
-            )["action"]
-            mdp_a = policy.get(state_key, rule_a)
-            r_bet = pessimistic_fill_prob(
-                float(step.get("toxicity_score", 0.0)),
-                is_dead_ball=bool(step.get("is_dead_ball", False)),
-                spread=float(step.get("spread", 0.02)),
-            ) * realized_clv_reward(
-                float(step.get("exec_price_prob", 0.5)),
-                float(step.get("close_mid_prob", 0.5)),
-                side=str(step.get("side", "buy")),
-            )
-            d = (r_bet if mdp_a == "bet_now" else 0.0) - (r_bet if rule_a == "bet_now" else 0.0)
-            by_game.setdefault(gid, []).append(float(d))
-            all_diffs.append(float(d))
+        if not path:
+            continue
+        gid = str(path[0].get("game_id") or f"__ungrouped_{idx_p}")
+        mdp_r = _simulate_trajectory_reward(path, policy, use_mdp=True, tau=tau)
+        rule_r = _simulate_trajectory_reward(path, policy, use_mdp=False, tau=tau)
+        d = float(mdp_r - rule_r)
+        by_game.setdefault(gid, []).append(d)
+        all_diffs.append(d)
 
     mean_d = float(np.mean(all_diffs)) if all_diffs else 0.0
     g_arrays = [np.asarray(v, dtype=float) for v in by_game.values() if v]
@@ -634,7 +643,8 @@ def train_rl_timing_from_warehouse(
         cut = int(len(ordered_gids) * 0.80)
         fit_gids = set(ordered_gids[:cut])
         val_gids = set(ordered_gids[cut:])
-        assert fit_gids.isdisjoint(val_gids), "game appears in both fit and val folds"
+        if not fit_gids.isdisjoint(val_gids):
+            raise ValueError("game appears in both fit and val folds")
 
         fit_paths = [p for i, p in enumerate(trajectories) if _path_gid(p, i) in fit_gids]
         val_paths = [p for i, p in enumerate(trajectories) if _path_gid(p, i) in val_gids]
@@ -657,23 +667,26 @@ def train_rl_timing_from_warehouse(
                     st["toxicity_score"] = float(np.clip(float(st["_raw_spr"]) / max(ref_vol * 3.0, 0.02), 0.0, 1.0))
     else:
         fit_paths = trajectories
-        val_paths = trajectories
-        fit_gids = set()
+        val_paths = []
+        fit_gids = {str(p[0].get("game_id")) for p in trajectories if p and p[0].get("game_id")}
         val_gids = set()
         ref_vol = 0.0
+        ref_vel = 0.05
+        ref_cross = 0.04
 
     mdp = fit_value_iteration(fit_paths, min_paths=MIN_REAL_PATHS)
     oos_mdp_clv, oos_rule_clv = _eval_policy_clv(val_paths, mdp.get("policy", {}))
     clv_ci = _clustered_bootstrap_clv_diff(val_paths, mdp.get("policy", {}))
     n_total_games = len(fit_gids | val_gids)
     ci_low = clv_ci.get("ci_low")
-    # Honest promotion bar: require >=30 distinct games AND clustered bootstrap CI lower bound > 0
-    promoted = bool(mdp.get("trained") and n_total_games >= 30 and ci_low is not None and ci_low > 0.0)
-    promo_reason = (
-        "OK"
-        if promoted
-        else f"HOLD_RULE_BASELINE: n_games={n_total_games} (<30) or CI_low={ci_low} (<=0)"
-    )
+    # Honest promotion bar: require >=30 distinct games AND valid held-out CI lower bound > 0
+    promoted = bool(mdp.get("trained") and len(val_paths) > 0 and n_total_games >= 30 and ci_low is not None and ci_low > 0.0)
+    if promoted:
+        promo_reason = "OK"
+    elif n_total_games < 30:
+        promo_reason = f"HOLD_RULE_BASELINE: n_games={n_total_games} (<30)"
+    else:
+        promo_reason = f"HOLD_RULE_BASELINE: CI_low={ci_low} (<=0)"
 
     out = {
         **mdp,
@@ -686,6 +699,8 @@ def train_rl_timing_from_warehouse(
         "n_fit_games": len(fit_gids),
         "n_val_games": len(val_gids),
         "train_ref_vol": round(float(ref_vol), 6),
+        "train_ref_vel": round(float(ref_vel), 6),
+        "train_ref_cross": round(float(ref_cross), 6),
         "causality_verified": True,
         "game_split_disjoint": bool(fit_gids.isdisjoint(val_gids)),
         "oos_mdp_avg_clv": round(oos_mdp_clv, 6),
@@ -717,6 +732,7 @@ def run_online_self_calibration(
     if not target.exists():
         return {"active": False, "reason": "warehouse_missing"}
 
+    bundle_hash = sha256(bundle_path)
     bundle = joblib.load(bundle_path)
     m1 = bundle["m1"]
 
@@ -724,10 +740,12 @@ def run_online_self_calibration(
     if len(df) < 200:
         out = {
             "active": False,
+            "bundle_hash": bundle_hash,
             "reason": f"INSUFFICIENT_RECENT_GAMES ({len(df)} < 200)",
             "n_recent_games": int(len(df)),
             "updated_at": datetime.now(timezone.utc).isoformat(),
         }
+        cal_path.parent.mkdir(parents=True, exist_ok=True)
         cal_path.write_text(json.dumps(out, indent=2), encoding="utf-8")
         return out
 
@@ -738,8 +756,15 @@ def run_online_self_calibration(
     y = df["home_win"].to_numpy(dtype=float)
 
     split = int(len(df) * 0.70)
-    if len(df) - split < 60:
-        out = {"active": False, "reason": "INSUFFICIENT_OOS_WINDOW", "n_recent_games": int(len(df))}
+    if len(df) - split < 60 or len(np.unique(y[:split])) < 2:
+        out = {
+            "active": False,
+            "bundle_hash": bundle_hash,
+            "reason": "INSUFFICIENT_OOS_WINDOW",
+            "n_recent_games": int(len(df)),
+            "updated_at": datetime.now(timezone.utc).isoformat(),
+        }
+        cal_path.parent.mkdir(parents=True, exist_ok=True)
         cal_path.write_text(json.dumps(out, indent=2), encoding="utf-8")
         return out
 
@@ -754,14 +779,18 @@ def run_online_self_calibration(
     brier_raw = brier_score(y_oos, p_raw_oos)
     brier_cal = brier_score(y_oos, p_cal_oos)
 
-    # Check total points EWMA drift bias
-    tot_errs = df["total_pts"].to_numpy(dtype=float) - m1_p["mu_total_reg"].to_numpy(dtype=float)
+    # Check total points EWMA drift bias vs OT-expected total (not regulation-only mean)
+    exp_tot = m1_p["mu_total_expected"].to_numpy(dtype=float) if "mu_total_expected" in m1_p else (
+        m1_p["mu_total_reg"].to_numpy(dtype=float) + m1_p["p_ot"].to_numpy(dtype=float) * 22.90
+    )
+    tot_errs = df["total_pts"].to_numpy(dtype=float) - exp_tot
     raw_bias = float(np.mean(tot_errs[max(0, split - 100):split])) if split > 20 else 0.0
     shrunk_total_bias = float(np.clip(0.25 * raw_bias, -2.5, 2.5))
 
     improved = bool(ll_cal < ll_raw - 1e-4)
     out = {
         "active": improved,
+        "bundle_hash": bundle_hash,
         "decision": "promoted_online_calibrator" if improved else "kept_base_bundle",
         "slope": round(float(lr.coef_[0][0]), 5) if improved else 1.0,
         "intercept": round(float(lr.intercept_[0]), 5) if improved else 0.0,
@@ -781,9 +810,12 @@ def run_online_self_calibration(
     return out
 
 
-def apply_online_calibrator(p_home: float, cal_cfg: dict | None = None) -> float:
-    """Apply promoted online logit calibrator if active, else pass through unchanged."""
+def apply_online_calibrator(p_home: float, cal_cfg: dict | None = None, *, bundle_hash: str | None = None) -> float:
+    """Apply promoted online logit calibrator if active & bound to current bundle_hash."""
     if not cal_cfg or not cal_cfg.get("active"):
+        return float(p_home)
+    cal_hash = cal_cfg.get("bundle_hash")
+    if bundle_hash and cal_hash and str(cal_hash) != str(bundle_hash):
         return float(p_home)
     p = float(np.clip(p_home, 1e-5, 1.0 - 1e-5))
     z = math.log(p / (1.0 - p))
@@ -839,7 +871,6 @@ def run_self_improve_cycle(
 
     settlement = settle_archived_predictions(db_path=db_path)
     rl_status = train_rl_timing_from_warehouse(db_path=db_path)
-    cal_status = run_online_self_calibration(db_path=db_path)
 
     full_retrain_info: dict[str, Any] = {"ran": False, "reason": "online_gap_mode"}
     if trigger_full_retrain:
@@ -865,6 +896,9 @@ def run_self_improve_cycle(
                     "ran": False,
                     "reason": f"slim_ci_db_seasons={n_seasons} (<5); online calibrator + RL updated instead",
                 }
+
+    # Run online calibration AFTER any full retrain so bundle_hash stays in sync
+    cal_status = run_online_self_calibration(db_path=db_path)
 
     prev_history: list[dict] = []
     if SELF_IMPROVE_REPORT_PATH.exists():

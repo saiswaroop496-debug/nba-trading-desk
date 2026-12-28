@@ -32,7 +32,18 @@ def remaining_game_minutes(period: int, clock_seconds: float) -> float:
         return 48.0
     if period > 4:
         return 0.0
-    return max(0.0, (4 - period) * 12.0 + clock_seconds / 60.0)
+    clk = float(np.clip(clock_seconds, 0.0, 720.0))
+    return max(0.0, (4 - period) * 12.0 + clk / 60.0)
+
+
+def _cond_home_win_non_tie(exp_margin: float, sd_rem_m: float) -> float:
+    """Conditional P(Home wins in regulation | final reg margin != 0) without tie-zone anti-home bias."""
+    p_home_pos = float(norm.cdf((exp_margin - 0.5) / sd_rem_m))
+    p_away_pos = float(norm.cdf((-0.5 - exp_margin) / sd_rem_m))
+    denom = p_home_pos + p_away_pos
+    if denom <= 1e-12:
+        return 0.5 if abs(exp_margin) < 1e-9 else (1.0 if exp_margin > 0 else 0.0)
+    return float(p_home_pos / denom)
 
 
 def price_live_state(
@@ -62,14 +73,18 @@ def price_live_state(
     """Smooth Brownian-bridge state-space pricer with clutch lookup, 2OT mixture, and OT foul-state win edge."""
     cur_margin = float(home_score - away_score)
     cur_total = float(home_score + away_score)
-    rem_min = remaining_game_minutes(period, clock_seconds)
+    clk_clean = float(np.clip(clock_seconds, 0.0, 300.0 if period > 4 else 720.0))
+    rem_min = remaining_game_minutes(period, clk_clean)
     frac_rem = float(np.clip(rem_min / 48.0, 0.0, 1.0))
 
-    in_clutch_3m = period == 4 and 0.0 < clock_seconds <= 180.0
-    in_clutch_2m = period == 4 and 0.0 < clock_seconds <= 120.0
+    in_clutch_3m = period == 4 and 0.0 < clk_clean <= 180.0
+    in_clutch_2m = period == 4 and 0.0 < clk_clean <= 120.0
+    in_ot_active = period > 4 and clk_clean > 0.0
     poss_norm = possession.strip().lower() if isinstance(possession, str) else None
     poss_known = poss_norm in ("home", "away", "dead")
-    clutch_state_unknown = in_clutch_3m and (not poss_known or fouls_to_give is None)
+    clutch_state_unknown = (in_clutch_3m and (not poss_known or fouls_to_give is None)) or (
+        in_ot_active and clk_clean <= 180.0 and not poss_known
+    )
 
     ot_cfg = ot_params or {}
     ot1_mean = float(ot_cfg.get("ot1_added_points_mean", 20.4))
@@ -92,20 +107,24 @@ def price_live_state(
     )
 
     if period > 4:
-        ot_rem_frac = float(np.clip((clock_seconds / 60.0) / 5.0, 0.0, 1.0))
+        ot_rem_frac = float(np.clip((clk_clean / 60.0) / 5.0, 0.0, 1.0))
         if ot_rem_frac == 0.0:
             p_home = 1.0 if cur_margin > 0 else (0.0 if cur_margin < 0 else p_home_given_ot)
             exp_margin = cur_margin
-            exp_total = cur_total + (0.0 if cur_margin != 0 else ot1_mean)
+            exp_total = cur_total + (0.0 if cur_margin != 0 else exp_ot_pts)
             line = target_total_line if target_total_line is not None else round(exp_total * 2.0) / 2.0
-            p_over = 1.0 if (cur_margin != 0 and cur_total > line) else (0.0 if cur_margin != 0 else float(clip_prob(1.0 - norm.cdf((line - exp_total) / ot1_std))))
+            if cur_margin != 0:
+                p_over = 1.0 if cur_total > line else (0.5 if cur_total == line else 0.0)
+            else:
+                p_over = float(clip_prob((1.0 - ot2_share) * (1.0 - norm.cdf((line - (cur_total + ot1_mean)) / ot1_std)) + ot2_share * (1.0 - norm.cdf((line - (cur_total + ot2_mean)) / ot2_std))))
             p_ot = 1.0
         else:
             mu_rem_m = (pregame_mu_margin / 48.0) * 5.0 * ot_rem_frac
             sd_rem_m = max(0.35, (pregame_sigma_margin / np.sqrt(48.0 / 5.0)) * np.sqrt(ot_rem_frac))
             exp_margin = cur_margin + mu_rem_m
-            p_2ot = float(np.clip(1.6 * norm.pdf(exp_margin / sd_rem_m) / max(sd_rem_m, 0.6), 0.01, 0.30))
-            p_home = float(clip_prob((1.0 - p_2ot) * norm.cdf((exp_margin - 0.5) / sd_rem_m) + p_2ot * p_home_given_ot))
+            p_2ot = float(np.clip(1.6 * norm.pdf(exp_margin / sd_rem_m) / max(sd_rem_m, 0.6), 0.0, 0.30))
+            p_reg_ot = _cond_home_win_non_tie(exp_margin, sd_rem_m)
+            p_home = float(clip_prob((1.0 - p_2ot) * p_reg_ot + p_2ot * p_home_given_ot))
             mu_rem_t = ot1_mean * ot_rem_frac
             sd_rem_t = max(0.4, ot1_std * np.sqrt(ot_rem_frac))
             exp_total = cur_total + mu_rem_t + p_2ot * ot1_mean
@@ -120,7 +139,7 @@ def price_live_state(
         exp_total = cur_total + p_ot * exp_ot_pts
         line = target_total_line if target_total_line is not None else round(exp_total * 2.0) / 2.0
         if p_ot == 0.0:
-            p_over = 1.0 if cur_total > line else 0.0
+            p_over = 1.0 if cur_total > line else (0.5 if cur_total == line else 0.0)
         else:
             p_over = float(clip_prob((1.0 - ot2_share) * (1.0 - norm.cdf((line - (cur_total + ot1_mean)) / ot1_std)) + ot2_share * (1.0 - norm.cdf((line - (cur_total + ot2_mean)) / ot2_std))))
     else:
@@ -131,9 +150,9 @@ def price_live_state(
 
         # Tie probability density scales smoothly ~ 1 / sd_rem_m with NBA empirical tie-mass multiplier (~1.85)
         raw_tie_prob = 1.85 * float(norm.pdf(exp_margin / sd_rem_m)) / max(sd_rem_m, 0.8)
-        p_ot = float(np.clip(raw_tie_prob, 0.002, 0.48))
+        p_ot = float(np.clip(raw_tie_prob, 0.0, 0.48))
 
-        p_reg_win = float(norm.cdf((exp_margin - 0.5) / sd_rem_m))
+        p_reg_win = _cond_home_win_non_tie(exp_margin, sd_rem_m)
         p_home = float(clip_prob((1.0 - p_ot) * p_reg_win + p_ot * p_home_given_ot))
 
         mu_rem_t = pregame_mu_total * frac_rem
@@ -144,7 +163,7 @@ def price_live_state(
         if in_clutch_3m and poss_known:
             clutch = lookup_clutch_state(
                 margin=int(round(cur_margin)),
-                clock_sec=float(clock_seconds),
+                clock_sec=clk_clean,
                 possession=poss_norm,
                 fouls_to_give=int(fouls_to_give) if fouls_to_give is not None else 0,
                 ft_bucket=int(ft_bucket),

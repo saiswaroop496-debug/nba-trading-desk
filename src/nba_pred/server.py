@@ -16,7 +16,7 @@ from pydantic import BaseModel, Field
 
 from collectors.live_loop import run_forward_cycle
 from nba_lab.core import DATA, ROOT, SESSION, db
-from nba_lab.reference import resolve_team_id
+from nba_lab.reference import ascii_fold, normalize_player_name, resolve_team_id
 from nba_pred import fees
 from nba_pred.elasticity import compute_with_without_elasticity
 from nba_pred.live_engine import price_live_state
@@ -28,7 +28,7 @@ from nba_pred.paper import PAPER_ONLY, check_live_execution_allowed, paper_ledge
 from nba_pred.pipeline import score_upcoming_slate
 from nba_pred.risk import fractional_kelly_exchange
 from nba_pred.rl_timing import SHADOW_ONLY as RL_SHADOW_ONLY, recommend_timing_action
-from nba_pred.safety_guards import assert_bet_allowed
+from nba_pred.safety_guards import assert_bet_allowed, bet_guard
 from nba_pred.self_improve import (
     SELF_IMPROVE_REPORT_PATH,
     load_online_calibrator,
@@ -166,7 +166,7 @@ def _load_slate_rows() -> list[dict]:
         row.setdefault("top_props", [])
         row.setdefault("anchor_status", "absent")
         row.setdefault("anchor_age_minutes", None)
-        row.setdefault("sides_zero_weight", False)
+        row.setdefault("sides_zero_weight", True)  # fail closed if missing
         h_ab = str(row.get("home_abbr", ""))
         a_ab = str(row.get("away_abbr", ""))
         row.setdefault("home_name", abbr_info.get(h_ab, (h_ab, ""))[0])
@@ -205,10 +205,20 @@ def index() -> str:
     return _DESK_HTML_PATH.read_text(encoding="utf-8")
 
 
+def _safe_json(path: Path, default: dict | list) -> dict | list:
+    if not path.exists():
+        return default
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))
+    except Exception:
+        return default
+
+
 @app.get("/api/summary")
 def api_summary() -> dict:
     p = ROOT / "reports" / "model_evaluation.json"
-    return json.loads(p.read_text(encoding="utf-8")) if p.exists() else {}
+    out = _safe_json(p, {})
+    return out if isinstance(out, dict) else {}
 
 
 @app.get("/api/slate")
@@ -344,7 +354,10 @@ def api_schedule_verify() -> dict:
     """Cross-verify today's & tomorrow's DuckDB schedule (US/Eastern game dates) against live ESPN NBA schedule."""
     et_today = datetime.now(ZoneInfo("America/New_York")).date()
     dates = [et_today.isoformat(), (et_today + timedelta(days=1)).isoformat()]
-    con = db(DATA / "nba.duckdb", read_only=True)
+    db_path = DATA / "nba.duckdb"
+    if not db_path.exists():
+        return {"all_matched": False, "et_today": et_today.isoformat(), "dates": [], "error": "warehouse_missing"}
+    con = db(db_path, read_only=True)
     try:
         db_rows = con.execute(
             """
@@ -421,7 +434,10 @@ def api_schedule_verify() -> dict:
 
 @app.get("/api/teams")
 def api_teams() -> list[dict]:
-    con = db(DATA / "nba.duckdb", read_only=True)
+    db_path = DATA / "nba.duckdb"
+    if not db_path.exists():
+        return []
+    con = db(db_path, read_only=True)
     try:
         df = con.execute(
             "SELECT team_id, abbreviation, full_name, altitude_m, timezone FROM dim_teams ORDER BY abbreviation"
@@ -438,20 +454,21 @@ def api_players(
     min_season: int = Query(2026),
     limit: int = Query(40, ge=1, le=1200),
 ) -> list[dict]:
-    con = db(DATA / "nba.duckdb", read_only=True)
+    db_path = DATA / "nba.duckdb"
+    if not db_path.exists():
+        return []
+    con = db(db_path, read_only=True)
     try:
-        where_clauses = ["p.season >= ?", "p.min > 0"]
+        where_clauses = ["p.season >= ?", "p.min > 0", "p.player_id NOT LIKE 'espn:%'"]
         params: list[object] = [int(min_season)]
-        if q:
-            where_clauses.append("(LOWER(COALESCE(dp.full_name, p.player_id)) LIKE ? OR p.player_id = ?)")
-            params.extend([f"%{q.lower().strip()}%", q.strip()])
         where_sql = " AND ".join(where_clauses)
         outer_clauses = ["a.gp >= 1"]
         if team_id:
             outer_clauses.append("a.team_id = ?")
             params.append(str(team_id))
         outer_sql = " AND ".join(outer_clauses)
-        params.append(int(limit))
+        sql_limit = 2500 if q else int(limit)
+        params.append(int(sql_limit))
         df = con.execute(
             f"""
             WITH agg AS (
@@ -483,14 +500,25 @@ def api_players(
             FROM agg a
             LEFT JOIN dim_teams dt ON dt.team_id = a.team_id
             WHERE {outer_sql}
-            ORDER BY a.avg_min DESC, a.gp DESC
+            ORDER BY (dt.team_id IS NOT NULL) DESC, (a.gp >= 3) DESC, a.avg_min DESC, a.gp DESC
             LIMIT ?
             """,
             params,
         ).df()
     finally:
         con.close()
-    return df.astype(object).where(df.notna(), None).to_dict("records")
+    rows = df.astype(object).where(df.notna(), None).to_dict("records")
+    if q:
+        q_raw = q.strip().lower()
+        q_fold = ascii_fold(q).strip().lower()
+        q_norm = normalize_player_name(q)
+        rows = [
+            r for r in rows
+            if q_fold in ascii_fold(r.get("player_name")).lower()
+            or q_raw in str(r.get("player_id", "")).lower()
+            or (q_norm and q_norm in normalize_player_name(r.get("player_name")))
+        ][:int(limit)]
+    return rows
 
 
 @app.post("/api/sim/game")
@@ -624,8 +652,11 @@ def api_elasticity(
 @app.post("/api/devig")
 def api_devig(req: DevigRequest) -> dict:
     if req.american_a is not None and req.american_b is not None:
-        pa = decimal_to_implied_prob(american_to_decimal(req.american_a))
-        pb = decimal_to_implied_prob(american_to_decimal(req.american_b))
+        try:
+            pa = decimal_to_implied_prob(american_to_decimal(req.american_a))
+            pb = decimal_to_implied_prob(american_to_decimal(req.american_b))
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
     elif req.prob_a is not None and req.prob_b is not None:
         pa, pb = req.prob_a, req.prob_b
     else:
@@ -648,6 +679,7 @@ def _venue_eff_commission(exchange: str | None, price_prob: float, side: str = "
 @app.post("/api/kelly-preview")
 def api_kelly_preview(req: PaperBetRequest) -> dict:
     same_used = _same_game_used_fraction(req.game_id, req.bankroll)
+    fpc = fees.fee_per_contract(req.exchange, req.price_prob, side="taker")
     eff_comm = _venue_eff_commission(req.exchange, req.price_prob, side="taker")
     dec = fractional_kelly_exchange(
         req.fair_prob,
@@ -655,13 +687,18 @@ def api_kelly_preview(req: PaperBetRequest) -> dict:
         commission_rate=eff_comm,
         disagreement=req.disagreement,
         same_game_used=same_used,
+        fee_per_contract=fpc,
     )
+    guard = bet_guard(req.market, req.game_id)
+    ex_norm = (req.exchange or "").strip().lower()
     return {
         **dec.__dict__,
-        "fee_model": "polymarket_v3" if (req.exchange or "").lower() in ("polymarket", "poly") else "kalshi_nonlinear_v1",
+        "fee_model": "polymarket_v3" if ex_norm in ("polymarket", "poly") else "kalshi_nonlinear_v1",
         "effective_commission_rate": round(eff_comm, 6),
+        "fee_per_contract": round(fpc, 6),
         "same_game_used": round(same_used, 4),
         "stake_usd": round(dec.stake_fraction * req.bankroll, 2),
+        "bet_guard": guard,
     }
 
 
@@ -699,12 +736,21 @@ def api_paper_bet(req: PaperBetRequest) -> dict:
 @app.get("/api/ops/status")
 def api_ops_status() -> dict:
     monitor_path = ROOT / "reports" / "monitor_status.json"
-    monitor = json.loads(monitor_path.read_text(encoding="utf-8")) if monitor_path.exists() else run_leakage_and_drift_monitors()
+    if monitor_path.exists():
+        monitor = _safe_json(monitor_path, {})
+    else:
+        with _OPS_LOCK:
+            monitor = run_leakage_and_drift_monitors()
 
-    con = db(DATA / "nba.duckdb", read_only=True)
+    db_path = DATA / "nba.duckdb"
+    if not db_path.exists():
+        return {"monitor": monitor, "table_counts": {}, "live_injuries": [], "exchange_orderbook": []}
+    con = db(db_path, read_only=True)
     try:
+        tables = {r[0] for r in con.execute("SHOW TABLES").fetchall()}
         table_counts = {
-            tbl: int(con.execute(f"SELECT COUNT(*) FROM {tbl}").fetchone()[0]) for tbl in _WAREHOUSE_TABLES
+            tbl: (int(con.execute(f"SELECT COUNT(*) FROM {tbl}").fetchone()[0]) if tbl in tables else 0)
+            for tbl in _WAREHOUSE_TABLES
         }
         inj_df = con.execute(
             """
@@ -828,20 +874,20 @@ def api_ops_predict() -> dict:
 
 @app.get("/api/cross-book")
 def api_cross_book() -> dict:
-    p = ROOT / "reports" / "cross_book_diagnostic.json"
-    return json.loads(p.read_text(encoding="utf-8")) if p.exists() else {"error": "cross_book_diagnostic_missing"}
+    res = _safe_json(ROOT / "reports" / "cross_book_diagnostic.json", {"error": "cross_book_diagnostic_missing"})
+    return res if isinstance(res, dict) else {"error": "cross_book_diagnostic_invalid"}
 
 
 @app.get("/api/props-vs-pinnacle")
 def api_props_vs_pinnacle() -> dict:
-    p = ROOT / "reports" / "props_vs_pinnacle.json"
-    return json.loads(p.read_text(encoding="utf-8")) if p.exists() else {"error": "props_vs_pinnacle_missing"}
+    res = _safe_json(ROOT / "reports" / "props_vs_pinnacle.json", {"error": "props_vs_pinnacle_missing"})
+    return res if isinstance(res, dict) else {"error": "props_vs_pinnacle_invalid"}
 
 
 @app.get("/api/totals-vs-pinnacle")
 def api_totals_vs_pinnacle() -> dict:
-    p = ROOT / "reports" / "totals_vs_pinnacle.json"
-    return json.loads(p.read_text(encoding="utf-8")) if p.exists() else {"error": "totals_vs_pinnacle_missing"}
+    res = _safe_json(ROOT / "reports" / "totals_vs_pinnacle.json", {"error": "totals_vs_pinnacle_missing"})
+    return res if isinstance(res, dict) else {"error": "totals_vs_pinnacle_invalid"}
 
 
 @app.get("/api/market-validation")
@@ -851,8 +897,8 @@ def api_market_validation() -> dict:
 
 @app.get("/api/gate7b-real")
 def api_gate7b_real() -> dict:
-    p = ROOT / "reports" / "gate7b_real_replay.json"
-    return json.loads(p.read_text(encoding="utf-8")) if p.exists() else {"error": "gate7b_real_replay_missing"}
+    res = _safe_json(ROOT / "reports" / "gate7b_real_replay.json", {"error": "gate7b_real_replay_missing"})
+    return res if isinstance(res, dict) else {"error": "gate7b_real_replay_invalid"}
 
 
 @app.get("/api/onebet-odds")

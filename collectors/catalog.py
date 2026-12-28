@@ -201,7 +201,7 @@ def _normalize_betting_lines(df: pd.DataFrame, con, season: int, sid: str, t) ->
             part = pd.DataFrame()
             part["game_id"] = sub["game_id"].astype(str)
             part["game_key"] = part["game_id"]
-            part["game_date"] = part["game_id"].map(lambda g: date_map.get(g) or pd.Timestamp(f"{season}-01-01").date())
+            part["game_date"] = part["game_id"].map(date_map)
             part["home_team"] = sub["home_team_id"].astype(str)
             part["away_team"] = sub["away_team_id"].astype(str)
             part["provider"] = sub["provider"].astype(str)
@@ -251,64 +251,67 @@ def _normalize_openrapm(df: pd.DataFrame, season: int, sid: str, t) -> pd.DataFr
 
 def fetch_catalog(seasons: list[int], datasets: list[str], refresh: bool = False) -> dict[str, int]:
     con = db()
-    t = now()
-    counts: dict[str, int] = {}
-    meta_path, _ = download(CONFIG["llimllib_base"] + "/metadata.json", DATA / "raw" / "llimllib" / "metadata.json")
-    metadata = json.loads(meta_path.read_text(encoding="utf-8"))["datasets"]
+    try:
+        t = now()
+        counts: dict[str, int] = {}
+        meta_path, _ = download(CONFIG["llimllib_base"] + "/metadata.json", DATA / "raw" / "llimllib" / "metadata.json")
+        metadata = json.loads(meta_path.read_text(encoding="utf-8"))["datasets"]
 
-    # Ensure schedule is processed before betting_lines if both requested
-    ordered = [d for d in ["schedule", "team_game_logs", "player_game_logs", "injury_report", "player_game_status", "game_rotations", "openrapm", "betting_lines"] if d in datasets]
-    for d in datasets:
-        if d not in ordered:
-            ordered.append(d)
+        # Ensure schedule is processed before betting_lines if both requested
+        ordered = [d for d in ["schedule", "team_game_logs", "player_game_logs", "injury_report", "player_game_status", "game_rotations", "openrapm", "betting_lines"] if d in datasets]
+        for d in datasets:
+            if d not in ordered:
+                ordered.append(d)
 
-    for season in seasons:
-        for name in ordered:
-            info = metadata.get(name)
-            if not info or season < info["first_season"] or season > info["last_season"]:
-                continue
-            area = DATASETS[name]
-            url = f"{CONFIG['llimllib_base']}/{area}/{name}/season={season}/data.parquet"
-            path = DATA / "raw" / "llimllib" / area / name / f"season={season}" / "data.parquet"
-            try:
-                if not path.exists() or refresh:
-                    download(url, path)
-            except Exception as exc:
-                print(f"[warn] {name} season={season} skipped: {exc}")
-                continue
-            schema_meta = pq.read_schema(path).metadata or {}
-            source_updated = schema_meta.get(b"updated", b"").decode(errors="ignore")
-            sid = provenance(
-                con,
-                source=f"llimllib/{name}",
-                url=url,
-                path=path,
-                ingested_at=t,
-                source_modified=source_updated,
-                license_note="Check upstream llimllib/nba_data & underlying NBA/ESPN terms.",
-                notes=f"Season {season}; natural-key idempotent upsert.",
-            )
-            df = pd.read_parquet(path)
-            inserted = 0
-            if name == "schedule":
-                inserted = insert_df(con, "games", _normalize_schedule(df, season, sid, t))
-            elif name == "team_game_logs":
-                inserted = insert_df(con, "team_game_logs", _normalize_team_logs(df, season, sid, t))
-            elif name == "player_game_logs":
-                inserted = insert_df(con, "player_game_logs", _normalize_player_logs(df, season, sid, t))
-            elif name == "injury_report":
-                inserted = insert_df(con, "availability", _normalize_injury(df, sid, t))
-            elif name == "game_rotations":
-                inserted = insert_df(con, "player_stints", _normalize_rotations(df, sid, t))
-            elif name == "player_game_status":
-                inserted = insert_df(con, "lineup_observations", _normalize_player_status(df, sid, t))
-            elif name == "betting_lines":
-                inserted = insert_df(con, "daily_odds", _normalize_betting_lines(df, con, season, sid, t))
-            elif name == "openrapm":
-                inserted = insert_df(con, "openrapm", _normalize_openrapm(df, season, sid, t))
-            counts[name] = counts.get(name, 0) + inserted
-    con.close()
-    return counts
+        for season in seasons:
+            for name in ordered:
+                info = metadata.get(name)
+                if not info or season < info["first_season"] or season > info["last_season"]:
+                    continue
+                area = DATASETS[name]
+                url = f"{CONFIG['llimllib_base']}/{area}/{name}/season={season}/data.parquet"
+                path = DATA / "raw" / "llimllib" / area / name / f"season={season}" / "data.parquet"
+                try:
+                    if not path.exists() or refresh:
+                        download(url, path)
+                except Exception as exc:
+                    print(f"[warn] {name} season={season} skipped: {exc}")
+                    counts[f"{name}_errors"] = counts.get(f"{name}_errors", 0) + 1
+                    continue
+                schema_meta = pq.read_schema(path).metadata or {}
+                source_updated = schema_meta.get(b"updated", b"").decode(errors="ignore")
+                sid = provenance(
+                    con,
+                    source=f"llimllib/{name}",
+                    url=url,
+                    path=path,
+                    ingested_at=t,
+                    source_modified=source_updated,
+                    license_note="Check upstream llimllib/nba_data & underlying NBA/ESPN terms.",
+                    notes=f"Season {season}; natural-key idempotent upsert.",
+                )
+                df = pd.read_parquet(path)
+                inserted = 0
+                if name == "schedule":
+                    inserted = insert_df(con, "games", _normalize_schedule(df, season, sid, t))
+                elif name == "team_game_logs":
+                    inserted = insert_df(con, "team_game_logs", _normalize_team_logs(df, season, sid, t))
+                elif name == "player_game_logs":
+                    inserted = insert_df(con, "player_game_logs", _normalize_player_logs(df, season, sid, t))
+                elif name == "injury_report":
+                    inserted = insert_df(con, "availability", _normalize_injury(df, sid, t))
+                elif name == "game_rotations":
+                    inserted = insert_df(con, "player_stints", _normalize_rotations(df, sid, t))
+                elif name == "player_game_status":
+                    inserted = insert_df(con, "lineup_observations", _normalize_player_status(df, sid, t))
+                elif name == "betting_lines":
+                    inserted = insert_df(con, "daily_odds", _normalize_betting_lines(df, con, season, sid, t))
+                elif name == "openrapm":
+                    inserted = insert_df(con, "openrapm", _normalize_openrapm(df, season, sid, t))
+                counts[name] = counts.get(name, 0) + inserted
+        return counts
+    finally:
+        con.close()
 
 
 def main() -> None:

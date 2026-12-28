@@ -46,10 +46,10 @@ def run_daily(seasons: list[int] | None = None, sim_draws: int = 1200, trigger_r
     )
     summary["derived"] = build_derived()
 
-    try:
-        summary["live_loop"] = run_forward_cycle(include_exchange=False, include_refs=True)
-    except Exception as exc:
-        summary["live_loop_error"] = str(exc)
+    ll = run_forward_cycle(include_exchange=False, include_refs=True)
+    summary["live_loop"] = ll
+    if ll.get("status") == "DEGRADED_HALT":
+        raise RuntimeError(f"Forward collection DEGRADED_HALT: {ll.get('failures')}")
 
     if os.environ.get("ODDSPAPI_API_KEY"):
         try:
@@ -116,7 +116,10 @@ def run_daily(seasons: list[int] | None = None, sim_draws: int = 1200, trigger_r
         summary["benchmarks_error"] = str(exc)
 
     mon = run_leakage_and_drift_monitors()
-    summary["leakage_passed"] = mon.get("leakage_scanner", {}).get("passed")
+    leak_ok = bool(mon.get("leakage_scanner", {}).get("passed"))
+    summary["leakage_passed"] = leak_ok
+    if not leak_ok:
+        raise RuntimeError(f"LEAKAGE_SCANNER_FAILED: {mon.get('leakage_scanner')}")
     summary["static_export"] = export_static()
     return summary
 

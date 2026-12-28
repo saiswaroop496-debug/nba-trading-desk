@@ -27,7 +27,7 @@ def _get_json(endpoint: str, params: dict[str, Any], api_key: str) -> Any:
         if r.status_code == 429:
             time.sleep(3.0 * (attempt + 1))
             continue
-        if r.status_code in (403, 404):
+        if r.status_code == 404:
             return None
         r.raise_for_status()
         return r.json()
@@ -165,8 +165,14 @@ def _flatten_fixture_odds(
                     pname = pdata.get("playerName")
                     if not pname and str(player_key) not in ("0", "None", ""):
                         pname = str(player_key)
+                    line_val = None
+                    if line is not None and str(line).strip() != "":
+                        try:
+                            line_val = float(line)
+                        except (TypeError, ValueError):
+                            line_val = None
                     sel = str(pdata.get("outcomeName") or out_names.get(str(out_id)) or out_id)
-                    key = (fid, str(book_slug), canon_market, period, sel, pname, line, str(updated))
+                    key = (fid, str(book_slug), canon_market, period, sel, pname, line_val, str(updated))
                     rows.append(
                         dict(
                             record_id=record_id("oddspapi", *key),
@@ -180,7 +186,7 @@ def _flatten_fixture_odds(
                             selection=sel,
                             player_name=pname,
                             player_id=None,
-                            line=float(line) if line is not None else None,
+                            line=line_val,
                             decimal_price=dec_price,
                             source_updated_at=iso(updated) if updated else None,
                             observed_at=iso(observed),
@@ -231,42 +237,49 @@ def collect(
     market_catalog = _fetch_market_catalog(api_key)
 
     con = db()
-    all_rows: list[dict[str, Any]] = []
-    raw_items: list[dict[str, Any]] = []
-    received = now()
-    raw_path = DATA / "raw" / "oddspapi" / f"nba_{sent.strftime('%Y%m%dT%H%M%S')}.json"
-    raw_path.parent.mkdir(parents=True, exist_ok=True)
-    sid = provenance(
-        con,
-        source="oddspapi_v4",
-        url=f"{BASE_URL}/odds",
-        path=raw_path,
-        ingested_at=received,
-        notes=f"OddsPapi v4 NBA snapshot ({len(fixtures)} fixtures)",
-    )
+    try:
+        all_rows: list[dict[str, Any]] = []
+        raw_items: list[dict[str, Any]] = []
+        received = now()
+        raw_path = DATA / "raw" / "oddspapi" / f"nba_{sent.strftime('%Y%m%dT%H%M%S')}.json"
+        raw_path.parent.mkdir(parents=True, exist_ok=True)
+        # Placeholder ID filled consistently across flattened rows after writing raw snapshot
+        sid = record_id("source_doc", "oddspapi_v4", str(raw_path), iso(received))
 
-    for fx in fixtures:
-        fid = fx.get("fixtureId")
-        if not fid:
-            continue
-        params: dict[str, Any] = {"fixtureId": fid}
-        if bookmakers:
-            params["bookmakers"] = bookmakers
-        odds_data = _get_json("odds", params, api_key)
-        gid = _resolve_game_id(
+        for fx in fixtures:
+            fid = fx.get("fixtureId")
+            if not fid:
+                continue
+            params: dict[str, Any] = {"fixtureId": fid}
+            if bookmakers:
+                params["bookmakers"] = bookmakers
+            odds_data = _get_json("odds", params, api_key)
+            gid = _resolve_game_id(
+                con,
+                fx.get("startTime"),
+                fx.get("participant1Name") or fx.get("homeTeam"),
+                fx.get("participant2Name") or fx.get("awayTeam"),
+            )
+            raw_items.append({"fixture": fx, "game_id": gid, "odds": odds_data})
+            all_rows.extend(_flatten_fixture_odds(fx, odds_data, received, sid, gid, market_catalog=market_catalog))
+            time.sleep(0.6)
+
+        raw_path.write_text(json.dumps({"sent_at": iso(sent), "received_at": iso(received), "items": raw_items}), encoding="utf-8")
+        sid_recorded = provenance(
             con,
-            fx.get("startTime"),
-            fx.get("participant1Name") or fx.get("homeTeam"),
-            fx.get("participant2Name") or fx.get("awayTeam"),
+            source="oddspapi_v4",
+            url=f"{BASE_URL}/odds",
+            path=raw_path,
+            ingested_at=received,
+            notes=f"OddsPapi v4 NBA snapshot ({len(fixtures)} fixtures)",
         )
-        raw_items.append({"fixture": fx, "game_id": gid, "odds": odds_data})
-        all_rows.extend(_flatten_fixture_odds(fx, odds_data, received, sid, gid, market_catalog=market_catalog))
-        time.sleep(0.6)
-
-    raw_path.write_text(json.dumps({"sent_at": iso(sent), "received_at": iso(received), "items": raw_items}), encoding="utf-8")
-    n = insert(con, "market_quotes", all_rows) if all_rows else 0
-    con.close()
-    return {"fixtures": len(fixtures), "market_quotes_inserted": int(n)}
+        for row in all_rows:
+            row["source_id"] = sid_recorded
+            row["source_document_id"] = sid_recorded
+        n = insert(con, "market_quotes", all_rows) if all_rows else 0
+        return {"fixtures": len(fixtures), "market_quotes_inserted": int(n)}
+    finally:
+        con.close()
 
 
 def main() -> None:
@@ -275,6 +288,7 @@ def main() -> None:
     p.add_argument("--bookmakers", help="Comma-separated bookmaker slugs (e.g. 1xbet,pinnacle,draftkings)")
     p.add_argument("--tournament-id", type=int, default=NBA_TOURNAMENT_ID)
     p.add_argument("--max-fixtures", type=int, default=20)
+    p.add_argument("--include-live", action="store_true")
     a = p.parse_args()
     print(
         json.dumps(
@@ -283,6 +297,7 @@ def main() -> None:
                 bookmakers=a.bookmakers,
                 tournament_id=a.tournament_id,
                 max_fixtures=a.max_fixtures,
+                include_live=a.include_live,
             ),
             indent=2,
         )

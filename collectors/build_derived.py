@@ -10,6 +10,7 @@ from nba_lab.core import DATA, ROOT, SEGREGATED, db, download, insert_df, iso, n
 from nba_lab.reference import (
     NBA_TEAMS,
     haversine_km,
+    normalize_player_name,
     resolve_team_id,
     resolve_venue_geo,
     tz_offset_hours,
@@ -125,7 +126,29 @@ def _seed_dimensions(con, t, refresh_rosters: bool = True) -> dict[str, int]:
         ]
         p_frames.append(p_df)
 
-    # Also register any newer player_ids seen in latest_rosters, player_game_logs, or availability
+    # Resolve any unresolved 'espn:<Full Name>' player_ids in availability against canonical numeric player_ids
+    base_name_to_pid: dict[str, str] = {}
+    if p_frames:
+        base_df = pd.concat(p_frames, ignore_index=True)
+        for pid, fn in zip(base_df["player_id"], base_df["full_name"]):
+            nrm = normalize_player_name(str(fn))
+            if nrm and not str(pid).startswith("espn:") and nrm not in base_name_to_pid:
+                base_name_to_pid[nrm] = str(pid)
+    if base_name_to_pid:
+        espn_av = con.execute(
+            "SELECT DISTINCT player_id FROM availability WHERE player_id LIKE 'espn:%'"
+        ).fetchall()
+        for (espn_pid,) in espn_av:
+            raw_nm = str(espn_pid).split(":", 1)[1]
+            canon_pid = base_name_to_pid.get(normalize_player_name(raw_nm))
+            if canon_pid:
+                con.execute(
+                    "UPDATE availability SET player_id = ? WHERE player_id = ?",
+                    [canon_pid, espn_pid],
+                )
+        con.execute("DELETE FROM dim_players WHERE player_id LIKE 'espn:%'")
+
+    # Also register any newer player_ids seen in latest_rosters, player_game_logs, or remaining availability
     known_ids = set(p_frames[0]["player_id"]) if p_frames else set()
     extra_rows = con.execute(
         """
@@ -146,6 +169,8 @@ def _seed_dimensions(con, t, refresh_rosters: bool = True) -> dict[str, int]:
         if spid in known_ids:
             continue
         resolved_name = llimllib_names.get(spid)
+        if not resolved_name and str(spid).startswith("espn:"):
+            resolved_name = str(spid).split(":", 1)[1].strip()
         if resolved_name:
             parts = resolved_name.split(" ", 1)
             first_name = parts[0]
@@ -406,12 +431,14 @@ def _build_lineup_intervals(con, t) -> int:
 def build() -> dict:
     con = db()
     t = now()
-    dims = _seed_dimensions(con, t)
-    v = _populate_venues(con, t)
-    tr = _build_travel_context(con, t)
-    xwalk = _reconcile_crosswalks(con)
-    li = _build_lineup_intervals(con, t)
-    con.close()
+    try:
+        dims = _seed_dimensions(con, t)
+        v = _populate_venues(con, t)
+        tr = _build_travel_context(con, t)
+        xwalk = _reconcile_crosswalks(con)
+        li = _build_lineup_intervals(con, t)
+    finally:
+        con.close()
     return {**dims, "venues": v, "travel_rows": tr, "lineup_intervals": li, **xwalk}
 
 

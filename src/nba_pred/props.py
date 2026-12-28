@@ -200,7 +200,7 @@ def build_player_prop_features(min_season: int = 2023, min_avg_minutes: float = 
         )
         SELECT la.game_id, la.team_id,
                SUM(COALESCE(pm.avg_min, 18.0) * CASE
-                   WHEN LOWER(la.status) = 'out' THEN 1.0
+                   WHEN LOWER(la.status) IN ('out', 'suspension') THEN 1.0
                    WHEN LOWER(la.status) = 'doubtful' THEN 0.75
                    WHEN LOWER(la.status) = 'questionable' THEN 0.25
                    ELSE 0.0 END) AS vacant_team_minutes
@@ -589,6 +589,8 @@ def evaluate_player_props_oos(min_season: int = 2024, max_eval_samples: int = 25
     for target in oof_probs:
         eval_df[f"{target}_xreg_q9_p"] = oof_probs[target]
     eval_df = eval_df.dropna(subset=["pts_xreg_q9_p", "pra_xreg_q9_p", "min_xreg_q9_p"]).copy()
+    if eval_df.empty:
+        return {"full_oos_player_games": 0, "status": "insufficient_oos_props_sample"}
 
     # Score full OOS set on fast vectorized TimesFM XReg+Q9 vs Gaussian, and subsample for Monte Carlo PMF comparator
     full_metrics: dict[str, float | int] = {"full_oos_player_games": int(len(eval_df))}

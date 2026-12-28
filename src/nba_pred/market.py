@@ -20,9 +20,12 @@ def inv_logit(x: float | np.ndarray) -> float | np.ndarray:
 
 
 def american_to_decimal(american: float) -> float:
-    if american > 0:
-        return 1.0 + american / 100.0
-    return 1.0 + 100.0 / abs(american)
+    am = float(american)
+    if not np.isfinite(am) or (-100.0 < am < 100.0):
+        raise ValueError(f"Invalid American odds {american}; must be <= -100 or >= +100")
+    if am > 0:
+        return 1.0 + am / 100.0
+    return 1.0 + 100.0 / abs(am)
 
 
 def decimal_to_implied_prob(decimal_odds: float) -> float:
@@ -51,14 +54,26 @@ def exchange_ev_effective(
     commission_rate: float = 0.015,
     fill_prob: float = 1.0,
     adverse_selection: float = 0.0,
+    *,
+    fee_per_contract: float | None = None,
 ) -> float:
-    """Effective EV for a binary contract paying 1.0 on win at probability price `price_prob`.
-    Commission is charged on net winning profit (exchange standard).
+    """Effective EV for a binary contract paying 1.0 on win at probability price ``price_prob``.
+
+    When ``fee_per_contract`` is provided (Kalshi/Polymarket nonlinear per-contract taker/maker fee),
+    deducts the exact per-contract dollar fee ``p - q - fee_per_contract`` instead of profit-only
+    commission.
     """
+    if not (np.isfinite(fair_prob) and np.isfinite(price_prob) and np.isfinite(commission_rate) and np.isfinite(fill_prob) and np.isfinite(adverse_selection)):
+        return -1.0
     p = float(clip_prob(fair_prob))
     q = float(clip_prob(price_prob))
-    net_win = (1.0 - q) * (1.0 - commission_rate)
-    raw_ev = p * net_win - (1.0 - p) * q
+    if fee_per_contract is not None:
+        if not np.isfinite(fee_per_contract):
+            return -1.0
+        raw_ev = (p - q) - float(max(0.0, fee_per_contract))
+    else:
+        net_win = (1.0 - q) * (1.0 - commission_rate)
+        raw_ev = p * net_win - (1.0 - p) * q
     return (raw_ev - adverse_selection) * float(np.clip(fill_prob, 0.0, 1.0))
 
 

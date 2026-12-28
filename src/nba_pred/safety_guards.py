@@ -11,8 +11,8 @@ from typing import Any
 ROOT = Path(__file__).resolve().parents[2]
 SLATE = ROOT / "reports" / "upcoming_slate_predictions.json"
 
-_SIDES = ("h2h", "ml", "moneyline", "spread", "sides")
-_MAIN_TOTALS = ("total", "totals", "game_total")
+_SIDES = ("h2h", "ml", "moneyline", "money_line", "1x2", "winner", "spread", "handicap", "sides", "ats")
+_MAIN_TOTALS = ("total", "totals", "game_total", "over_under", "ou")
 
 
 def _slate_games() -> list[dict[str, Any]]:
@@ -32,16 +32,23 @@ def bet_guard(
     """Return fail-closed eligibility decision for a market/game."""
     m = (market or "").strip().lower()
     is_sides = any(k in m for k in _SIDES)
-    is_main_total = any(k in m for k in _MAIN_TOTALS) and "alt" not in m
+    is_alt_total = m.startswith("alt_total") or "alt_totals" in m
+    is_main_total = (not is_alt_total) and any(k in m for k in _MAIN_TOTALS)
 
-    if (anchor_status is None or sides_zero_weight is None) and game_id is not None:
+    slate_entry: dict[str, Any] | None = None
+    if game_id is not None:
         for g in _slate_games():
             if str(g.get("game_id")) == str(game_id):
-                if anchor_status is None:
-                    anchor_status = g.get("anchor_status")
-                if sides_zero_weight is None:
-                    sides_zero_weight = g.get("sides_zero_weight")
+                slate_entry = g
                 break
+    if slate_entry is not None:
+        # Never allow permissive overrides for real slate games with fail-closed restrictions
+        s_anchor = slate_entry.get("anchor_status")
+        s_szw = slate_entry.get("sides_zero_weight")
+        if anchor_status is None or str(s_anchor or "absent").lower() != "fresh":
+            anchor_status = s_anchor
+        if sides_zero_weight is None or bool(s_szw):
+            sides_zero_weight = s_szw
 
     if anchor_status is None:
         anchor_status = "absent"  # fail closed

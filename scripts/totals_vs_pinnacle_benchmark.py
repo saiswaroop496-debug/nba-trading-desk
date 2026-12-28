@@ -66,12 +66,14 @@ def _fit_lambda_test(df: pd.DataFrame, *, l2_reg: float = 1.0, n_boot: int = 100
     dlog = np.log(pm / (1.0 - pm)) - lp
 
     def _fit_one(yy: np.ndarray, lpp: np.ndarray, dl: np.ndarray) -> float:
+        n_obs = max(len(yy), 1)
+
         def obj(lam_arr: np.ndarray) -> float:
             lam = float(lam_arr[0])
             z = np.clip(lpp + lam * dl, -15.0, 15.0)
             p = 1.0 / (1.0 + np.exp(-z))
             ll = -np.mean(yy * np.log(p + 1e-12) + (1.0 - yy) * np.log(1.0 - p + 1e-12))
-            return float(ll + 0.5 * l2_reg * (lam ** 2))
+            return float(ll + 0.5 * (l2_reg / n_obs) * (lam ** 2))
 
         res = minimize(obj, x0=np.array([0.0]), bounds=[(-1.0, 2.0)], method="L-BFGS-B")
         return float(res.x[0])
@@ -122,6 +124,8 @@ def run_totals_benchmark(
             WHERE q.bookmaker = 'pinnacle'
               AND q.market = 'totals'
               AND q.period = 'full_game'
+              AND COALESCE(q.is_live, FALSE) = FALSE
+              AND (g.scheduled_start IS NULL OR q.known_at <= g.scheduled_start)
               AND q.line IS NOT NULL
               AND q.decimal_price > 1.01
             """
@@ -130,9 +134,17 @@ def run_totals_benchmark(
         con.close()
 
     if mq_df.empty:
-        return {"status": "no_pinnacle_totals_quotes", "updated_at": now_utc}
+        res = {"status": "no_pinnacle_totals_quotes", "n_settled_quotes": 0, "n_settled_games": 0, "updated_at": now_utc}
+        out_path.parent.mkdir(parents=True, exist_ok=True)
+        out_path.write_text(json.dumps(res, indent=2), encoding="utf-8")
+        return res
 
     pin_paired = _pair_devig_book(mq_df, "pinnacle")
+    if pin_paired.empty:
+        res = {"status": "no_paired_pinnacle_totals", "n_settled_quotes": 0, "n_settled_games": 0, "updated_at": now_utc}
+        out_path.parent.mkdir(parents=True, exist_ok=True)
+        out_path.write_text(json.dumps(res, indent=2), encoding="utf-8")
+        return res
     over_rows = pin_paired[pin_paired["selection"].astype(str).str.lower() == "over"].copy()
     score_map = mq_df.drop_duplicates("game_id").set_index("game_id")[["home_pts", "away_pts"]]
     over_rows = over_rows.merge(score_map, left_on="game_id", right_index=True, how="left")

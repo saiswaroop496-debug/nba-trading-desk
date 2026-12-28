@@ -12,6 +12,7 @@ import numpy as np
 import pandas as pd
 
 from nba_lab.core import DATA, ROOT, db, insert, iso, now, record_id, sha256, temporal
+from nba_lab.reference import normalize_player_name
 from nba_pred import fees
 from nba_pred.risk import fractional_kelly_exchange
 from nba_pred.safety_guards import assert_bet_allowed
@@ -260,97 +261,102 @@ def place_paper_bet(
         anchor_status=anchor_status,
         sides_zero_weight=sides_zero_weight,
     )
+    ex_norm = (exchange or "kalshi").strip().lower()
+    use_fee_pc = commission_rate is None
+    fpc = fees.fee_per_contract(ex_norm, price_prob, side=order_side) if use_fee_pc else None
     eff_comm = (
         float(commission_rate)
         if commission_rate is not None
-        else fees.expected_fee(exchange, 1.0, price_prob, side=order_side) / max(float(price_prob), 1e-6)
+        else (fpc or 0.0) / max(float(price_prob), 1e-6)
     )
-    fee_model = "polymarket_v3" if (exchange or "").lower() in ("polymarket", "poly") else "kalshi_nonlinear_v1"
+    fee_model = "polymarket_v3" if ex_norm in ("polymarket", "poly") else "kalshi_nonlinear_v1"
     con = db(db_path or (DATA / "nba.duckdb"))
-    used = con.execute(
-        "SELECT COALESCE(SUM(requested_stake), 0.0) FROM orders WHERE game_id = ? AND is_paper = TRUE",
-        [game_id],
-    ).fetchone()[0]
-    same_game_used = float(used) / max(bankroll, 1.0)
+    try:
+        used = con.execute(
+            "SELECT COALESCE(SUM(requested_stake), 0.0) FROM orders WHERE game_id = ? AND is_paper = TRUE",
+            [game_id],
+        ).fetchone()[0]
+        same_game_used = float(used) / max(bankroll, 1.0)
 
-    dec = fractional_kelly_exchange(
-        fair_prob,
-        price_prob,
-        commission_rate=eff_comm,
-        disagreement=disagreement,
-        same_game_used=same_game_used,
-    )
-    if not dec.approved:
+        dec = fractional_kelly_exchange(
+            fair_prob,
+            price_prob,
+            commission_rate=eff_comm,
+            disagreement=disagreement,
+            same_game_used=same_game_used,
+            fee_per_contract=fpc,
+        )
+        stake = round(dec.stake_fraction * bankroll, 2)
+        if not dec.approved or stake <= 0.0:
+            return {"approved": False, "reason": dec.reason if not dec.approved else "STAKE_TOO_SMALL", "ev_effective": dec.ev_effective}
+
+        t = now()
+        cid = f"paper-{uuid.uuid4().hex[:12]}"
+        dec_price = round(1.0 / max(float(price_prob), 1e-4), 4)
+        pin_meta = _current_bundle_and_gates(eval_path=eval_path)
+        payload_json = json.dumps(
+            {
+                "paper_only": bool(PAPER_ONLY),
+                "fee_model": fee_model,
+                "order_side": order_side,
+                "effective_commission_rate": round(eff_comm, 6),
+                "model_bundle_hash": pin_meta["model_bundle_hash"],
+                "gates_passed": pin_meta["gates_passed"],
+            }
+        )
+
+        insert(
+            con,
+            "orders",
+            [
+                dict(
+                    record_id=record_id("paper_order", cid),
+                    source_id="nba_pred_paper_desk",
+                    client_order_id=cid,
+                    game_id=game_id,
+                    provider_event_id=game_id,
+                    bookmaker=ex_norm,
+                    market=market,
+                    selection=selection,
+                    line=line,
+                    requested_decimal_price=dec_price,
+                    quoted_decimal_price=dec_price,
+                    quote_observed_at=iso(t),
+                    requested_stake=stake,
+                    currency="USD",
+                    max_stake=None,
+                    sent_at=iso(t),
+                    acknowledged_at=iso(t),
+                    status="filled",
+                    rejection_code=None,
+                    is_paper=True,
+                    payload=payload_json,
+                    **temporal(t, event_time=t, valid_from=t, known_at=t, basis="collector", precision="ms"),
+                )
+            ],
+        )
+        insert(
+            con,
+            "fills",
+            [
+                dict(
+                    record_id=record_id("paper_fill", cid),
+                    source_id="nba_pred_paper_desk",
+                    client_order_id=cid,
+                    provider_fill_id=f"fill-{cid}",
+                    filled_stake=stake,
+                    fill_decimal_price=dec_price,
+                    closing_decimal_price=None,
+                    closing_observed_at=None,
+                    filled_at=iso(t),
+                    is_paper=True,
+                    payload=payload_json,
+                    **temporal(t, event_time=t, valid_from=t, known_at=t, basis="collector", precision="ms"),
+                )
+            ],
+        )
+    finally:
         con.close()
-        return {"approved": False, "reason": dec.reason, "ev_effective": dec.ev_effective}
-
-    stake = round(dec.stake_fraction * bankroll, 2)
-    t = now()
-    cid = f"paper-{uuid.uuid4().hex[:12]}"
-    dec_price = round(1.0 / price_prob, 4)
-    pin_meta = _current_bundle_and_gates(eval_path=eval_path)
-    payload_json = json.dumps(
-        {
-            "paper_only": bool(PAPER_ONLY),
-            "fee_model": fee_model,
-            "order_side": order_side,
-            "effective_commission_rate": round(eff_comm, 6),
-            "model_bundle_hash": pin_meta["model_bundle_hash"],
-            "gates_passed": pin_meta["gates_passed"],
-        }
-    )
-
-    insert(
-        con,
-        "orders",
-        [
-            dict(
-                record_id=record_id("paper_order", cid),
-                source_id="nba_pred_paper_desk",
-                client_order_id=cid,
-                game_id=game_id,
-                provider_event_id=game_id,
-                bookmaker=exchange,
-                market=market,
-                selection=selection,
-                line=line,
-                requested_decimal_price=dec_price,
-                quoted_decimal_price=dec_price,
-                quote_observed_at=iso(t),
-                requested_stake=stake,
-                currency="USD",
-                max_stake=None,
-                sent_at=iso(t),
-                acknowledged_at=iso(t),
-                status="filled",
-                rejection_code=None,
-                is_paper=True,
-                payload=payload_json,
-                **temporal(t, event_time=t, valid_from=t, known_at=t, basis="collector", precision="ms"),
-            )
-        ],
-    )
-    insert(
-        con,
-        "fills",
-        [
-            dict(
-                record_id=record_id("paper_fill", cid),
-                source_id="nba_pred_paper_desk",
-                client_order_id=cid,
-                provider_fill_id=f"fill-{cid}",
-                filled_stake=stake,
-                fill_decimal_price=dec_price,
-                closing_decimal_price=None,
-                closing_observed_at=None,
-                filled_at=iso(t),
-                is_paper=True,
-                payload=payload_json,
-                **temporal(t, event_time=t, valid_from=t, known_at=t, basis="collector", precision="ms"),
-            )
-        ],
-    )
-    con.close()
     return {
         "approved": True,
         "client_order_id": cid,
@@ -378,12 +384,35 @@ def _compute_bet_settlement(
     """Return (status, realized_pnl) for one paper fill using nonlinear venue settled_fee."""
     if pd.isna(home_pts) or pd.isna(away_pts):
         return "OPEN", None
+    mkt = str(market or "").strip().lower()
+    sel = str(selection or "").strip().lower()
+    push = False
     won = False
-    if market == "h2h":
-        won = (home_pts > away_pts) if selection == "home" else (away_pts > home_pts)
-    elif market == "totals" and pd.notna(line):
-        tot = home_pts + away_pts
-        won = (tot > line) if selection == "over" else (tot < line)
+    if mkt in ("h2h", "ml", "moneyline", "money_line"):
+        if float(home_pts) == float(away_pts):
+            push = True
+        else:
+            won = (home_pts > away_pts) if sel in ("home", "1") else (away_pts > home_pts)
+    elif ("total" in mkt or mkt in ("ou", "over_under")) and pd.notna(line):
+        tot = float(home_pts) + float(away_pts)
+        ln = float(line)
+        if tot == ln:
+            push = True
+        else:
+            won = (tot > ln) if sel.startswith("over") or sel == "o" else (tot < ln)
+    elif ("spread" in mkt or mkt in ("ats", "handicap")) and pd.notna(line):
+        diff = float(home_pts) - float(away_pts)
+        ln = float(line)
+        adj = (diff + ln) if sel in ("home", "1") else (-diff + ln)
+        if adj == 0.0:
+            push = True
+        else:
+            won = adj > 0.0
+    else:
+        return "UNSUPPORTED_MARKET", None
+
+    if push:
+        return "PUSH", 0.0
     entry_prob = 1.0 / max(float(fill_decimal_price), 1.0001)
     contracts = float(filled_stake) / max(entry_prob, 1e-6)
     fee_usd = fees.settled_fee(exchange, contracts, entry_prob, side=order_side)
@@ -460,6 +489,7 @@ def paper_ledger_entries(
 
     rows = []
     for r in df.itertuples():
+        payload = _parse_payload(r.fill_payload)
         status, pnl = _compute_bet_settlement(
             str(r.market),
             str(r.selection),
@@ -468,9 +498,10 @@ def paper_ledger_entries(
             float(r.fill_decimal_price),
             r.home_pts,
             r.away_pts,
+            exchange=str(r.exchange or "kalshi"),
+            order_side=str(payload.get("order_side", "taker")),
         )
         settlement_state = _compute_settlement_state(status, r.game_date, r.scheduled_start, as_of=as_of)
-        payload = _parse_payload(r.fill_payload)
         prior_home = payload.get("settled_home_pts")
         prior_away = payload.get("settled_away_pts")
         restated = bool(
@@ -594,7 +625,7 @@ def _resolve_onebet_game_id(
     known_at: Any = None,
     db_path: Path | None = None,
 ) -> str | None:
-    """Resolve 'PHI @ LAL' style match text strictly when EXACTLY 1 candidate matches within +/-18h.
+    """Resolve 'PHI @ LAL' style match text strictly when EXACTLY 1 candidate matches within +/-6h.
 
     Zero candidates or multiple candidates both return None (never fuzzy-matched).
     """
@@ -722,24 +753,34 @@ def reconcile_onebet_settlements(db_path: Path | None = None) -> dict[str, int]:
                 if not tot_row or tot_row[0] is None:
                     continue
                 actual = float(tot_row[0])
-            elif "player" in m and "points" in m:
-                # Extract player last name prefix before ' over'/' under'
-                p_token = sel.split(" under")[0].split(" over")[0].strip()
+            elif "player" in m and any(k in m for k in ("points", "pts", "rebounds", "assists", "pra")):
+                p_token = normalize_player_name(sel.split(" under")[0].split(" over")[0].strip())
                 if not p_token:
                     continue
-                p_row = con.execute(
+                logs = con.execute(
                     """
-                    SELECT p.pts
+                    SELECT dp.full_name, p.pts, p.reb, p.ast
                     FROM player_game_logs p
                     JOIN dim_players dp ON dp.player_id = p.player_id
-                    WHERE p.game_id = ? AND LOWER(dp.full_name) LIKE ?
-                    LIMIT 1
+                    WHERE p.game_id = ? AND p.min > 0 AND p.pts IS NOT NULL
                     """,
-                    [gid, f"%{p_token}%"],
-                ).fetchone()
-                if not p_row or p_row[0] is None:
+                    [gid],
+                ).fetchall()
+                matches = []
+                for fn, p_pts, p_reb, p_ast in logs:
+                    nf = normalize_player_name(fn)
+                    if nf == p_token or p_token in nf.split():
+                        if "points_assists_rebounds" in m or "pra" in m:
+                            matches.append(float(p_pts or 0) + float(p_reb or 0) + float(p_ast or 0))
+                        elif "rebounds" in m:
+                            matches.append(float(p_reb or 0))
+                        elif "assists" in m:
+                            matches.append(float(p_ast or 0))
+                        else:
+                            matches.append(float(p_pts))
+                if len(matches) != 1:
                     continue
-                actual = float(p_row[0])
+                actual = float(matches[0])
             else:
                 continue
 
@@ -773,17 +814,21 @@ def paper_ledger_summary(
             "roi": 0.0,
         }
 
-    settled_pnls = [e["pnl"] for e in entries if e["pnl"] is not None]
+    settled_entries = [e for e in entries if e["pnl"] is not None]
+    settled_pnls = [e["pnl"] for e in settled_entries]
     provisional_bets = sum(1 for e in entries if e["settlement_state"] == "PROVISIONAL")
     final_bets = sum(1 for e in entries if e["settlement_state"] == "FINAL")
     staked = float(sum(e["filled_stake"] for e in entries))
+    settled_staked = float(sum(e["filled_stake"] for e in settled_entries))
     realized = float(sum(settled_pnls))
+    roi_denom = settled_staked if settled_staked > 0 else staked
     return {
         "total_bets": int(len(entries)),
         "settled_bets": int(len(settled_pnls)),
         "provisional_bets": int(provisional_bets),
         "final_bets": int(final_bets),
         "total_staked": round(staked, 2),
+        "settled_staked": round(settled_staked, 2),
         "realized_pnl": round(realized, 2),
-        "roi": round(realized / max(staked, 1.0), 4),
+        "roi": round(realized / max(roi_denom, 1.0), 4) if settled_pnls else 0.0,
     }

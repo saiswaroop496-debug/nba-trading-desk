@@ -2,6 +2,8 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+import math
+import re
 
 import numpy as np
 
@@ -36,7 +38,22 @@ def fractional_kelly_exchange(
     market_depth_usd: float | None = None,
     bankroll_usd: float = 10_000.0,
     max_depth_participation: float = 0.25,
+    fee_per_contract: float | None = None,
 ) -> BetSizingDecision:
+    vals_ok = all(
+        math.isfinite(float(v))
+        for v in (
+            fair_prob, price_prob, commission_rate, fill_prob, adverse_selection,
+            kelly_fraction, max_single_bet, min_ev, disagreement, same_game_used,
+            current_drawdown, bankroll_usd,
+        )
+    ) and (market_depth_usd is None or math.isfinite(float(market_depth_usd))) and (
+        fee_per_contract is None or math.isfinite(float(fee_per_contract))
+    )
+    if not vals_ok:
+        return BetSizingDecision(0.0, 0.0, 0.0, False, "INVALID_NONFINITE_INPUT")
+    if float(price_prob) <= 0.0 or float(price_prob) >= 1.0 or float(fair_prob) <= 0.0 or float(fair_prob) >= 1.0:
+        return BetSizingDecision(0.0, 0.0, 0.0, False, "INVALID_PROBABILITY")
     if current_drawdown >= max_drawdown_stop:
         return BetSizingDecision(0.0, 0.0, 0.0, False, f"KILL_SWITCH: drawdown {current_drawdown:.1%} >= {max_drawdown_stop:.1%}")
     if disagreement > disagreement_cap:
@@ -48,17 +65,26 @@ def fractional_kelly_exchange(
         commission_rate=commission_rate,
         fill_prob=fill_prob,
         adverse_selection=adverse_selection,
+        fee_per_contract=fee_per_contract,
     )
     if ev_eff < min_ev:
         return BetSizingDecision(0.0, ev_eff, 0.0, False, f"NO_EDGE: ev_eff {ev_eff:.4f} < {min_ev:.4f}")
 
     p = float(clip_prob(fair_prob))
     q = float(clip_prob(price_prob))
-    net_win = (1.0 - q) * (1.0 - commission_rate)
-    if net_win <= 0:
-        return BetSizingDecision(0.0, ev_eff, 0.0, False, "INVALID_ODDS")
-    ev_given_fill = (p * net_win - (1.0 - p) * q) - adverse_selection
-    full_k = max(0.0, ev_given_fill / net_win)
+    if fee_per_contract is not None:
+        fpc = float(max(0.0, fee_per_contract))
+        net_win = 1.0 - q
+        if net_win <= 0:
+            return BetSizingDecision(0.0, ev_eff, 0.0, False, "INVALID_ODDS")
+        ev_given_fill = (p - q - fpc) - adverse_selection
+        full_k = max(0.0, ev_given_fill / max(net_win * max(1.0 - fpc / max(net_win, 1e-6), 1e-6), 1e-6)) if fpc > 0 else max(0.0, ev_given_fill / net_win)
+    else:
+        net_win = (1.0 - q) * (1.0 - commission_rate)
+        if net_win <= 0:
+            return BetSizingDecision(0.0, ev_eff, 0.0, False, "INVALID_ODDS")
+        ev_given_fill = (p * net_win - (1.0 - p) * q) - adverse_selection
+        full_k = max(0.0, ev_given_fill / net_win)
     scaled = full_k * kelly_fraction * float(np.clip(fill_prob, 0.0, 1.0))
     remaining_game_room = max(0.0, same_game_cap - same_game_used)
     depth_cap_fraction = float("inf")
@@ -77,11 +103,15 @@ def fractional_kelly_exchange(
     return BetSizingDecision(capped, ev_eff, full_k, True, "APPROVED")
 
 
+_OVER_RE = re.compile(r"\b(over|o|yes)\b", flags=re.IGNORECASE)
+_UNDER_RE = re.compile(r"\b(under|u|no)\b", flags=re.IGNORECASE)
+
+
 def _infer_is_over(selection: str) -> bool | None:
     sel = str(selection or "").strip().lower()
-    if "over" in sel or sel in ("o", "yes"):
+    if _OVER_RE.search(sel):
         return True
-    if "under" in sel or sel in ("u", "no"):
+    if _UNDER_RE.search(sel):
         return False
     return None
 

@@ -2,6 +2,8 @@
 from __future__ import annotations
 
 import math
+import re
+import unicodedata
 from datetime import datetime
 from zoneinfo import ZoneInfo
 
@@ -125,3 +127,38 @@ def tz_offset_hours(tz_name: str, at_utc: datetime) -> float:
         return 0.0
     offset = at_utc.astimezone(ZoneInfo(tz_name)).utcoffset()
     return offset.total_seconds() / 3600.0 if offset is not None else 0.0
+
+
+_PLAYER_SUFFIX_RE = re.compile(r"\b(?:jr|sr|ii|iii|iv|v)\.?$", flags=re.IGNORECASE)
+_FIRST_NAME_ALIASES = {
+    "alexandre": "alex",
+    "nicolas": "nic",
+    "cameron": "cam",
+    "benjamin": "ben",
+    "carlton": "bub",
+}
+
+
+def ascii_fold(text: str | None) -> str:
+    """Fold Unicode diacritics cleanly to ASCII lowercase for cross-source matching."""
+    if not text:
+        return ""
+    decomposed = unicodedata.normalize("NFKD", str(text))
+    return "".join(ch for ch in decomposed if not unicodedata.combining(ch))
+
+
+def normalize_player_name(name: str | None) -> str:
+    """Canonicalize 'Last, First', Unicode diacritics, punctuation, and suffixes ('Jr.', 'II', etc.)."""
+    if not name:
+        return ""
+    s = ascii_fold(str(name).strip())
+    if "," in s:
+        parts = [p.strip() for p in s.split(",", 1)]
+        s = f"{parts[1]} {parts[0]}"
+    s = s.replace(".", " ").replace("'", "").replace("\u2019", "").replace("-", " ")
+    tokens = [tok.lower() for tok in s.split() if tok]
+    if tokens and _PLAYER_SUFFIX_RE.match(tokens[-1]):
+        tokens.pop()
+    if tokens and tokens[0] in _FIRST_NAME_ALIASES:
+        tokens[0] = _FIRST_NAME_ALIASES[tokens[0]]
+    return " ".join(tokens)

@@ -692,8 +692,10 @@ def _brownian_bridge_clutch(
     sd_rem = max(0.35, pregame_sigma_margin * np.sqrt(frac_rem))
     exp_m = margin + mu_rem
     raw_tie = 1.85 * float(norm.pdf(exp_m / sd_rem)) / max(sd_rem, 0.8)
-    p_ot = float(np.clip(raw_tie, 0.002, 0.48))
-    p_reg = float(norm.cdf((exp_m - 0.5) / sd_rem))
+    p_ot = float(np.clip(raw_tie, 0.0, 0.48))
+    p_h_pos = float(norm.cdf((exp_m - 0.5) / sd_rem))
+    p_a_pos = float(norm.cdf((-0.5 - exp_m) / sd_rem))
+    p_reg = (p_h_pos / (p_h_pos + p_a_pos)) if (p_h_pos + p_a_pos) > 1e-12 else 0.5
     p_home_given_ot = float(
         norm.cdf((pregame_mu_margin * (5.0 / 48.0)) / (pregame_sigma_margin * np.sqrt(5.0 / 48.0)))
     )

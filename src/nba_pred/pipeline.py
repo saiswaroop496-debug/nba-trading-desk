@@ -291,19 +291,27 @@ def run_walkforward_evaluation(min_season: int = 2019, sim_draws: int = 1200) ->
         alt_df,
         ot_points_pmf=final_m1.ot_points_pmf,
     )
-    gate_keys = [f"gate_{i}" for i in range(1, 8)]
+    gate_keys = [f"gate_{i}" for i in range(1, 10)]
     all_gates_passed = True
     for gk in gate_keys:
         matched = [v for k, v in gates.items() if k == gk or k.startswith(f"{gk}_")]
-        if not matched or not all(isinstance(v, dict) and v.get("passed") is True for v in matched):
+        if not matched:
+            if int(gk.split("_")[1]) <= 7:
+                all_gates_passed = False
+                break
+            continue
+        if not all(isinstance(v, dict) and v.get("passed") is True for v in matched):
             all_gates_passed = False
             break
 
     bundle_rolled_back = False
-    if not all_gates_passed and had_prev and prev_bundle_path.exists():
-        shutil.copy2(prev_bundle_path, bundle_path)
-        bundle_rolled_back = True
-    active_bundle_hash = sha256(bundle_path)
+    if not all_gates_passed:
+        if had_prev and prev_bundle_path.exists():
+            shutil.copy2(prev_bundle_path, bundle_path)
+            bundle_rolled_back = True
+        elif bundle_path.exists():
+            bundle_path.replace(models_dir / "nba_desk_bundle.failed.joblib")
+    active_bundle_hash = sha256(bundle_path) if bundle_path.exists() else None
 
     live_demo = price_live_state(
         period=4, clock_seconds=95.0, home_score=104, away_score=102,
@@ -434,7 +442,8 @@ def score_upcoming_slate(min_season: int = 2027, sim_draws: int = 3000) -> list[
         WITH all_quotes AS (
             SELECT game_id, known_at FROM daily_odds WHERE game_id IN ({placeholders}) AND known_at IS NOT NULL
             UNION ALL
-            SELECT game_id, known_at FROM market_quotes WHERE game_id IN ({placeholders}) AND known_at IS NOT NULL
+            SELECT game_id, known_at FROM market_quotes
+            WHERE game_id IN ({placeholders}) AND known_at IS NOT NULL AND COALESCE(is_live, FALSE) = FALSE
             UNION ALL
             SELECT game_id, known_at FROM exchange_orderbook
             WHERE game_id IN ({placeholders}) AND known_at IS NOT NULL AND mid_prob IS NOT NULL
@@ -451,6 +460,8 @@ def score_upcoming_slate(min_season: int = 2027, sim_draws: int = 3000) -> list[
         FROM market_quotes
         WHERE game_id IN ({placeholders})
           AND market = 'h2h'
+          AND COALESCE(period, 'full_game') = 'full_game'
+          AND COALESCE(is_live, FALSE) = FALSE
           AND selection IN ('1', 'home')
           AND bookmaker IN ('pinnacle', '1xbet')
           AND decimal_price > 1.01
@@ -467,7 +478,13 @@ def score_upcoming_slate(min_season: int = 2027, sim_draws: int = 3000) -> list[
             pick = pin_rows.iloc[0] if not pin_rows.empty else grp.iloc[0]
             mkt_home_prob_by_game[str(gid_k)] = float(np.clip(1.0 / float(pick["decimal_price"]), 0.02, 0.98))
 
+    bundle_hash = sha256(bundle_path)
     online_cal = load_online_calibrator()
+    cal_hash_ok = bool(
+        online_cal
+        and online_cal.get("active")
+        and (not online_cal.get("bundle_hash") or str(online_cal.get("bundle_hash")) == str(bundle_hash))
+    )
     rl_policy = load_rl_policy()
     ist_tz = ZoneInfo("Asia/Kolkata")
     et_tz = ZoneInfo("America/New_York")
@@ -514,15 +531,13 @@ def score_upcoming_slate(min_season: int = 2027, sim_draws: int = 3000) -> list[
 
     results = []
     for idx_r, r in enumerate(upcoming.itertuples()):
-        bid, ask = maker_quote_prices(float(r.meta_p_home), half_spread=0.012, commission_rate=0.015, adverse_buffer=0.005)
-        alt_235 = float(m1.prob_over_mixture(np.array([r.m1_mu_total_reg]), np.array([r.m1_p_ot]), np.array([235.5]))[0])
-        alt_245 = float(m1.prob_over_mixture(np.array([r.m1_mu_total_reg]), np.array([r.m1_p_ot]), np.array([245.5]))[0])
-
         # Simulate game & top 2 rotation props per team
         pace = float(np.clip(r.expected_pace, 88.0, 112.0))
         mid_ppp = 0.5 * float(r.m1_mu_total_reg) / pace
         half_diff = 0.5 * float(r.m1_mu_margin) / pace
-        sim = simulate_game_possessions(mid_ppp + half_diff, mid_ppp - half_diff, pace, n_sims=2000, seed=95000 + idx_r)
+        h_ppp = float(np.clip(mid_ppp + half_diff, 0.80, 1.45))
+        a_ppp = float(np.clip(mid_ppp - half_diff, 0.80, 1.45))
+        sim = simulate_game_possessions(h_ppp, a_ppp, pace, n_sims=2000, seed=95000 + idx_r)
 
         top_props = []
         game_elasticity = []
@@ -660,10 +675,13 @@ def score_upcoming_slate(min_season: int = 2027, sim_draws: int = 3000) -> list[
         a_name = name_map.get(a_id_str, a_abbr)
         # Sides simplification: M1 is strictly cleaner than M2/M3/M3b in ablation
         p_home_raw = float(r.m1_p_home) if sides_zero_weight else float(r.meta_p_home)
-        p_home = apply_online_calibrator(p_home_raw, online_cal)
+        p_home = apply_online_calibrator(p_home_raw, online_cal, bundle_hash=bundle_hash) if cal_hash_ok else p_home_raw
         p_away = 1.0 - p_home
         mu_m = float(r.m1_mu_margin)
-        mu_t = float(r.m1_mu_total_reg) + (float(online_cal.get("total_bias_pts", 0.0)) if online_cal and online_cal.get("active") else 0.0)
+        mu_t = float(r.m1_mu_total_reg) + (float(online_cal.get("total_bias_pts", 0.0)) if cal_hash_ok else 0.0)
+        bid, ask = maker_quote_prices(p_home, half_spread=0.012, commission_rate=0.015, adverse_buffer=0.005)
+        alt_235 = float(m1.prob_over_mixture(np.array([mu_t]), np.array([r.m1_p_ot]), np.array([235.5]))[0])
+        alt_245 = float(m1.prob_over_mixture(np.array([mu_t]), np.array([r.m1_p_ot]), np.array([245.5]))[0])
         exp_h_pts = 0.5 * (mu_t + mu_m)
         exp_a_pts = 0.5 * (mu_t - mu_m)
         fav_is_home = p_home >= 0.5
@@ -714,6 +732,7 @@ def score_upcoming_slate(min_season: int = 2027, sim_draws: int = 3000) -> list[
             "away_abbr": a_abbr,
             "home_name": h_name,
             "away_name": a_name,
+            "m1_p_home": round(float(r.m1_p_home), 4),
             "meta_p_home": round(p_home, 4),
             "meta_p_away": round(p_away, 4),
             "favored_abbr": h_abbr if fav_is_home else a_abbr,
@@ -748,8 +767,5 @@ def score_upcoming_slate(min_season: int = 2027, sim_draws: int = 3000) -> list[
     reports_dir = ROOT / "reports"
     reports_dir.mkdir(parents=True, exist_ok=True)
     (reports_dir / "upcoming_slate_predictions.json").write_text(json.dumps(results, indent=2), encoding="utf-8")
-    try:
-        archive_slate_predictions(results)
-    except Exception:
-        pass
+    archive_slate_predictions(results)
     return results

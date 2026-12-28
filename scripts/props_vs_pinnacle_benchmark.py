@@ -97,12 +97,23 @@ def run_benchmark(
             JOIN games g ON g.game_id = q.game_id
             WHERE q.bookmaker = 'pinnacle'
               AND q.market IN ('player_players_points', 'player_players_points_assists_rebounds')
+              AND COALESCE(q.period, 'full_game') = 'full_game'
+              AND COALESCE(q.is_live, FALSE) = FALSE
+              AND (g.scheduled_start IS NULL OR q.known_at <= g.scheduled_start)
               AND q.line IS NOT NULL
               AND q.decimal_price > 1.01
             """
         ).df()
 
-        players_df = con.execute("SELECT player_id, full_name FROM dim_players").df()
+        players_df = con.execute(
+            """
+            SELECT dp.player_id, dp.full_name, COALESCE(dp.is_active, FALSE) AS is_active
+            FROM dim_players dp
+            LEFT JOIN dim_teams dt ON dt.team_id = dp.team_id
+            WHERE dp.full_name IS NOT NULL AND COALESCE(dp.player_id, '') NOT LIKE 'espn:%'
+            ORDER BY COALESCE(dp.is_active, FALSE) DESC, (dt.team_id IS NOT NULL) DESC, dp.player_id DESC
+            """
+        ).df()
         pgl_df = con.execute(
             """
             SELECT game_id, CAST(game_date AS VARCHAR) AS game_date, player_id, pts, reb, ast, min
@@ -126,11 +137,11 @@ def run_benchmark(
         return res
 
     over_rows = pin_paired[pin_paired["selection"].astype(str).str.lower() == "over"].copy()
-    name_to_pid = {
-        _norm_player_name(fn): str(pid)
-        for pid, fn in zip(players_df["player_id"], players_df["full_name"])
-        if fn
-    }
+    name_to_pid: dict[str, str] = {}
+    for pid, fn in zip(players_df["player_id"], players_df["full_name"]):
+        nrm = _norm_player_name(fn)
+        if nrm and nrm not in name_to_pid:
+            name_to_pid[nrm] = str(pid)
     over_rows["norm_name"] = over_rows["player_key"].map(_norm_player_name)
     over_rows["player_id"] = over_rows["norm_name"].map(name_to_pid)
 

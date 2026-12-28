@@ -77,11 +77,11 @@ def run_six_gate_audit(
     """6-Gate Institutional Audit + Gate 7 OT & Clutch Policy matching nfl-pred governance standards."""
     gates = {}
 
-    # Gate 1: Bi-Temporal Leakage Quarantine
+    # Gate 1: Bi-Temporal Leakage Quarantine (fail closed on missing keys)
     g1_ok = (
         warehouse_checks.get("retrospective_rows_with_invented_knowledge", 1) == 0
         and warehouse_checks.get("travel_missing_known_at", 1) == 0
-        and warehouse_checks.get("availability_post_game_rows", 0) == 0
+        and warehouse_checks.get("availability_post_game_rows", 1) == 0
     )
     gates["gate_1_temporal_quarantine"] = {"passed": bool(g1_ok), "details": warehouse_checks}
 
@@ -115,14 +115,14 @@ def run_six_gate_audit(
     else:
         gates["gate_3_beats_elo_oos"] = {"passed": False, "reason": "No evaluation rows"}
 
-    # Gate 4: Probability Calibration (ECE < 0.035)
-    if not eval_df.empty:
+    # Gate 4: Probability Calibration (ECE < 0.035 with minimum sample floor)
+    if not eval_df.empty and len(eval_df) >= 200:
         y = eval_df["home_win"].to_numpy(dtype=float)
         ece = expected_calibration_error(y, eval_df["meta_p_home"].to_numpy())
         brier = brier_score(y, eval_df["meta_p_home"].to_numpy())
-        gates["gate_4_calibration"] = {"passed": bool(ece < 0.035), "ece": ece, "brier": brier}
+        gates["gate_4_calibration"] = {"passed": bool(ece < 0.035), "ece": ece, "brier": brier, "n_games": int(len(eval_df))}
     else:
-        gates["gate_4_calibration"] = {"passed": False}
+        gates["gate_4_calibration"] = {"passed": False, "n_games": int(len(eval_df))}
 
     # Gate 5: OT Mixture Tail Sensitivity (Sharpening A verification)
     g5_ok = not alt_comparison.empty and bool((alt_comparison["mixture_over_gaussian_ratio"] > 1.05).any())
@@ -237,15 +237,24 @@ def run_six_gate_audit(
         },
     }
 
-    # Gate 8: RL State Causality (close_p forbidden in state, train-only scalers)
+    # Gate 8: RL State Causality (close_p forbidden, plus real-trajectory asof dtype parity)
     from nba_pred.self_improve import FORBIDDEN_STATE_COLS, STATE_COLS
 
     overlap = sorted(set(STATE_COLS) & FORBIDDEN_STATE_COLS)
-    g8_ok = len(overlap) == 0 and len(STATE_COLS) >= 10
+    # Also verify pandas datetime as_unit("ns") causality invariant in live environment
+    ns_check_ok = False
+    try:
+        ts_arr = pd.to_datetime(["2026-12-26T10:00:00Z", "2026-12-26T11:00:00Z"], utc=True).dt.as_unit("ns").astype("int64").to_numpy()
+        t_cur_ns = int(pd.Timestamp("2026-12-26T10:00:00Z").as_unit("ns").value)
+        ns_check_ok = int(np.searchsorted(ts_arr, t_cur_ns, side="right") - 1) == 0
+    except Exception:
+        ns_check_ok = False
+    g8_ok = len(overlap) == 0 and len(STATE_COLS) >= 10 and ns_check_ok
     gates["gate_8_rl_state_causality"] = {
         "passed": bool(g8_ok),
         "state_cols": list(STATE_COLS),
         "forbidden_overlap": overlap,
+        "ns_searchsorted_causal": ns_check_ok,
     }
 
     # Gate 9: Ledger Parity & Hash Chain + onebet_unresolved visibility
@@ -268,7 +277,7 @@ def run_six_gate_audit(
     except Exception:
         unresolved_count = -1
     gates["gate_9_ledger_parity"] = {
-        "passed": bool(ledger_check.get("passed", False)),
+        "passed": bool(ledger_check.get("passed", False) and unresolved_count >= 0),
         "ledger": ledger_check,
         "onebet_unresolved_count": unresolved_count,
     }

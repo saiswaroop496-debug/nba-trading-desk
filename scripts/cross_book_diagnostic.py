@@ -25,6 +25,7 @@ if str(ROOT) not in sys.path:
 if str(ROOT / "src") not in sys.path:
     sys.path.insert(0, str(ROOT / "src"))
 
+from nba_lab.reference import normalize_player_name
 from nba_pred.market import devig_power
 from nba_pred.props import build_upcoming_player_snapshots
 
@@ -41,13 +42,7 @@ _PROP_TARGET_MAP = {
 
 
 def _norm_player_name(name: str | None) -> str:
-    if not name:
-        return ""
-    s = str(name).strip()
-    if "," in s:
-        parts = [p.strip() for p in s.split(",", 1)]
-        s = f"{parts[1]} {parts[0]}"
-    return " ".join(s.lower().split())
+    return normalize_player_name(name)
 
 
 def _family(market: str, player_name: str | None) -> str:
@@ -70,8 +65,14 @@ def _pair_devig_book(df: pd.DataFrame, book: str) -> pd.DataFrame:
     if sub.empty:
         return pd.DataFrame()
     sub["player_key"] = sub["player_name"].fillna("")
-    sub["line_key"] = sub["line"].fillna(0.0).round(2)
-    sub = sub.sort_values("known_at").drop_duplicates(
+    sub["line_key"] = pd.to_numeric(sub["line"], errors="coerce")
+    sub = sub[sub["line_key"].notna() | ~sub["market"].astype(str).str.contains("total|spread|player_", case=False, na=False)].copy()
+    sub["line_key"] = sub["line_key"].fillna(0.0).round(2)
+    # Restrict two-way markets to genuine paired opposing sides (exclude milestone '10+'/'15+' one-way props)
+    sel_l = sub["selection"].astype(str).str.lower()
+    is_milestone = sel_l.str.endswith("+")
+    sub = sub[~is_milestone].copy()
+    sub = sub.sort_values("known_at", na_position="first").drop_duplicates(
         subset=["game_id", "market", "period", "player_key", "line_key", "selection"],
         keep="last",
     )
@@ -202,31 +203,54 @@ def run_diagnostic(max_ts_delta_min: float = 15.0, min_ev_raw: float = 0.03) -> 
         ).df()
 
         roster_df = con.execute(
-            "SELECT player_id, full_name, team_id FROM dim_players WHERE is_active = TRUE"
+            """
+            SELECT dp.player_id, dp.full_name, dp.team_id, COALESCE(dp.is_active, FALSE) AS is_active
+            FROM dim_players dp
+            LEFT JOIN dim_teams dt ON dt.team_id = dp.team_id
+            WHERE dp.full_name IS NOT NULL
+              AND COALESCE(dp.player_id, '') NOT LIKE 'espn:%'
+              AND dt.team_id IS NOT NULL
+            ORDER BY COALESCE(dp.is_active, FALSE) DESC, dp.player_id DESC
+            """
         ).df()
         roster_map: dict[str, tuple[str, str]] = {}
+        roster_all_by_name: dict[str, list[tuple[str, str]]] = {}
         for r in roster_df.itertuples():
-            if r.full_name and r.team_id:
-                roster_map[_norm_player_name(r.full_name)] = (str(r.player_id), str(r.team_id))
+            nm = _norm_player_name(r.full_name)
+            if not nm or not r.team_id:
+                continue
+            entry = (str(r.player_id), str(r.team_id))
+            roster_all_by_name.setdefault(nm, []).append(entry)
+            if nm not in roster_map and bool(r.is_active):
+                roster_map[nm] = entry
+        for nm, cands in roster_all_by_name.items():
+            if nm not in roster_map and cands:
+                roster_map[nm] = cands[0]
 
         gids_in_q = sorted(qdf["game_id"].dropna().astype(str).unique().tolist())
         injury_map: dict[tuple[str, str], str] = {}
+        injury_name_map: dict[tuple[str, str], str] = {}
         if gids_in_q:
             ph = ", ".join(["?"] * len(gids_in_q))
             inj_df = con.execute(
                 f"""
                 WITH latest AS (
-                    SELECT game_id, player_id, LOWER(status) AS status,
-                           ROW_NUMBER() OVER (PARTITION BY game_id, player_id ORDER BY known_at DESC, record_id) AS rn
-                    FROM availability
-                    WHERE game_id IN ({ph}) AND known_at IS NOT NULL
+                    SELECT a.game_id, a.player_id, dp.full_name, LOWER(a.status) AS status,
+                           ROW_NUMBER() OVER (PARTITION BY a.game_id, a.player_id ORDER BY a.known_at DESC, a.record_id) AS rn
+                    FROM availability a
+                    LEFT JOIN dim_players dp ON dp.player_id = a.player_id
+                    WHERE a.game_id IN ({ph}) AND a.known_at IS NOT NULL
                 )
-                SELECT game_id, player_id, status FROM latest WHERE rn = 1
+                SELECT game_id, player_id, full_name, status FROM latest WHERE rn = 1
                 """,
                 gids_in_q,
             ).df()
             for r in inj_df.itertuples():
                 injury_map[(str(r.game_id), str(r.player_id))] = str(r.status)
+                raw_nm = str(r.player_id).split(":", 1)[1] if str(r.player_id).startswith("espn:") else (r.full_name or "")
+                nrm = _norm_player_name(raw_nm)
+                if nrm:
+                    injury_name_map[(str(r.game_id), nrm)] = str(r.status)
     finally:
         con.close()
 
@@ -291,13 +315,15 @@ def run_diagnostic(max_ts_delta_min: float = 15.0, min_ev_raw: float = 0.03) -> 
         injury_flagged = False
         pid: str | None = None
         if fam == "props":
-            match_p = roster_map.get(_norm_player_name(pkey))
+            nkey = _norm_player_name(pkey)
+            candidates = roster_all_by_name.get(nkey, [])
+            match_p = next((c for c in candidates if c[1] in game_teams), roster_map.get(nkey))
             if match_p is None or match_p[1] not in game_teams:
                 roster_ok = False
                 filter_counts["roster_mismatch"] += 1
             else:
                 pid = match_p[0]
-                st = injury_map.get((gid, pid))
+                st = injury_map.get((gid, pid)) or injury_name_map.get((gid, nkey))
                 injury_status = st
                 if st and any(tok in st for tok in _INJURY_STATUSES):
                     injury_flagged = True

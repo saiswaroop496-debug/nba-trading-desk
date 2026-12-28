@@ -116,8 +116,11 @@
       border-radius: 8px;
       padding: 10px 12px;
     }
-    .kpi .lbl { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.4px; }
+    .kpi .lbl, .kpi .label { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.4px; }
     .kpi .val { font-size: 18px; font-weight: 700; margin-top: 4px; color: #fff; }
+    .kpi .val.good, .kpi .val.ok { color: #56d364; }
+    .kpi .val.warn { color: #e3b341; }
+    .kpi .val.bad { color: #ff7b72; }
     .kpi .sub { font-size: 11px; color: var(--muted); margin-top: 2px; }
 
     table { width: 100%; border-collapse: collapse; font-size: 12px; }
@@ -419,7 +422,7 @@
         <h2>Empirical Bayes With/Without Star Elasticity Explorer</h2>
         <div class="form-grid">
           <div class="field"><label>NBA Team</label><select id="el_team_sel" onchange="loadTeamPlayersForElasticity()"></select></div>
-          <div class="field"><label>Before Date (ASOF PIT)</label><input id="el_before" type="date" value="2026-12-01"/></div>
+          <div class="field"><label>Before Date (ASOF PIT)</label><input id="el_before" type="date" value=""/></div>
           <div class="field"><label>Min Season</label><input id="el_season" type="number" value="2024" min="2019" max="2027"/></div>
           <div class="field"><label>Shrinkage K</label><input id="el_k" type="number" value="15" min="1" max="100"/></div>
         </div>
@@ -440,7 +443,7 @@
           <div class="form-grid">
             <div class="field"><label>Slate Game Preset</label><select id="pb_slate_sel" onchange="applySlateToBet()"></select></div>
             <div class="field"><label>Game ID</label><input id="pb_gid" type="text" placeholder="0022600312"/></div>
-            <div class="field"><label>Exchange</label><select id="pb_exch"><option value="kalshi">kalshi</option><option value="polymarket">polymarket</option><option value="betfair">betfair</option><option value="manual">manual</option></select></div>
+            <div class="field"><label>Exchange</label><select id="pb_exch"><option value="kalshi">kalshi</option><option value="polymarket">polymarket</option></select></div>
             <div class="field"><label>Market</label><select id="pb_mkt"><option value="h2h">h2h</option><option value="totals">totals</option></select></div>
             <div class="field"><label>Selection</label><select id="pb_sel"><option value="home">home</option><option value="away">away</option><option value="over">over</option><option value="under">under</option></select></div>
             <div class="field"><label>Line (totals)</label><input id="pb_line" type="number" step="0.5" placeholder="blank for h2h"/></div>
@@ -597,7 +600,7 @@
 
       <div class="card">
         <h2>
-          <span>Gate 7b Real-PBP OT Calibration by Margin Bucket (1,661 Games / 18,545 States)</span>
+          <span id="g7b_real_title">Gate 7b Real-PBP OT Calibration by Margin Bucket</span>
           <span class="badge ok" id="g7b_real_badge">Loading...</span>
         </h2>
         <div class="table-wrap" id="g7b_real_wrap">Loading...</div>
@@ -681,6 +684,24 @@ function _staticRandNorm(rng) {
   return Math.sqrt(-2.0 * Math.log(u1)) * Math.cos(2.0 * Math.PI * u2);
 }
 
+function _normTxt(v) {
+  return String(v || '').normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+}
+
+function _normPlayerName(v) {
+  let s = _normTxt(v).trim();
+  if (s.includes(',')) {
+    const parts = s.split(',');
+    s = parts.slice(1).join(' ').trim() + ' ' + parts[0].trim();
+  }
+  s = s.replace(/[.']/g, ' ').replace(/\u2019/g, '').replace(/-/g, ' ');
+  const toks = s.split(/\s+/).filter(Boolean);
+  if (toks.length && /^(jr|sr|ii|iii|iv|v)$/.test(toks[toks.length - 1])) toks.pop();
+  const aliases = { alexandre: 'alex', nicolas: 'nic', cameron: 'cam', benjamin: 'ben', carlton: 'bub' };
+  if (toks.length && aliases[toks[0]]) toks[0] = aliases[toks[0]];
+  return toks.join(' ');
+}
+
 function _staticPoisson(rng, lam) {
   const L = Math.max(0.0, Number(lam) || 0.0);
   if (L <= 0) return 0;
@@ -693,18 +714,54 @@ function _staticPoisson(rng, lam) {
   return Math.max(0, Math.round(L + Math.sqrt(L) * _staticRandNorm(rng)));
 }
 
-function _staticVenueEffComm(exchange, priceProb) {
+function _staticGamma(rng, shape, scale) {
+  const a = Number(shape), sc = Math.max(1e-9, Number(scale));
+  if (!(a > 0)) return 0;
+  if (a < 1) {
+    const u = Math.max(1e-12, rng());
+    return _staticGamma(rng, a + 1.0, sc) * Math.pow(u, 1.0 / a);
+  }
+  const d = a - 1.0 / 3.0;
+  const c = 1.0 / Math.sqrt(9.0 * d);
+  for (;;) {
+    const x = _staticRandNorm(rng);
+    let v = 1.0 + c * x;
+    if (v <= 0) continue;
+    v = v * v * v;
+    const u = Math.max(1e-12, rng());
+    if (u < 1.0 - 0.0331 * x * x * x * x) return d * v * sc;
+    if (Math.log(u) < 0.5 * x * x + d * (1.0 - v + Math.log(v))) return d * v * sc;
+  }
+}
+
+function _staticNegBin(rng, mean, overdisp) {
+  const lam = Math.max(0.01, Number(mean) || 0.01);
+  const od = Math.max(1e-6, Number(overdisp) || 0.14);
+  const shape = 1.0 / od;
+  const gammaRate = _staticGamma(rng, shape, lam / shape);
+  return _staticPoisson(rng, gammaRate);
+}
+
+function _staticFeePerContract(exchange, priceProb) {
   const p = Math.min(0.999999, Math.max(1e-6, Number(priceProb) || 0.5));
   const v = String(exchange || 'kalshi').trim().toLowerCase();
   const coeff = (v === 'polymarket' || v === 'poly') ? 0.05 : 0.07;
-  return coeff * (1.0 - p);
+  return coeff * p * (1.0 - p);
+}
+
+function _staticVenueEffComm(exchange, priceProb) {
+  const p = Math.min(0.999999, Math.max(1e-6, Number(priceProb) || 0.5));
+  return _staticFeePerContract(exchange, p) / p;
 }
 
 function _staticDevigPower(req) {
   let pa, pb;
   const amToProb = am => {
     const o = Number(am);
-    const dec = o > 0 ? 1 + o / 100 : 1 + 100 / Math.max(1e-6, Math.abs(o));
+    if (!Number.isFinite(o) || (o > -100 && o < 100)) {
+      throw new Error(`Invalid American odds ${am}; must be <= -100 or >= +100`);
+    }
+    const dec = o > 0 ? 1 + o / 100 : 1 + 100 / Math.abs(o);
     return 1 / Math.max(1.0001, dec);
   };
   if (req.american_a != null && req.american_b != null) {
@@ -716,14 +773,18 @@ function _staticDevigPower(req) {
   } else {
     throw new Error('Provide either prob_a/prob_b or american_a/american_b');
   }
+  pa = Math.min(0.9999, Math.max(1e-5, pa));
+  pb = Math.min(0.9999, Math.max(1e-5, pb));
   let fairA, fairB;
   const sum = pa + pb;
-  if (sum <= 1.0 + 1e-9) {
+  if (Math.abs(sum - 1.0) < 1e-9) {
+    fairA = pa; fairB = pb;
+  } else if (sum < 1.0) {
     fairA = pa / Math.max(sum, 1e-9);
     fairB = pb / Math.max(sum, 1e-9);
   } else {
-    let lo = 0.05, hi = 5.0;
-    for (let i = 0; i < 60; i++) {
+    let lo = 1.0, hi = 20.0;
+    for (let i = 0; i < 64; i++) {
       const mid = 0.5 * (lo + hi);
       if (Math.pow(pa, mid) + Math.pow(pb, mid) > 1.0) lo = mid; else hi = mid;
     }
@@ -745,24 +806,31 @@ function _staticKellyPreview(req) {
   const price = Math.min(0.999, Math.max(0.001, Number(req.price_prob)));
   const bankroll = Math.max(1.0, Number(req.bankroll ?? 10000));
   const dis = Math.max(0.0, Number(req.disagreement ?? 0.0));
-  const effComm = _staticVenueEffComm(req.exchange, price);
-  const netWin = (1.0 - price) * (1.0 - effComm);
-  const ev = fair * netWin - (1.0 - fair) * price;
-  const fullKelly = netWin > 0 ? Math.max(0.0, ev / netWin) : 0.0;
-  const disPenalty = Math.max(0.0, 1.0 - 2.5 * dis);
-  const rawFrac = 0.25 * fullKelly * disPenalty;
-  const stakeFrac = ev > 0.005 ? Math.min(0.015, Math.max(0.0, rawFrac)) : 0.0;
-  const approved = stakeFrac > 0;
+  if (!Number.isFinite(fair) || !Number.isFinite(price) || !Number.isFinite(dis)) {
+    return { stake_fraction: 0, ev_effective: 0, full_kelly: 0, approved: false, reason: 'INVALID_NONFINITE_INPUT', stake_usd: 0 };
+  }
+  if (dis > 0.65) {
+    return { stake_fraction: 0, ev_effective: 0, full_kelly: 0, approved: false, reason: `ABSTAIN: ensemble disagreement ${dis.toFixed(3)} > 0.650`, stake_usd: 0 };
+  }
+  const fpc = _staticFeePerContract(req.exchange, price);
+  const effComm = fpc / price;
+  const ev = (fair - price) - fpc;
+  const netWin = 1.0 - price;
+  const fullKelly = netWin > 0 && ev >= 0.01 ? Math.max(0.0, ev / Math.max(netWin - fpc, 1e-6)) : 0.0;
+  const rawFrac = 0.25 * fullKelly;
+  const stakeFrac = ev >= 0.01 ? Math.min(0.015, Math.max(0.0, rawFrac)) : 0.0;
+  const approved = stakeFrac > 1e-4;
   return {
-    stake_fraction: Number(stakeFrac.toFixed(6)),
+    stake_fraction: approved ? Number(stakeFrac.toFixed(6)) : 0.0,
     ev_effective: Number(ev.toFixed(6)),
     full_kelly: Number(fullKelly.toFixed(6)),
     approved,
-    reason: approved ? 'APPROVED' : (ev <= 0.005 ? 'NEGATIVE_OR_THIN_EV' : 'BLOCKED_DISAGREEMENT'),
-    fee_model: String(req.exchange || '').toLowerCase().startsWith('poly') ? 'polymarket_v3' : 'kalshi_nonlinear_v1',
+    reason: approved ? 'APPROVED' : (ev < 0.01 ? `NO_EDGE: ev_eff ${ev.toFixed(4)} < 0.0100` : 'SAME_GAME_CAP_REACHED'),
+    fee_model: ['polymarket', 'poly'].includes(String(req.exchange || '').trim().toLowerCase()) ? 'polymarket_v3' : 'kalshi_nonlinear_v1',
     effective_commission_rate: Number(effComm.toFixed(6)),
+    fee_per_contract: Number(fpc.toFixed(6)),
     same_game_used: 0.0,
-    stake_usd: Number((stakeFrac * bankroll).toFixed(2)),
+    stake_usd: approved ? Number((stakeFrac * bankroll).toFixed(2)) : 0.0,
     engine: 'client_side_kelly_cloud',
   };
 }
@@ -919,10 +987,10 @@ function _staticSimProp(req) {
   const pmf = { pts: [], reb: [], ast: [], fg3m: [], pra: [], minutes: [] };
   for (let i = 0; i < nSims; i++) {
     const m = Math.min(53.0, Math.max(0.0, rawMin[i] - cliffCut[i] + meanCliff + otBon[i] - meanOtBon));
-    const pts = _staticPoisson(rng, Math.max(0.01, ptsRate * m));
-    const reb = _staticPoisson(rng, Math.max(0.01, rebRate * m));
-    const ast = _staticPoisson(rng, Math.max(0.01, astRate * m));
-    const fg3m = _staticPoisson(rng, Math.max(0.01, fg3Rate * m));
+    const pts = _staticNegBin(rng, ptsRate * m, 0.14);
+    const reb = _staticNegBin(rng, rebRate * m, 0.18);
+    const ast = _staticNegBin(rng, astRate * m, 0.22);
+    const fg3m = _staticNegBin(rng, fg3Rate * m, 0.25);
     pmf.minutes.push(m); pmf.pts.push(pts); pmf.reb.push(reb); pmf.ast.push(ast); pmf.fg3m.push(fg3m); pmf.pra.push(pts + reb + ast);
   }
   const stat = req.stat || 'pts';
@@ -1025,13 +1093,20 @@ async function apiJson(url, opts) {
     const res = await fetch(mapped + '?v=' + Date.now());
     if (!res.ok) return {};
     let data = await res.json();
-    if (path === '/api/players' && Array.isArray(data) && qs) {
+  if (path === '/api/players' && Array.isArray(data) && qs) {
       const sp = new URLSearchParams(qs);
       const tid = (sp.get('team_id') || '').trim();
-      const q = (sp.get('q') || '').trim().toLowerCase();
+      const q = (sp.get('q') || '').trim();
+      const qFold = _normTxt(q);
+      const qNorm = _normPlayerName(q);
       const lim = Math.min(1200, Math.max(1, Number(sp.get('limit') || 60)));
       if (tid) data = data.filter(r => String(r.team_id || '') === tid);
-      if (q) data = data.filter(r => String(r.player_name || '').toLowerCase().includes(q));
+      if (qFold) {
+        data = data.filter(r => {
+          const nm = String(r.player_name || '');
+          return _normTxt(nm).includes(qFold) || (qNorm && _normPlayerName(nm).includes(qNorm));
+        });
+      }
       data = data.slice(0, lim);
     }
     return data;
@@ -1040,7 +1115,12 @@ async function apiJson(url, opts) {
   const txt = await res.text();
   let data;
   try { data = JSON.parse(txt); } catch { data = { error: txt }; }
-  if (!res.ok) throw new Error(data.detail || data.error || `HTTP ${res.status}`);
+  if (!res.ok) {
+    const det = data && data.detail != null
+      ? (typeof data.detail === 'object' ? (data.detail.message || JSON.stringify(data.detail)) : String(data.detail))
+      : (data && data.error ? String(data.error) : `HTTP ${res.status}`);
+    throw new Error(det);
+  }
   return data;
 }
 
@@ -1147,6 +1227,11 @@ setInterval(updateIstClock, 30000);
 
 async function initAll() {
   updateIstClock();
+  const elB = document.getElementById('el_before');
+  if (elB && !elB.value) {
+    elB.value = new Date().toLocaleDateString('en-CA', { timeZone: 'America/New_York' });
+  }
+  STATE.slateFilter = 'AUTO';
   try {
     await Promise.all([loadSummary(), loadSlate(), verifySchedule(false), loadSelfImprove(), loadLedger(), loadLiveGames(), loadTeams(), searchPlayersForProp(), loadOps(), loadPinnacleBenchmarks()]);
     if (window.STATIC_CLOUD_MODE) {
@@ -1168,7 +1253,9 @@ async function initAll() {
 /* ---------- TAB 1: SLATE (IST + ET) ---------- */
 function parseUtcDate(isoStr) {
   if (!isoStr) return null;
-  const d = new Date(String(isoStr).replace(' ', 'T'));
+  let s = String(isoStr).trim().replace(' ', 'T');
+  if (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(s) && !/[zZ]|[+-]\d{2}:?\d{2}$/.test(s)) s += 'Z';
+  const d = new Date(s);
   return isNaN(d.getTime()) ? null : d;
 }
 
@@ -1183,9 +1270,7 @@ function getGameDayKey(r) {
 
 function getTodayTomorrowInMode() {
   const tz = STATE.tzMode === 'IST' ? 'Asia/Kolkata' : 'America/New_York';
-  const today = (STATE.tzMode === 'ET' && STATE.scheduleVerify?.et_today)
-    ? STATE.scheduleVerify.et_today
-    : new Date().toLocaleDateString('en-CA', { timeZone: tz });
+  const today = new Date().toLocaleDateString('en-CA', { timeZone: tz });
   const dObj = new Date(today + 'T12:00:00Z');
   const tomorrow = new Date(dObj.getTime() + 86400000).toISOString().slice(0, 10);
   return { today, tomorrow };
@@ -1247,10 +1332,44 @@ function dateLabelBadge(gd) {
 async function verifySchedule(expandBox = false) {
   const pill = document.getElementById('sched_verify_pill');
   try {
-    const res = await apiJson('/api/schedule-verify');
+    let res = await apiJson('/api/schedule-verify');
+    if (res && res.espn_checked === false && expandBox && window.STATIC_CLOUD_MODE) {
+      // Optionally cross-check live ESPN schedule directly from browser when requested
+      const espnDates = [];
+      let allLiveOk = true;
+      for (const dc of (res.dates || [])) {
+        try {
+          const er = await fetch(`https://site.api.espn.com/apis/site/v2/sports/basketball/nba/scoreboard?dates=${dc.et_date.replaceAll('-', '')}&_t=${Date.now()}`);
+          const ed = await er.json();
+          const pairs = new Set();
+          for (const ev of (ed.events || [])) {
+            const comps = ((ev.competitions || [])[0] || {}).competitors || [];
+            const h = comps.find(c => c.homeAway === 'home');
+            const a = comps.find(c => c.homeAway === 'away');
+            if (h && a) pairs.add(`${normNbaAbbr(a.team?.abbreviation)}@${normNbaAbbr(h.team?.abbreviation)}`);
+          }
+          const dbPairs = new Set((dc.games || []).map(g => {
+            const am = (g.away || '').match(/\(([A-Z]+)\)/);
+            const hm = (g.home || '').match(/\(([A-Z]+)\)/);
+            return `${normNbaAbbr(am?.[1] || '')}@${normNbaAbbr(hm?.[1] || '')}`;
+          }));
+          const matched = Array.from(dbPairs).filter(k => pairs.has(k)).length;
+          const exact = dbPairs.size === pairs.size && matched === dbPairs.size;
+          if (!exact) allLiveOk = false;
+          espnDates.push({ ...dc, espn_count: pairs.size, matched_count: matched, exact_match: exact, espn_error: null });
+        } catch (e2) {
+          allLiveOk = false;
+          espnDates.push({ ...dc, espn_error: String(e2) });
+        }
+      }
+      res = { espn_checked: true, all_matched: allLiveOk, source: 'browser_live_espn', et_today: res.et_today, dates: espnDates };
+    }
     STATE.scheduleVerify = res;
     const parts = (res.dates || []).map(d => `${d.et_date.slice(5)}: ${d.matched_count}/${d.espn_count ?? d.db_count}`);
-    if (res.all_matched) {
+    if (res.espn_checked === false) {
+      pill.textContent = `Cloud Snapshot (${parts.join(' · ')})`;
+      pill.className = 'badge info';
+    } else if (res.all_matched) {
       pill.textContent = `Schedule Verified vs ESPN (${parts.join(' · ')})`;
       pill.className = 'badge ok';
     } else {
@@ -1262,7 +1381,10 @@ async function verifySchedule(expandBox = false) {
       box.style.display = box.style.display === 'none' ? 'block' : 'none';
       document.getElementById('sched_verify_pre').textContent = JSON.stringify(res, null, 2);
     }
-    if (STATE.slate.length) renderSlateTable();
+    if (STATE.slate.length) {
+      renderSlateFilters();
+      renderSlateTable();
+    }
   } catch (e) {
     pill.textContent = 'Schedule Verify Offline';
     pill.className = 'badge warn';
@@ -1485,7 +1607,7 @@ function selectSlateGame(idx) {
 
 function renderSlateSelects() {
   const opts = ['<option value="">-- Select Game --</option>']
-    .concat(STATE.slate.map((r, i) => `<option value="${i}">${esc(r.away_name || r.away_abbr)} @ ${esc(r.home_name || r.home_abbr)} (${esc(r.game_date)})</option>`))
+    .concat(STATE.slate.map((r, i) => `<option value="${i}">${esc(r.away_name || r.away_abbr)} @ ${esc(r.home_name || r.home_abbr)} (${esc(getGameDayKey(r))})</option>`))
     .join('');
   ['live_slate_sel', 'sim_slate_sel', 'pb_slate_sel'].forEach(id => {
     const el = document.getElementById(id);
@@ -1551,16 +1673,26 @@ function _parseClockSec(clockStr) {
   return Math.max(0, parseFloat(s) || 0);
 }
 function _makerQuotes(fairP, halfSpread, comm, advBuf) {
-  const edgeBuf = halfSpread + comm * Math.min(fairP, 1 - fairP) + advBuf;
+  const p = Math.min(0.99, Math.max(0.01, Number(fairP)));
+  const edgeBuf = halfSpread + advBuf + comm * p * (1 - p);
   return [
-    Number(_clipProb(fairP - edgeBuf).toFixed(3)),
-    Number(_clipProb(fairP + edgeBuf).toFixed(3)),
+    Number(Math.min(0.98, Math.max(0.01, p - edgeBuf)).toFixed(3)),
+    Number(Math.min(0.99, Math.max(0.02, p + edgeBuf)).toFixed(3)),
   ];
+}
+
+function _condHomeReg(expM, sdRemM) {
+  const pH = _normCdf((expM - 0.5) / sdRemM);
+  const pA = _normCdf((-0.5 - expM) / sdRemM);
+  const den = pH + pA;
+  if (den <= 1e-12) return Math.abs(expM) < 1e-9 ? 0.5 : (expM > 0 ? 1.0 : 0.0);
+  return pH / den;
 }
 
 function computeLivePriceJS(params) {
   const period = Number(params.period);
-  const clockSec = Number(params.clock_sec);
+  const rawClk = Number(params.clock_sec);
+  const clockSec = Math.min(period > 4 ? 300 : 720, Math.max(0, Number.isFinite(rawClk) ? rawClk : 0));
   const homeScore = Number(params.home_score);
   const awayScore = Number(params.away_score);
   const preMargin = Number(params.pre_margin);
@@ -1583,16 +1715,19 @@ function computeLivePriceJS(params) {
     if (otFrac === 0) {
       pHome = curM > 0 ? 1 : (curM < 0 ? 0 : pHomeOt);
       expM = curM;
-      expT = curT + (curM !== 0 ? 0 : ot1Mean);
+      expT = curT + (curM !== 0 ? 0 : expOtPts);
       line = params.target_total_line != null ? Number(params.target_total_line) : Math.round(expT * 2) / 2;
-      pOver = curM !== 0 ? (curT > line ? 1 : 0) : _clipProb(1 - _normCdf((line - expT) / ot1Std));
+      pOver = curM !== 0 ? (curT > line ? 1 : (curT === line ? 0.5 : 0)) : _clipProb(
+        (1 - ot2Share) * (1 - _normCdf((line - (curT + ot1Mean)) / ot1Std)) +
+        ot2Share * (1 - _normCdf((line - (curT + ot2Mean)) / ot2Std))
+      );
       pOt = 1;
     } else {
       const muRemM = (preMargin / 48) * 5 * otFrac;
       const sdRemM = Math.max(0.35, (preSigM / Math.sqrt(48 / 5)) * Math.sqrt(otFrac));
       expM = curM + muRemM;
-      const p2ot = Math.min(0.30, Math.max(0.01, 1.6 * _normPdf(expM / sdRemM) / Math.max(sdRemM, 0.6)));
-      pHome = _clipProb((1 - p2ot) * _normCdf((expM - 0.5) / sdRemM) + p2ot * pHomeOt);
+      const p2ot = Math.min(0.30, Math.max(0.0, 1.6 * _normPdf(expM / sdRemM) / Math.max(sdRemM, 0.6)));
+      pHome = _clipProb((1 - p2ot) * _condHomeReg(expM, sdRemM) + p2ot * pHomeOt);
       const muRemT = ot1Mean * otFrac;
       const sdRemT = Math.max(0.4, ot1Std * Math.sqrt(otFrac));
       expT = curT + muRemT + p2ot * ot1Mean;
@@ -1609,7 +1744,7 @@ function computeLivePriceJS(params) {
     expM = curM;
     expT = curT + pOt * expOtPts;
     line = params.target_total_line != null ? Number(params.target_total_line) : Math.round(expT * 2) / 2;
-    pOver = pOt === 0 ? (curT > line ? 1 : 0) : _clipProb(
+    pOver = pOt === 0 ? (curT > line ? 1 : (curT === line ? 0.5 : 0)) : _clipProb(
       (1 - ot2Share) * (1 - _normCdf((line - (curT + ot1Mean)) / ot1Std)) +
       ot2Share * (1 - _normCdf((line - (curT + ot2Mean)) / ot2Std))
     );
@@ -1617,8 +1752,8 @@ function computeLivePriceJS(params) {
     const muRemM = preMargin * fracRem;
     const sdRemM = Math.max(0.35, preSigM * Math.sqrt(fracRem));
     expM = curM + muRemM;
-    pOt = Math.min(0.48, Math.max(0.002, 1.85 * _normPdf(expM / sdRemM) / Math.max(sdRemM, 0.8)));
-    pHome = _clipProb((1 - pOt) * _normCdf((expM - 0.5) / sdRemM) + pOt * pHomeOt);
+    pOt = Math.min(0.48, Math.max(0.0, 1.85 * _normPdf(expM / sdRemM) / Math.max(sdRemM, 0.8)));
+    pHome = _clipProb((1 - pOt) * _condHomeReg(expM, sdRemM) + pOt * pHomeOt);
     const muRemT = preTotal * fracRem;
     const sdRemT = Math.max(0.5, preSigT * Math.sqrt(fracRem));
     expT = curT + muRemT + pOt * expOtPts;
@@ -1630,17 +1765,16 @@ function computeLivePriceJS(params) {
   }
 
   const inClutch3m = period === 4 && clockSec > 0 && clockSec <= 180;
-  const inClutch2m = period === 4 && clockSec > 0 && clockSec <= 120;
-  const quoteSafe = Boolean(isBreak && !inClutch2m);
-  const halfSpread = quoteSafe ? 0.012 : 0.035;
-  const advBuf = quoteSafe ? 0.005 : 0.025;
+  const inOtActive = period > 4 && clockSec > 0 && clockSec <= 180;
+  const clutchUnknown = inClutch3m || inOtActive;
+  const quoteSafe = Boolean(!clutchUnknown && (isBreak || remMin === 48));
+  const halfSpread = 0.012;
+  const advBuf = clutchUnknown ? 0.06 : (isBreak ? 0.005 : 0.035);
   const [hBid, hAsk] = _makerQuotes(pHome, halfSpread, comm, advBuf);
   const [oBid, oAsk] = _makerQuotes(pOver, halfSpread, comm, advBuf);
-  const note = inClutch2m
-    ? 'CLUTCH <2:00 Q4: live possession unknown — quotes widened (dead-ball only)'
-    : (inClutch3m
-      ? 'CLUTCH <3:00 Q4: policy zone (live possession unknown — exercise caution)'
-      : (isBreak ? 'Stoppage/break — safe maker quoting' : 'Live clock active — quotes widened for latency'));
+  const note = clutchUnknown
+    ? 'ABSTAIN/WIDE: CLUTCH <3:00 Q4/OT with unknown possession/fouls'
+    : (quoteSafe ? 'SAFE (break/pregame passive)' : 'WIDENED (active clock free-feed latency risk)');
 
   const out = {
     engine: window.STATIC_CLOUD_MODE ? 'client_side_m4_cloud' : 'fastapi_m4',
@@ -1659,12 +1793,12 @@ function computeLivePriceJS(params) {
   };
   if (params.market_price_home != null && params.market_price_home !== '') {
     const mp = Number(params.market_price_home);
-    const ev = pHome - mp - 0.07 * mp * (1 - mp);
+    const ev = pHome * (1 - mp) * (1 - comm) - (1 - pHome) * mp;
     out.edge_home_after_fee = Number(ev.toFixed(4));
   }
   if (params.market_price_over != null && params.market_price_over !== '') {
     const mp = Number(params.market_price_over);
-    const ev = pOver - mp - 0.07 * mp * (1 - mp);
+    const ev = pOver * (1 - mp) * (1 - comm) - (1 - pOver) * mp;
     out.edge_over_after_fee = Number(ev.toFixed(4));
   }
   return out;
@@ -1691,12 +1825,15 @@ function normNbaAbbr(abbr) {
   return ESPN_ABBR_MAP[u] || u;
 }
 
-function findSlateMatch(awayAbbr, homeAbbr) {
+function findSlateMatch(awayAbbr, homeAbbr, evDateIso) {
   const a = normNbaAbbr(awayAbbr);
   const h = normNbaAbbr(homeAbbr);
-  return STATE.slate.find(r =>
-    normNbaAbbr(r.away_abbr) === a && normNbaAbbr(r.home_abbr) === h
-  ) || null;
+  const candidates = STATE.slate.filter(r => normNbaAbbr(r.away_abbr) === a && normNbaAbbr(r.home_abbr) === h);
+  if (!candidates.length) return null;
+  if (candidates.length === 1 || !evDateIso) return candidates[0];
+  const d = new Date(String(evDateIso));
+  const etStr = !isNaN(d.getTime()) ? d.toLocaleDateString('en-CA', { timeZone: 'America/New_York' }) : String(evDateIso).slice(0, 10);
+  return candidates.find(r => r.game_date === etStr) || candidates[0];
 }
 
 async function fetchLiveEspnScoreboard() {
@@ -1719,7 +1856,7 @@ async function fetchLiveEspnScoreboard() {
     const label = state === 'in' ? 'LIVE' : (state === 'post' ? 'FINAL' : 'PREGAME');
     const period = Number((ev.status && ev.status.period) || 0);
     const clockStr = (ev.status && ev.status.displayClock) || '12:00';
-    const sl = findSlateMatch(aAbbr, hAbbr);
+    const sl = findSlateMatch(aAbbr, hAbbr, ev.date);
     return {
       game_id: sl ? sl.game_id : String(ev.id || ''),
       game_date: String(ev.date || '').slice(0, 10),
@@ -1936,7 +2073,16 @@ function applyPlayerToProp() {
   document.getElementById('prop_ast_pm').value = p.ast_pm || 0.15;
   document.getElementById('prop_fg3_pm').value = p.fg3m_pm || 0.06;
   document.getElementById('prop_pf_pm').value = p.pf_pm || 0.06;
-  document.getElementById('prop_line').value = (Math.round((p.avg_pts || 15) * 2) / 2 - 0.5).toFixed(1);
+  const selStat = (document.getElementById('prop_stat').value || 'pts').toLowerCase();
+  const baseMap = {
+    pts: p.avg_pts || 15,
+    reb: p.avg_reb || 5,
+    ast: p.avg_ast || 4,
+    pra: (Number(p.avg_pts || 0) + Number(p.avg_reb || 0) + Number(p.avg_ast || 0)) || 24,
+    minutes: p.avg_min || 30,
+    fg3m: ((p.fg3m_pm || 0.06) * (p.avg_min || 30)) || 2.0,
+  };
+  document.getElementById('prop_line').value = (Math.round(Number(baseMap[selStat] || 15) * 2) / 2 - 0.5).toFixed(1);
 }
 
 async function runPropSim() {
@@ -2019,8 +2165,12 @@ async function runElasticityQuery() {
     min_season: document.getElementById('el_season').value,
     shrinkage_k: document.getElementById('el_k').value,
   });
-  const rows = await apiJson('/api/elasticity?' + q.toString());
   const wrap = document.getElementById('el_out_wrap');
+  if (window.STATIC_CLOUD_MODE) {
+    wrap.innerHTML = '<div style="padding:12px" class="muted">With/Without Elasticity queries historical player logs in local DuckDB (run locally or inspect Slate tab precomputed injury triggers).</div>';
+    return;
+  }
+  const rows = await apiJson('/api/elasticity?' + q.toString());
   if (!rows.length) { wrap.innerHTML = '<div style="padding:12px">Insufficient with/without game sample (&lt; 2 absent games or &lt; 3 present games).</div>'; return; }
   let html = '<table><tr><th>Player</th><th>N With</th><th>N W/O</th><th>Base Min</th><th>ΔMin (Shrunk)</th><th>ΔPTS/min</th><th>ΔAST/min</th><th>Est ΔPTS</th></tr>';
   for (const r of rows) {
@@ -2089,22 +2239,27 @@ async function runDevig() {
 
 async function loadLedger() {
   const l = await apiJson('/api/ledger');
-  STATE.ledger = l;
-  document.getElementById('hdr_phaseb').textContent = `Phase B: ${l.settled_bets}/300`;
+  STATE.ledger = l || {};
+  const settledBets = Number(l.settled_bets ?? 0);
+  const totalBets = Number(l.total_bets ?? 0);
+  const totalStaked = Number(l.total_staked ?? 0);
+  const realizedPnl = Number(l.realized_pnl ?? 0);
+  const roiPct = (Number(l.roi ?? 0) * 100).toFixed(2);
+  document.getElementById('hdr_phaseb').textContent = `Phase B: ${settledBets}/300`;
   const pnlEl = document.getElementById('hdr_pnl');
-  pnlEl.textContent = `PnL: $${l.realized_pnl} (${(l.roi*100).toFixed(2)}%)`;
-  pnlEl.className = 'badge ' + (l.realized_pnl >= 0 ? 'ok' : 'bad');
+  pnlEl.textContent = `PnL: $${realizedPnl} (${roiPct}%)`;
+  pnlEl.className = 'badge ' + (realizedPnl >= 0 ? 'ok' : 'bad');
 
   document.getElementById('ledger_kpis').innerHTML = [
-    ['Total Paper Bets', l.total_bets, 'orders + fills'],
-    ['Settled Bets', l.settled_bets, 'vs team_game_logs'],
-    ['Total Staked', `$${l.total_staked}`, '0.25× Kelly capped'],
-    ['Realized PnL', `$${l.realized_pnl}`, `ROI ${(l.roi*100).toFixed(2)}%`],
+    ['Total Paper Bets', totalBets, 'orders + fills'],
+    ['Settled Bets', settledBets, 'vs team_game_logs'],
+    ['Total Staked', `$${totalStaked}`, '0.25× Kelly capped'],
+    ['Realized PnL', `$${realizedPnl}`, `ROI ${roiPct}%`],
   ].map(([lbl,v,s]) => `<div class="kpi"><div class="lbl">${lbl}</div><div class="val">${v}</div><div class="sub">${s}</div></div>`).join('');
 
-  const pct = Math.min(100, (l.settled_bets / 300) * 100).toFixed(1);
-  const snapNote = l.snapshot_taken_at ? ` · Ledger snapshot: ${l.snapshot_taken_at}` : '';
-  document.getElementById('phaseb_lbl').textContent = `${l.settled_bets} / 300 settled (${pct}%)${snapNote}`;
+  const pct = Math.min(100, (settledBets / 300) * 100).toFixed(1);
+  const snapNote = l.snapshot_taken_at ? ` · Ledger snapshot: ${esc(l.snapshot_taken_at)}` : '';
+  document.getElementById('phaseb_lbl').textContent = `${settledBets} / 300 settled (${pct}%)${snapNote}`;
   document.getElementById('phaseb_bar').style.width = `${pct}%`;
 
   const wrap = document.getElementById('ledger_table_wrap');
@@ -2113,8 +2268,8 @@ async function loadLedger() {
   let html = '<table><tr><th>Order ID</th><th>Date</th><th>Matchup</th><th>Exchange</th><th>Market / Sel</th><th>Line</th><th>Stake</th><th>Price (Prob)</th><th>Final Score</th><th>Status</th><th>PnL</th></tr>';
   for (const b of bets) {
     const stCls = b.status === 'WON' ? 'ok' : (b.status === 'LOST' ? 'bad' : 'info');
-    const score = b.home_pts !== null ? `${b.away_pts} - ${b.home_pts}` : '-';
-    const pnl = b.pnl !== null ? `$${b.pnl}` : '-';
+    const score = (b.home_pts != null && b.away_pts != null) ? `${b.away_pts} - ${b.home_pts}` : '-';
+    const pnl = b.pnl != null ? `$${b.pnl}` : '-';
     html += `<tr>
       <td>${esc(b.client_order_id)}</td>
       <td>${esc(b.game_date || '-')}</td>
@@ -2292,7 +2447,7 @@ async function loadCrossBookTab() {
         ['Verified >=3% EV', xb.n_verified_candidates_ge_3pct || 0],
         ['Gate 7b Win LL Δ', g7b.win_ll_vs_brownian ? g7b.win_ll_vs_brownian.mean_delta.toFixed(5) : '-'],
         ['Gate 7b OT LL Δ', g7b.ot_ll_vs_brownian ? g7b.ot_ll_vs_brownian.mean_delta.toFixed(5) : '-']
-      ].map(([l, v]) => `<div class="kpi"><div class="label">${l}</div><div class="val">${v}</div></div>`).join('');
+      ].map(([l, v]) => `<div class="kpi"><div class="lbl">${esc(l)}</div><div class="val">${esc(v)}</div></div>`).join('');
     }
     const fBadge = document.getElementById('xbook_filter_badge');
     if (fBadge && xb.filter_counts) {
@@ -2306,10 +2461,10 @@ async function loadCrossBookTab() {
       } else {
         xbWrap.innerHTML = `<table><thead><tr><th>Matchup</th><th>Market / Player</th><th>Line</th><th>Sel</th><th>Pin Fair</th><th>1xBet Dec (Fair)</th><th>Model Fair</th><th>soft_gap</th><th>model_gap</th><th>EV_raw</th><th>Status</th></tr></thead><tbody>` +
           rows.map(r => {
-            const label = r.player ? `${r.player} (${r.market.replace('player_players_','')})` : r.market;
+            const label = r.player ? `${r.player} (${String(r.market || '').replace('player_players_','')})` : r.market;
             const evCls = r.ev_raw >= 0.03 ? 'warn' : (r.ev_raw > 0 ? 'ok' : 'muted');
             const badge = r.candidate ? '<span class="badge warn">MODEL vs MKT</span>' : (r.ev_raw > 0 ? '<span class="badge">WATCH</span>' : '<span class="badge">SKIP</span>');
-            return `<tr><td>${r.matchup}</td><td>${label}</td><td>${r.line}</td><td>${r.selection}</td><td>${(r.pinnacle_fair*100).toFixed(1)}%</td><td>${r.onebet_dec} (${(r.onebet_fair*100).toFixed(1)}%)</td><td>${r.model_fair !== null ? (r.model_fair*100).toFixed(1)+'%' : '-'}</td><td>${(r.soft_gap*100).toFixed(1)}%</td><td>${r.model_gap !== null ? (r.model_gap*100).toFixed(1)+'%' : '-'}</td><td class="${evCls}"><b>${(r.ev_raw*100).toFixed(1)}%</b></td><td>${badge}</td></tr>`;
+            return `<tr><td>${esc(r.matchup)}</td><td>${esc(label)}</td><td>${esc(r.line)}</td><td>${esc(r.selection)}</td><td>${(r.pinnacle_fair*100).toFixed(1)}%</td><td>${esc(r.onebet_dec)} (${(r.onebet_fair*100).toFixed(1)}%)</td><td>${r.model_fair !== null ? (r.model_fair*100).toFixed(1)+'%' : '-'}</td><td>${(r.soft_gap*100).toFixed(1)}%</td><td>${r.model_gap !== null ? (r.model_gap*100).toFixed(1)+'%' : '-'}</td><td class="${evCls}"><b>${(r.ev_raw*100).toFixed(1)}%</b></td><td>${badge}</td></tr>`;
           }).join('') + '</tbody></table>';
       }
     }
@@ -2322,9 +2477,13 @@ async function loadCrossBookTab() {
         obWrap.innerHTML = '<div class="muted">No 1xBet manual/diagnostic entries logged yet.</div>';
       } else {
         obWrap.innerHTML = `<table><thead><tr><th>Match</th><th>Market</th><th>Selection</th><th>Line</th><th>Odds</th><th>Model Fair</th><th>EV%</th><th>Decision</th><th>Settled</th><th>Result</th></tr></thead><tbody>` +
-          rows.map(r => `<tr><td>${r.match_text || '-'}</td><td>${r.market || '-'}</td><td>${r.selection || '-'}</td><td>${r.line ?? '-'}</td><td>${r.decimal_odds ?? '-'}</td><td>${r.model_fair_prob != null ? (r.model_fair_prob*100).toFixed(1)+'%' : '-'}</td><td>${r.ev_pct != null ? r.ev_pct+'%' : '-'}</td><td>${r.decision || '-'}</td><td>${r.settled ? 'YES' : 'OPEN'}</td><td>${r.result || '-'}</td></tr>`).join('') +
+          rows.map(r => `<tr><td>${esc(r.match_text || '-')}</td><td>${esc(r.market || '-')}</td><td>${esc(r.selection || '-')}</td><td>${esc(r.line ?? '-')}</td><td>${esc(r.decimal_odds ?? '-')}</td><td>${r.model_fair_prob != null ? (r.model_fair_prob*100).toFixed(1)+'%' : '-'}</td><td>${r.ev_pct != null ? esc(r.ev_pct)+'%' : '-'}</td><td>${esc(r.decision || '-')}</td><td>${r.settled ? 'YES' : 'OPEN'}</td><td>${esc(r.result || '-')}</td></tr>`).join('') +
           '</tbody></table>';
       }
+    }
+    const g7Title = document.getElementById('g7b_real_title');
+    if (g7Title && g7b.n_games != null) {
+      g7Title.textContent = `Gate 7b Real-PBP OT Calibration by Margin Bucket (${Number(g7b.n_games).toLocaleString()} Games / ${Number(g7b.n_states || 0).toLocaleString()} States)`;
     }
     const g7Badge = document.getElementById('g7b_real_badge');
     if (g7Badge) {
@@ -2334,7 +2493,7 @@ async function loadCrossBookTab() {
     const g7Wrap = document.getElementById('g7b_real_wrap');
     if (g7Wrap && g7b.margin_buckets) {
       g7Wrap.innerHTML = `<table><thead><tr><th>|Margin| Bucket</th><th>States</th><th>Actual OT%</th><th>Calibrated Lookup OT%</th><th>Brownian OT%</th><th>Actual Home Win%</th><th>Lookup Home Win%</th></tr></thead><tbody>` +
-        g7b.margin_buckets.map(b => `<tr><td>${b.abs_margin_bucket}</td><td>${b.n_states}</td><td>${(b.actual_ot_rate*100).toFixed(2)}%</td><td><b>${(b.lookup_ot_pred*100).toFixed(2)}%</b></td><td>${(b.brownian_ot_pred*100).toFixed(2)}%</td><td>${(b.actual_home_win*100).toFixed(2)}%</td><td>${(b.lookup_home_win*100).toFixed(2)}%</td></tr>`).join('') +
+        g7b.margin_buckets.map(b => `<tr><td>${esc(b.abs_margin_bucket)}</td><td>${esc(b.n_states)}</td><td>${(b.actual_ot_rate*100).toFixed(2)}%</td><td><b>${(b.lookup_ot_pred*100).toFixed(2)}%</b></td><td>${(b.brownian_ot_pred*100).toFixed(2)}%</td><td>${(b.actual_home_win*100).toFixed(2)}%</td><td>${(b.lookup_home_win*100).toFixed(2)}%</td></tr>`).join('') +
         '</tbody></table>';
     }
   } catch (e) {

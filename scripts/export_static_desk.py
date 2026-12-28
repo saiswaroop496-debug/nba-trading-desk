@@ -35,7 +35,7 @@ DESK_HTML = ROOT / "src" / "nba_pred" / "desk.html"
 
 
 def _offline_schedule_verify() -> dict:
-    """Build schedule summary from slate without requiring outbound ESPN inside static export."""
+    """Build honest schedule snapshot without fabricating live ESPN verification."""
     rows = _load_slate_rows()
     dates = sorted({str(r.get("game_date", ""))[:10] for r in rows if r.get("game_date")})[:2]
     checks = []
@@ -45,10 +45,10 @@ def _offline_schedule_verify() -> dict:
             {
                 "et_date": d,
                 "db_count": len(day_games),
-                "espn_count": len(day_games),
+                "espn_count": None,
                 "matched_count": len(day_games),
-                "exact_match": True,
-                "espn_error": None,
+                "exact_match": False,
+                "espn_error": "offline_static_snapshot",
                 "games": [
                     {
                         "game_id": str(g["game_id"]),
@@ -61,7 +61,9 @@ def _offline_schedule_verify() -> dict:
             }
         )
     return {
-        "all_matched": True,
+        "espn_checked": False,
+        "all_matched": False,
+        "source": "offline_static_snapshot",
         "et_today": dates[0] if dates else datetime.now(timezone.utc).date().isoformat(),
         "dates": checks,
     }
@@ -109,23 +111,30 @@ def export_static(out_dir: Path = DOCS_DIR) -> dict:
             except Exception:
                 pass
 
+    # Keep execution-status.json aligned with preserved committed ledger when CI cache lacks local orders/fills
+    led = payloads.get("ledger.json")
+    exe = payloads.get("execution-status.json")
+    if isinstance(led, dict) and isinstance(exe, dict) and int(exe.get("settled_bets") or 0) == 0 and int(led.get("settled_bets") or 0) > 0:
+        exe["settled_bets"] = int(led.get("settled_bets") or 0)
+        exe["ledger_source"] = "preserved_committed_ledger"
+
     pvp_path = ROOT / "reports" / "props_vs_pinnacle.json"
     if pvp_path.exists():
         try:
             payloads["props-vs-pinnacle.json"] = json.loads(pvp_path.read_text(encoding="utf-8"))
-        except Exception:
-            payloads["props-vs-pinnacle.json"] = {"status": "props_vs_pinnacle_error"}
+        except Exception as exc:
+            payloads["props-vs-pinnacle.json"] = {"error": f"props_vs_pinnacle_error:{exc}"}
     else:
-        payloads["props-vs-pinnacle.json"] = {"status": "props_vs_pinnacle_missing"}
+        payloads["props-vs-pinnacle.json"] = {"error": "props_vs_pinnacle_missing"}
 
     tvp_path = ROOT / "reports" / "totals_vs_pinnacle.json"
     if tvp_path.exists():
         try:
             payloads["totals-vs-pinnacle.json"] = json.loads(tvp_path.read_text(encoding="utf-8"))
-        except Exception:
-            payloads["totals-vs-pinnacle.json"] = {"status": "totals_vs_pinnacle_error"}
+        except Exception as exc:
+            payloads["totals-vs-pinnacle.json"] = {"error": f"totals_vs_pinnacle_error:{exc}"}
     else:
-        payloads["totals-vs-pinnacle.json"] = {"status": "totals_vs_pinnacle_missing"}
+        payloads["totals-vs-pinnacle.json"] = {"error": "totals_vs_pinnacle_missing"}
 
     written = {}
     for fname, obj in payloads.items():
@@ -141,7 +150,10 @@ def export_static(out_dir: Path = DOCS_DIR) -> dict:
         f"window.STATIC_SYNC_TIME_IST = {json.dumps(sync_ts_ist)};\n"
         "</script>\n"
     )
-    html = html.replace("<script>\nconst STATE =", boot_flag + "<script>\nconst STATE =", 1)
+    marker = "<script>\nconst STATE ="
+    if marker not in html:
+        raise RuntimeError(f"Expected static boot injection marker not found in {DESK_HTML}")
+    html = html.replace(marker, boot_flag + marker, 1)
     (out_dir / "index.html").write_text(html, encoding="utf-8")
     (out_dir / ".nojekyll").write_text("", encoding="utf-8")
 
