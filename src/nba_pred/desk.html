@@ -1922,7 +1922,9 @@ async function loadLiveGames() {
   STATE.liveGames = rows;
   const wrap = document.getElementById('live_games_wrap');
   if (!rows.length) { wrap.innerHTML = '<div style="padding:10px">No games on scoreboard right now.</div>'; return; }
-  let html = '<table><tr><th>Matchup (Away @ Home)</th><th>Status</th><th>Period / Clock</th><th>Score (A - H)</th><th>Live Fair (H)</th><th>Action</th></tr>';
+  let html = '<table><tr><th>Matchup (Away @ Home)</th><th>Status</th><th>Period / Clock</th><th>Score (A - H)</th><th>Live Fair (H)</th><th>OT / "X" / Bookset</th><th>Action</th></tr>';
+  let bestIdx = 0;
+  let bestScore = -1;
   rows.forEach((g, idx) => {
     const st = g.game_status_label || 'UNKNOWN';
     const cls = st === 'LIVE' ? 'ok' : (st === 'PREGAME' ? 'info' : 'warn');
@@ -1935,6 +1937,12 @@ async function loadLiveGames() {
       pre_total: g.pre_total ?? 222,
       is_break: st !== 'LIVE',
     });
+    const scorePriority = (st === 'LIVE' ? 10 : (st === 'PREGAME' ? 1 : 0)) + lp.fair_ot_prob;
+    if (scorePriority > bestScore) { bestScore = scorePriority; bestIdx = idx; }
+    const beX = (1 / Math.max(lp.fair_ot_prob, 1e-4)).toFixed(2);
+    const otBadge = (st === 'LIVE' && g.period >= 4 && lp.fair_ot_prob >= 0.12)
+      ? '<span class="pill warn">BOOKSET ALERT</span>'
+      : (lp.fair_ot_prob >= 0.065 ? '<span class="pill info">WATCH OT</span>' : '<span class="pill">NORMAL</span>');
     const clkTxt = g.clock_display ? `${esc(g.clock_display)}` : `${Number(g.clock_seconds || 0).toFixed(0)}s`;
     const perLbl = st === 'FINAL'
       ? 'Final'
@@ -1944,12 +1952,14 @@ async function loadLiveGames() {
       <td><span class="pill ${cls}">${esc(st)}</span></td>
       <td>${perLbl}</td>
       <td><b>${g.away_score} - ${g.home_score}</b></td>
-      <td><b>${(lp.fair_home_win_prob * 100).toFixed(1)}%</b><br><span class="muted">OT ${(lp.fair_ot_prob * 100).toFixed(1)}%</span></td>
+      <td><b>${(lp.fair_home_win_prob * 100).toFixed(1)}%</b><br><span class="muted">Exp ${lp.expected_final_total.toFixed(1)}</span></td>
+      <td><b>${(lp.fair_ot_prob * 100).toFixed(1)}%</b> · X ${beX}<br>${otBadge}</td>
       <td><button class="btn primary sm" onclick="loadLiveRow(${idx})">Price</button></td>
     </tr>`;
   });
   html += '</table>';
   wrap.innerHTML = html;
+  if (!window._liveManuallyEdited && rows.length) loadLiveRow(bestIdx);
 }
 
 function loadLiveRow(idx) {
