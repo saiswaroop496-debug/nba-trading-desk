@@ -335,6 +335,21 @@
         </div>
       </div>
       <div class="card">
+        <h2>OT Predictor &amp; Bookset / Hedge Advisor (<span class="muted">1xBet Regular-Time "X" &amp; Live Under Protection</span>)</h2>
+        <div class="form-grid">
+          <div class="field"><label>Your Position</label><select id="bk_pos"><option value="under" selected>Under (OT Risk)</option><option value="over">Over</option><option value="home">Home ML</option><option value="away">Away ML</option></select></div>
+          <div class="field"><label>Your Stake</label><input id="bk_stake" type="number" value="1000" min="1" step="50"/></div>
+          <div class="field"><label>Entry Decimal Odds</label><input id="bk_entry" type="number" value="1.90" min="1.01" step="0.05"/></div>
+          <div class="field"><label>Live Hedge Odds (Opp/Over)</label><input id="bk_hedge" type="number" value="2.30" min="1.01" step="0.05"/></div>
+          <div class="field"><label>1xBet "X" (Reg Draw) Odds</label><input id="bk_xodds" type="number" value="5.50" min="1.05" step="0.1"/></div>
+        </div>
+        <div class="btn-row" style="margin-top:10px;">
+          <button class="btn primary" onclick="runOtBookset()">Compute OT Bookset Plan</button>
+        </div>
+        <div class="kpis" id="bk_kpis" style="margin-top:12px;"></div>
+        <div id="bk_summary" class="muted" style="margin-top:8px;font-size:13px;"></div>
+      </div>
+      <div class="card">
         <h2>Shadow Microstructure &amp; RL Timing Advisor (<span class="muted">SHADOW_ONLY = True</span>)</h2>
         <div class="form-grid">
           <div class="field"><label>Model Edge</label><input id="shad_edge" type="number" value="0.025" step="0.005"/></div>
@@ -612,8 +627,8 @@
 
 <script>
 window.STATIC_CLOUD_MODE = true;
-window.STATIC_SYNC_TIME = "2026-12-28 09:04 UTC";
-window.STATIC_SYNC_TIME_IST = "28 Dec 2026, 02:34 PM IST";
+window.STATIC_SYNC_TIME = "2026-12-28 09:13 UTC";
+window.STATIC_SYNC_TIME_IST = "28 Dec 2026, 02:43 PM IST";
 </script>
 <script>
 const STATE = {
@@ -1586,6 +1601,7 @@ function selectSlateGame(idx) {
     ['Away vs Home Win%', `${esc(r.away_abbr)} ${(pAway*100).toFixed(1)}% | ${esc(r.home_abbr)} ${(pHome*100).toFixed(1)}%`, `${esc(r.home_abbr)} Bid/Ask ${r.home_bid_prob} / ${r.home_ask_prob}`],
     ['Projected Score & Total', `${esc(r.away_abbr)} ${expA} – ${esc(r.home_abbr)} ${expH}`, `Reg Total ${r.m1_mu_total_reg.toFixed(1)} · OT ${(r.m1_p_ot*100).toFixed(1)}%`],
     ['Alt Totals & Consensus', `235.5+: ${(r.p_over_235_5_mix*100).toFixed(1)}% | 245.5+: ${(r.p_over_245_5_mix*100).toFixed(1)}%`, `Disag ${r.disagreement.toFixed(4)} (${r.abstain ? 'ABSTAIN' : 'OK'})`],
+    ['1xBet "X" (OT) & Bookset', `P(OT) ${(r.m1_p_ot*100).toFixed(2)}% | X BE ${(1/Math.max(r.m1_p_ot, 1e-4)).toFixed(2)}`, `${r.m1_p_ot >= 0.058 ? 'HIGH OT RISK: Watch Q4 Bookset' : 'Normal OT Risk'}`],
   ].map(([l,v,s]) => `<div class="kpi"><div class="lbl">${l}</div><div class="val" style="font-size:15px;">${v}</div><div class="sub">${s}</div></div>`).join('');
 
   let ph = '<table><tr><th>Team</th><th>Player</th><th>Min</th><th>PTS (Q10 / Q50 / Q90)</th><th>PRA</th><th>Vacant Min</th><th>ΔMin</th><th>Est ΔPTS</th></tr>';
@@ -2003,8 +2019,88 @@ async function runLivePrice() {
     ['Quote Safety', res.quote_safe ? 'SAFE' : 'WIDENED', res.adverse_selection_note],
   ].map(([l,v,s]) => `<div class="kpi"><div class="lbl">${l}</div><div class="val">${v}</div><div class="sub">${esc(s)}</div></div>`).join('');
   document.getElementById('live_raw_out').textContent = JSON.stringify(res, null, 2);
+  runOtBookset();
 }
 toggleLiveAutoPoll();
+
+function computeOtBooksetPlanJS({pos, stake, entryOdds, pOt, hedgeOdds, xOdds, clockSec, absMargin}) {
+  const s = Math.max(0, Number(stake) || 0);
+  const oEnt = Math.max(1.01, Number(entryOdds) || 1.9);
+  const pot = Math.min(Math.max(Number(pOt) || 0.05, 1e-4), 0.9999);
+  const beX = Number((1 / pot).toFixed(2));
+  const xEv = (xOdds && xOdds > 1.0) ? Number(((pot * xOdds - 1) * 100).toFixed(2)) : null;
+  const inClutch = clockSec != null && clockSec <= 240 && absMargin != null && absMargin <= 6;
+  const urgency = (pot >= 0.15 || (inClutch && pot >= 0.10)) ? 'HIGH' : ((pot >= 0.065 || (inClutch && pot >= 0.05)) ? 'MEDIUM' : 'LOW');
+
+  if (s > 0 && hedgeOdds && hedgeOdds > 1.01) {
+    const oH = Number(hedgeOdds);
+    const lockStake = (s * oEnt) / oH;
+    const lockPnl = (s * oEnt) - s - lockStake;
+    if (lockPnl > 0) {
+      return {
+        action: 'BOOKSET_LOCK', urgency, pOt: pot, beX, xEv,
+        hedgeStake: Number(lockStake.toFixed(2)), guaranteedPnl: Number(lockPnl.toFixed(2)),
+        otProtectedPnl: Number(lockPnl.toFixed(2)),
+        summary: `LOCK PROFIT NOW: Stake ${lockStake.toFixed(2)} at ${oH.toFixed(2)} to guarantee +${lockPnl.toFixed(2)} regardless of OT.`,
+      };
+    }
+    if (pos === 'under' && (urgency === 'HIGH' || urgency === 'MEDIUM')) {
+      const rescueStake = s / (oH - 1);
+      const upsidePnl = s * (oEnt - 1) - rescueStake;
+      if (upsidePnl > 0) {
+        return {
+          action: 'BOOKSET_RESCUE', urgency, pOt: pot, beX, xEv,
+          hedgeStake: Number(rescueStake.toFixed(2)), guaranteedPnl: 0,
+          otProtectedPnl: Number(upsidePnl.toFixed(2)),
+          summary: `RESCUE UNDER: OT risk ${(pot*100).toFixed(1)}%. Stake ${rescueStake.toFixed(2)} on Over @ ${oH.toFixed(2)} (0.00 loss if OT/Over hits; +${upsidePnl.toFixed(2)} if Under holds).`,
+        };
+      }
+    }
+  }
+  if (s > 0 && xOdds && xOdds > 1.05 && (urgency === 'HIGH' || urgency === 'MEDIUM')) {
+    const oX = Number(xOdds);
+    const xStake = s / (oX - 1);
+    const netReg = s * (oEnt - 1) - xStake;
+    if (netReg > 0) {
+      return {
+        action: 'INSURE_X', urgency, pOt: pot, beX, xEv,
+        hedgeStake: Number(xStake.toFixed(2)), guaranteedPnl: 0,
+        otProtectedPnl: Number(netReg.toFixed(2)),
+        summary: `INSURE WITH 'X': Stake ${xStake.toFixed(2)} on Regular-Time Draw 'X' @ ${oX.toFixed(2)} (0.00 loss if OT happens; +${netReg.toFixed(2)} if regulation wins).`,
+      };
+    }
+  }
+  return {
+    action: 'HOLD', urgency, pOt: pot, beX, xEv,
+    hedgeStake: 0, guaranteedPnl: 0, otProtectedPnl: 0,
+    summary: `HOLD: P(OT)=${(pot*100).toFixed(1)}% (1xBet 'X' breakeven ${beX.toFixed(2)}). ${xEv != null && xEv > 0 ? "Positive 'X' value!" : "No bookset needed yet."}`,
+  };
+}
+
+function runOtBookset() {
+  const live = window._lastLive;
+  const pOt = live ? live.fair_ot_prob : 0.055;
+  const period = Number(document.getElementById('live_period').value || 4);
+  const clockSec = period >= 4 ? Number(document.getElementById('live_clock').value || 120) : null;
+  const absMargin = Math.abs(Number(document.getElementById('live_hs').value || 0) - Number(document.getElementById('live_as').value || 0));
+  const plan = computeOtBooksetPlanJS({
+    pos: document.getElementById('bk_pos').value,
+    stake: document.getElementById('bk_stake').value,
+    entryOdds: document.getElementById('bk_entry').value,
+    pOt,
+    hedgeOdds: parseFloat(document.getElementById('bk_hedge').value) || null,
+    xOdds: parseFloat(document.getElementById('bk_xodds').value) || null,
+    clockSec,
+    absMargin,
+  });
+  document.getElementById('bk_kpis').innerHTML = [
+    ['Bookset Action', plan.action, `OT Urgency: ${plan.urgency}`],
+    ['Hedge / "X" Stake', plan.hedgeStake.toFixed(2), `P(OT) ${(plan.pOt*100).toFixed(2)}%`],
+    ['Guaranteed / Reg PnL', `${plan.guaranteedPnl > 0 ? '+' : ''}${plan.guaranteedPnl.toFixed(2)}`, `Reg-Win Upside +${plan.otProtectedPnl.toFixed(2)}`],
+    ['1xBet "X" Breakeven', plan.beX.toFixed(2), plan.xEv != null ? `Live "X" EV: ${plan.xEv >= 0 ? '+' : ''}${plan.xEv}%` : 'Enter "X" odds'],
+  ].map(([l,v,s]) => `<div class="kpi"><div class="lbl">${l}</div><div class="val">${esc(v)}</div><div class="sub">${esc(s)}</div></div>`).join('');
+  document.getElementById('bk_summary').textContent = plan.summary;
+}
 
 function sendLiveToPaperBet() {
   if (!window._lastLive) { toast('Run Price Live State first.'); return; }
