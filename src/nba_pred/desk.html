@@ -295,8 +295,11 @@
     <section id="tab-live" class="tab-pane">
       <div class="grid-2">
         <div class="card">
-          <h2>Live / Recent Scoreboard State (DuckDB <span class="muted">live_game_state</span>)
-            <button class="btn secondary sm" onclick="loadLiveGames()">Reload</button>
+          <h2><span>Live Scoreboard (<span id="live_feed_src" class="muted">checking ESPN...</span>)</span>
+            <div class="row-actions">
+              <label style="font-size:11.5px; color:var(--muted); display:flex; align-items:center; gap:4px;"><input id="live_auto_poll" type="checkbox" checked onchange="toggleLiveAutoPoll()"/> Auto 30s</label>
+              <button class="btn primary sm" onclick="loadLiveGames()">Refresh Live</button>
+            </div>
           </h2>
           <div class="table-wrap" id="live_games_wrap">Loading...</div>
         </div>
@@ -1060,22 +1063,244 @@ function sendSelectedGameToBet() {
   previewKelly();
 }
 
-/* ---------- TAB 2: LIVE IN-PLAY ---------- */
+/* ---------- TAB 2: LIVE IN-PLAY (Real-Time ESPN + Client-Side M4 Pricer) ---------- */
+function _normPdf(x) {
+  return Math.exp(-0.5 * x * x) / Math.sqrt(2 * Math.PI);
+}
+function _normCdf(x) {
+  const t = 1 / (1 + 0.2316419 * Math.abs(x));
+  const d = 0.3989423 * Math.exp(-x * x / 2);
+  const p = d * t * (0.3193815 + t * (-0.3565638 + t * (1.781478 + t * (-1.821256 + t * 1.330274))));
+  return x > 0 ? 1 - p : p;
+}
+function _clipProb(p) {
+  return Math.min(0.999, Math.max(0.001, p));
+}
+function _parseClockSec(clockStr) {
+  if (!clockStr) return 0;
+  const s = String(clockStr).trim();
+  if (s.includes(':')) {
+    const [m, sec] = s.split(':');
+    return Math.max(0, (parseFloat(m) || 0) * 60 + (parseFloat(sec) || 0));
+  }
+  return Math.max(0, parseFloat(s) || 0);
+}
+function _makerQuotes(fairP, halfSpread, comm, advBuf) {
+  const edgeBuf = halfSpread + comm * Math.min(fairP, 1 - fairP) + advBuf;
+  return [
+    Number(_clipProb(fairP - edgeBuf).toFixed(3)),
+    Number(_clipProb(fairP + edgeBuf).toFixed(3)),
+  ];
+}
+
+function computeLivePriceJS(params) {
+  const period = Number(params.period);
+  const clockSec = Number(params.clock_sec);
+  const homeScore = Number(params.home_score);
+  const awayScore = Number(params.away_score);
+  const preMargin = Number(params.pre_margin);
+  const preTotal = Number(params.pre_total);
+  const isBreak = params.is_break === true || params.is_break === 'true';
+  const comm = Number(params.commission_rate ?? 0.015);
+  const preSigM = 13.8, preSigT = 17.5;
+  const ot1Mean = 20.4, ot1Std = 6.2, ot2Share = 0.114, ot2Mean = 38.0, ot2Std = 9.0;
+  const expOtPts = (1 - ot2Share) * ot1Mean + ot2Share * ot2Mean;
+
+  const curM = homeScore - awayScore;
+  const curT = homeScore + awayScore;
+  const remMin = period <= 0 ? 48 : (period > 4 ? 0 : Math.max(0, (4 - period) * 12 + clockSec / 60));
+  const fracRem = Math.min(1, Math.max(0, remMin / 48));
+  const pHomeOt = _clipProb(_normCdf(preMargin / preSigM));
+  let pHome, pOver, pOt, expM, expT, line;
+
+  if (period > 4) {
+    const otFrac = Math.min(1, Math.max(0, (clockSec / 60) / 5));
+    if (otFrac === 0) {
+      pHome = curM > 0 ? 1 : (curM < 0 ? 0 : pHomeOt);
+      expM = curM;
+      expT = curT + (curM !== 0 ? 0 : ot1Mean);
+      line = params.target_total_line != null ? Number(params.target_total_line) : Math.round(expT * 2) / 2;
+      pOver = curM !== 0 ? (curT > line ? 1 : 0) : _clipProb(1 - _normCdf((line - expT) / ot1Std));
+      pOt = 1;
+    } else {
+      const muRemM = (preMargin / 48) * 5 * otFrac;
+      const sdRemM = Math.max(0.35, (preSigM / Math.sqrt(48 / 5)) * Math.sqrt(otFrac));
+      expM = curM + muRemM;
+      const p2ot = Math.min(0.30, Math.max(0.01, 1.6 * _normPdf(expM / sdRemM) / Math.max(sdRemM, 0.6)));
+      pHome = _clipProb((1 - p2ot) * _normCdf((expM - 0.5) / sdRemM) + p2ot * pHomeOt);
+      const muRemT = ot1Mean * otFrac;
+      const sdRemT = Math.max(0.4, ot1Std * Math.sqrt(otFrac));
+      expT = curT + muRemT + p2ot * ot1Mean;
+      line = params.target_total_line != null ? Number(params.target_total_line) : Math.round(expT * 2) / 2;
+      pOver = _clipProb(
+        (1 - p2ot) * (1 - _normCdf((line - (curT + muRemT)) / sdRemT)) +
+        p2ot * (1 - _normCdf((line - (curT + muRemT + ot1Mean)) / Math.sqrt(sdRemT * sdRemT + ot1Std * ot1Std)))
+      );
+      pOt = 1;
+    }
+  } else if (remMin === 0) {
+    pOt = curM === 0 ? 1 : 0;
+    pHome = curM === 0 ? pHomeOt : (curM > 0 ? 1 : 0);
+    expM = curM;
+    expT = curT + pOt * expOtPts;
+    line = params.target_total_line != null ? Number(params.target_total_line) : Math.round(expT * 2) / 2;
+    pOver = pOt === 0 ? (curT > line ? 1 : 0) : _clipProb(
+      (1 - ot2Share) * (1 - _normCdf((line - (curT + ot1Mean)) / ot1Std)) +
+      ot2Share * (1 - _normCdf((line - (curT + ot2Mean)) / ot2Std))
+    );
+  } else {
+    const muRemM = preMargin * fracRem;
+    const sdRemM = Math.max(0.35, preSigM * Math.sqrt(fracRem));
+    expM = curM + muRemM;
+    pOt = Math.min(0.48, Math.max(0.002, 1.85 * _normPdf(expM / sdRemM) / Math.max(sdRemM, 0.8)));
+    pHome = _clipProb((1 - pOt) * _normCdf((expM - 0.5) / sdRemM) + pOt * pHomeOt);
+    const muRemT = preTotal * fracRem;
+    const sdRemT = Math.max(0.5, preSigT * Math.sqrt(fracRem));
+    expT = curT + muRemT + pOt * expOtPts;
+    line = params.target_total_line != null ? Number(params.target_total_line) : Math.round(expT * 2) / 2;
+    const pOverReg = 1 - _normCdf((line - (curT + muRemT)) / sdRemT);
+    const pOverOt1 = 1 - _normCdf((line - (curT + muRemT + ot1Mean)) / Math.sqrt(sdRemT * sdRemT + ot1Std * ot1Std));
+    const pOverOt2 = 1 - _normCdf((line - (curT + muRemT + ot2Mean)) / Math.sqrt(sdRemT * sdRemT + ot2Std * ot2Std));
+    pOver = _clipProb((1 - pOt) * pOverReg + pOt * ((1 - ot2Share) * pOverOt1 + ot2Share * pOverOt2));
+  }
+
+  const inClutch2m = period === 4 && clockSec > 0 && clockSec <= 120;
+  const quoteSafe = Boolean(isBreak && !inClutch2m);
+  const halfSpread = quoteSafe ? 0.015 : 0.035;
+  const advBuf = quoteSafe ? 0.005 : 0.025;
+  const [hBid, hAsk] = _makerQuotes(pHome, halfSpread, comm, advBuf);
+  const [oBid, oAsk] = _makerQuotes(pOver, halfSpread, comm, advBuf);
+  const note = inClutch2m
+    ? 'CLUTCH <2:00 Q4: live possession unknown — quotes widened (dead-ball only)'
+    : (isBreak ? 'Stoppage/break — safe maker quoting' : 'Live clock active — quotes widened for latency');
+
+  const out = {
+    engine: window.STATIC_CLOUD_MODE ? 'client_side_m4_cloud' : 'fastapi_m4',
+    fair_home_win_prob: Number(pHome.toFixed(4)),
+    fair_over_prob: Number(pOver.toFixed(4)),
+    fair_ot_prob: Number(pOt.toFixed(4)),
+    expected_final_margin: Number(expM.toFixed(2)),
+    expected_final_total: Number(expT.toFixed(2)),
+    home_bid_prob: hBid,
+    home_ask_prob: hAsk,
+    over_bid_prob: oBid,
+    over_ask_prob: oAsk,
+    quote_safe: quoteSafe,
+    adverse_selection_note: note,
+    target_total_line: line,
+  };
+  if (params.market_price_home != null && params.market_price_home !== '') {
+    const mp = Number(params.market_price_home);
+    const ev = pHome - mp - 0.07 * mp * (1 - mp);
+    out.edge_home_after_fee = Number(ev.toFixed(4));
+  }
+  if (params.market_price_over != null && params.market_price_over !== '') {
+    const mp = Number(params.market_price_over);
+    const ev = pOver - mp - 0.07 * mp * (1 - mp);
+    out.edge_over_after_fee = Number(ev.toFixed(4));
+  }
+  return out;
+}
+
+function findSlateMatch(awayAbbr, homeAbbr) {
+  const a = String(awayAbbr || '').toUpperCase();
+  const h = String(homeAbbr || '').toUpperCase();
+  return STATE.slate.find(r =>
+    String(r.away_abbr || '').toUpperCase() === a && String(r.home_abbr || '').toUpperCase() === h
+  ) || null;
+}
+
+async function fetchLiveEspnScoreboard() {
+  const url = 'https://site.api.espn.com/apis/site/v2/sports/basketball/nba/scoreboard?_t=' + Date.now();
+  const res = await fetch(url);
+  if (!res.ok) throw new Error('ESPN HTTP ' + res.status);
+  const data = await res.json();
+  const events = data.events || [];
+  return events.map(ev => {
+    const comp = (ev.competitions || [])[0] || {};
+    const comps = comp.competitors || [];
+    const home = comps.find(c => c.homeAway === 'home') || comps[0] || {};
+    const away = comps.find(c => c.homeAway === 'away') || comps[1] || {};
+    const hAbbr = (home.team && home.team.abbreviation) || '?';
+    const aAbbr = (away.team && away.team.abbreviation) || '?';
+    const hName = (home.team && home.team.displayName) || hAbbr;
+    const aName = (away.team && away.team.displayName) || aAbbr;
+    const stType = (ev.status && ev.status.type) || {};
+    const state = stType.state || 'pre';
+    const label = state === 'in' ? 'LIVE' : (state === 'post' ? 'FINAL' : 'PREGAME');
+    const period = Number((ev.status && ev.status.period) || 0);
+    const clockStr = (ev.status && ev.status.displayClock) || '12:00';
+    const sl = findSlateMatch(aAbbr, hAbbr);
+    return {
+      game_id: sl ? sl.game_id : String(ev.id || ''),
+      game_date: String(ev.date || '').slice(0, 10),
+      away_abbr: aAbbr,
+      home_abbr: hAbbr,
+      away_name: aName,
+      home_name: hName,
+      away_score: Number(away.score || 0),
+      home_score: Number(home.score || 0),
+      period,
+      clock_seconds: _parseClockSec(clockStr),
+      clock_display: clockStr,
+      game_status_label: label,
+      status_detail: stType.shortDetail || label,
+      pre_margin: sl ? sl.m1_mu_margin : 0,
+      pre_total: sl ? sl.m1_mu_total_reg : 222,
+      live_source: 'ESPN Live',
+    };
+  }).sort((x, y) => {
+    const rank = s => s === 'LIVE' ? 0 : (s === 'PREGAME' ? 1 : 2);
+    return rank(x.game_status_label) - rank(y.game_status_label);
+  });
+}
+
+let _livePollTimer = null;
+function toggleLiveAutoPoll() {
+  if (_livePollTimer) { clearInterval(_livePollTimer); _livePollTimer = null; }
+  const chk = document.getElementById('live_auto_poll');
+  if (chk && chk.checked) {
+    _livePollTimer = setInterval(() => {
+      const pane = document.getElementById('tab-live');
+      if (pane && pane.classList.contains('active')) loadLiveGames();
+    }, 30000);
+  }
+}
+
 async function loadLiveGames() {
-  const rows = await apiJson('/api/live-games');
+  const srcEl = document.getElementById('live_feed_src');
+  let rows = [];
+  try {
+    rows = await fetchLiveEspnScoreboard();
+    if (srcEl) srcEl.textContent = `ESPN Real-Time (${new Date().toLocaleTimeString('en-IN', { timeZone: 'Asia/Kolkata', hour: '2-digit', minute: '2-digit', second: '2-digit' })} IST)`;
+  } catch (e) {
+    rows = await apiJson('/api/live-games');
+    if (srcEl) srcEl.textContent = 'Cached Snapshot';
+  }
   STATE.liveGames = rows;
   const wrap = document.getElementById('live_games_wrap');
-  if (!rows.length) { wrap.innerHTML = '<div style="padding:10px">No live_game_state rows yet.</div>'; return; }
-  let html = '<table><tr><th>Matchup (Away @ Home)</th><th>Status</th><th>Period / Clock</th><th>Score (A - H)</th><th>Action</th></tr>';
+  if (!rows.length) { wrap.innerHTML = '<div style="padding:10px">No games on scoreboard right now.</div>'; return; }
+  let html = '<table><tr><th>Matchup (Away @ Home)</th><th>Status</th><th>Period / Clock</th><th>Score (A - H)</th><th>Live Fair (H)</th><th>Action</th></tr>';
   rows.forEach((g, idx) => {
     const st = g.game_status_label || 'UNKNOWN';
     const cls = st === 'LIVE' ? 'ok' : (st === 'PREGAME' ? 'info' : 'warn');
+    const lp = computeLivePriceJS({
+      period: g.period > 0 ? g.period : 1,
+      clock_sec: g.period > 0 ? g.clock_seconds : 720,
+      home_score: g.home_score,
+      away_score: g.away_score,
+      pre_margin: g.pre_margin ?? 0,
+      pre_total: g.pre_total ?? 222,
+      is_break: st !== 'LIVE',
+    });
+    const clkTxt = g.clock_display ? `${esc(g.clock_display)}` : `${Number(g.clock_seconds || 0).toFixed(0)}s`;
     html += `<tr>
-      <td><b>${esc(g.away_name || g.away_abbr)} @ ${esc(g.home_name || g.home_abbr)}</b><br><span class="muted">${esc(g.game_date || '')} · ${esc(g.game_id)}</span></td>
+      <td><b>${esc(g.away_name || g.away_abbr)} @ ${esc(g.home_name || g.home_abbr)}</b><br><span class="muted">${esc(g.status_detail || g.game_date || '')} · preM ${(g.pre_margin ?? 0) >= 0 ? '+' : ''}${Number(g.pre_margin ?? 0).toFixed(1)}</span></td>
       <td><span class="pill ${cls}">${esc(st)}</span></td>
-      <td>Q${g.period} · ${g.clock_seconds.toFixed(0)}s</td>
+      <td>${g.period > 0 ? 'Q' + g.period + ' · ' + clkTxt : 'Pre-tip'}</td>
       <td><b>${g.away_score} - ${g.home_score}</b></td>
-      <td><button class="btn primary sm" onclick="loadLiveRow(${idx})">Load</button></td>
+      <td><b>${(lp.fair_home_win_prob * 100).toFixed(1)}%</b><br><span class="muted">OT ${(lp.fair_ot_prob * 100).toFixed(1)}%</span></td>
+      <td><button class="btn primary sm" onclick="loadLiveRow(${idx})">Price</button></td>
     </tr>`;
   });
   html += '</table>';
@@ -1086,11 +1311,12 @@ function loadLiveRow(idx) {
   const g = STATE.liveGames[idx];
   if (!g) return;
   document.getElementById('live_period').value = g.period > 0 ? g.period : 1;
-  document.getElementById('live_clock').value = g.period > 0 ? g.clock_seconds : 720;
+  document.getElementById('live_clock').value = g.period > 0 ? Math.round(g.clock_seconds) : 720;
   document.getElementById('live_hs').value = g.home_score;
   document.getElementById('live_as').value = g.away_score;
   document.getElementById('live_pre_m').value = g.pre_margin ?? 0;
   document.getElementById('live_pre_t').value = g.pre_total ?? 222;
+  document.getElementById('live_line').value = (Math.round((g.pre_total ?? 222) * 2) / 2).toFixed(1);
   document.getElementById('pb_gid').value = g.game_id;
   runLivePrice();
 }
@@ -1103,10 +1329,11 @@ function applySlateToLive() {
   document.getElementById('live_pre_t').value = r.m1_mu_total_reg;
   document.getElementById('live_line').value = (Math.round(r.m1_mu_total_reg * 2) / 2).toFixed(1);
   document.getElementById('pb_gid').value = r.game_id;
+  runLivePrice();
 }
 
 async function runLivePrice() {
-  const q = new URLSearchParams({
+  const params = {
     period: document.getElementById('live_period').value,
     clock_sec: document.getElementById('live_clock').value,
     home_score: document.getElementById('live_hs').value,
@@ -1115,15 +1342,25 @@ async function runLivePrice() {
     pre_total: document.getElementById('live_pre_t').value,
     is_break: document.getElementById('live_brk').value,
     commission_rate: document.getElementById('live_comm').value,
-  });
+  };
   const line = document.getElementById('live_line').value;
-  if (line !== '') q.set('target_total_line', line);
+  if (line !== '') params.target_total_line = line;
   const mh = document.getElementById('live_mkt_h').value;
-  if (mh !== '') q.set('market_price_home', mh);
+  if (mh !== '') params.market_price_home = mh;
   const mo = document.getElementById('live_mkt_o').value;
-  if (mo !== '') q.set('market_price_over', mo);
+  if (mo !== '') params.market_price_over = mo;
 
-  const res = await apiJson('/api/live?' + q.toString());
+  let res;
+  if (window.STATIC_CLOUD_MODE) {
+    res = computeLivePriceJS(params);
+  } else {
+    try {
+      res = await apiJson('/api/live?' + new URLSearchParams(params).toString());
+      if (!res || res.fair_home_win_prob == null) res = computeLivePriceJS(params);
+    } catch {
+      res = computeLivePriceJS(params);
+    }
+  }
   window._lastLive = res;
   document.getElementById('live_kpis').innerHTML = [
     ['Home Win Fair', `${(res.fair_home_win_prob*100).toFixed(2)}%`, `Maker ${res.home_bid_prob} / ${res.home_ask_prob}`],
@@ -1133,6 +1370,7 @@ async function runLivePrice() {
   ].map(([l,v,s]) => `<div class="kpi"><div class="lbl">${l}</div><div class="val">${v}</div><div class="sub">${esc(s)}</div></div>`).join('');
   document.getElementById('live_raw_out').textContent = JSON.stringify(res, null, 2);
 }
+toggleLiveAutoPoll();
 
 function sendLiveToPaperBet() {
   if (!window._lastLive) { toast('Run Price Live State first.'); return; }
