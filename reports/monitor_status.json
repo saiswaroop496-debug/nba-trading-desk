@@ -1,5 +1,5 @@
 {
-  "checked_at": "2026-12-28T02:43:11.224036+00:00",
+  "checked_at": "2026-12-28T02:55:10.418600+00:00",
   "leakage_scanner": {
     "passed": true,
     "retrospective_rows_with_known_at": 0,
@@ -22,8 +22,8 @@
   },
   "source_drift_scanner": {
     "games_max_date": "2026-12-27",
-    "availability_max_known_at": "2026-12-28 02:42:06.395097+00:00",
-    "live_state_max_known_at": "2026-12-28 02:42:06.206055+00:00",
+    "availability_max_known_at": "2026-12-28 02:53:48.429872+00:00",
+    "live_state_max_known_at": "2026-12-28 02:53:48.114624+00:00",
     "official_refs_max_date": "2026-12-27",
     "games_age_days": 1.0,
     "data_stale_alert": false,
