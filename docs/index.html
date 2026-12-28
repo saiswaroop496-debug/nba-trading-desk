@@ -564,10 +564,19 @@
         <h2>
           <span>OddsPapi Market Coverage &amp; Real 2-Season Gate 7b Replay</span>
           <div class="row-actions">
-            <button class="btn primary sm" onclick="loadCrossBookTab()">Refresh Live Data</button>
+            <button class="btn primary sm" onclick="loadCrossBookTab();loadPinnacleBenchmarks()">Refresh Live Data</button>
           </div>
         </h2>
         <div class="kpis" id="xbook_kpis">Loading...</div>
+      </div>
+
+      <div class="card">
+        <h2>
+          <span>Pinnacle Sharp Benchmark &amp; Nested &lambda; Test (M1/OT vs Devigged Pinnacle Close)</span>
+          <span class="badge" id="pinnacle_bench_badge">Loading...</span>
+        </h2>
+        <div class="kpis" id="pinnacle_bench_kpis">Loading...</div>
+        <div class="table-wrap" id="pinnacle_bench_wrap"></div>
       </div>
 
       <div class="card">
@@ -600,8 +609,8 @@
 
 <script>
 window.STATIC_CLOUD_MODE = true;
-window.STATIC_SYNC_TIME = "2026-12-28 02:26 UTC";
-window.STATIC_SYNC_TIME_IST = "28 Dec 2026, 07:56 AM IST";
+window.STATIC_SYNC_TIME = "2026-12-28 02:32 UTC";
+window.STATIC_SYNC_TIME_IST = "28 Dec 2026, 08:02 AM IST";
 </script>
 <script>
 const STATE = {
@@ -646,24 +655,387 @@ const STATIC_MAP = {
   '/api/ops/status': 'data/ops-status.json',
   '/api/execution-status': 'data/execution-status.json',
   '/api/cross-book': 'data/cross-book.json',
+  '/api/props-vs-pinnacle': 'data/props-vs-pinnacle.json',
+  '/api/totals-vs-pinnacle': 'data/totals-vs-pinnacle.json',
   '/api/market-validation': 'data/market-validation.json',
   '/api/onebet-odds': 'data/onebet-odds.json',
   '/api/gate7b-real': 'data/gate7b-real.json',
   '/api/self-improve': 'data/self-improve.json'
 };
 
+window.addEventListener('unhandledrejection', ev => {
+  if (ev && ev.reason && ev.reason._cloudHandled) {
+    ev.preventDefault();
+    toast(ev.reason.message || 'Read-only cloud snapshot.', 4500);
+  }
+});
+
+function _staticMulberry32(seed) {
+  let a = (Number(seed) || 42) >>> 0;
+  return function() {
+    a |= 0; a = (a + 0x6D2B79F5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+function _staticRandNorm(rng) {
+  const u1 = Math.max(1e-12, rng());
+  const u2 = rng();
+  return Math.sqrt(-2.0 * Math.log(u1)) * Math.cos(2.0 * Math.PI * u2);
+}
+
+function _staticPoisson(rng, lam) {
+  const L = Math.max(0.0, Number(lam) || 0.0);
+  if (L <= 0) return 0;
+  if (L < 30) {
+    const expL = Math.exp(-L);
+    let k = 0, p = 1.0;
+    do { k++; p *= rng(); } while (p > expL);
+    return k - 1;
+  }
+  return Math.max(0, Math.round(L + Math.sqrt(L) * _staticRandNorm(rng)));
+}
+
+function _staticVenueEffComm(exchange, priceProb) {
+  const p = Math.min(0.999999, Math.max(1e-6, Number(priceProb) || 0.5));
+  const v = String(exchange || 'kalshi').trim().toLowerCase();
+  const coeff = (v === 'polymarket' || v === 'poly') ? 0.05 : 0.07;
+  return coeff * (1.0 - p);
+}
+
+function _staticDevigPower(req) {
+  let pa, pb;
+  const amToProb = am => {
+    const o = Number(am);
+    const dec = o > 0 ? 1 + o / 100 : 1 + 100 / Math.max(1e-6, Math.abs(o));
+    return 1 / Math.max(1.0001, dec);
+  };
+  if (req.american_a != null && req.american_b != null) {
+    pa = amToProb(req.american_a);
+    pb = amToProb(req.american_b);
+  } else if (req.prob_a != null && req.prob_b != null) {
+    pa = Number(req.prob_a);
+    pb = Number(req.prob_b);
+  } else {
+    throw new Error('Provide either prob_a/prob_b or american_a/american_b');
+  }
+  let fairA, fairB;
+  const sum = pa + pb;
+  if (sum <= 1.0 + 1e-9) {
+    fairA = pa / Math.max(sum, 1e-9);
+    fairB = pb / Math.max(sum, 1e-9);
+  } else {
+    let lo = 0.05, hi = 5.0;
+    for (let i = 0; i < 60; i++) {
+      const mid = 0.5 * (lo + hi);
+      if (Math.pow(pa, mid) + Math.pow(pb, mid) > 1.0) lo = mid; else hi = mid;
+    }
+    const k = 0.5 * (lo + hi);
+    fairA = Math.pow(pa, k);
+    fairB = Math.pow(pb, k);
+  }
+  return {
+    raw_prob_a: Number(pa.toFixed(5)),
+    raw_prob_b: Number(pb.toFixed(5)),
+    overround: Number((sum - 1.0).toFixed(5)),
+    power_fair_a: Number(fairA.toFixed(5)),
+    power_fair_b: Number(fairB.toFixed(5)),
+  };
+}
+
+function _staticKellyPreview(req) {
+  const fair = Math.min(0.999, Math.max(0.001, Number(req.fair_prob)));
+  const price = Math.min(0.999, Math.max(0.001, Number(req.price_prob)));
+  const bankroll = Math.max(1.0, Number(req.bankroll ?? 10000));
+  const dis = Math.max(0.0, Number(req.disagreement ?? 0.0));
+  const effComm = _staticVenueEffComm(req.exchange, price);
+  const netWin = (1.0 - price) * (1.0 - effComm);
+  const ev = fair * netWin - (1.0 - fair) * price;
+  const fullKelly = netWin > 0 ? Math.max(0.0, ev / netWin) : 0.0;
+  const disPenalty = Math.max(0.0, 1.0 - 2.5 * dis);
+  const rawFrac = 0.25 * fullKelly * disPenalty;
+  const stakeFrac = ev > 0.005 ? Math.min(0.015, Math.max(0.0, rawFrac)) : 0.0;
+  const approved = stakeFrac > 0;
+  return {
+    stake_fraction: Number(stakeFrac.toFixed(6)),
+    ev_effective: Number(ev.toFixed(6)),
+    full_kelly: Number(fullKelly.toFixed(6)),
+    approved,
+    reason: approved ? 'APPROVED' : (ev <= 0.005 ? 'NEGATIVE_OR_THIN_EV' : 'BLOCKED_DISAGREEMENT'),
+    fee_model: String(req.exchange || '').toLowerCase().startsWith('poly') ? 'polymarket_v3' : 'kalshi_nonlinear_v1',
+    effective_commission_rate: Number(effComm.toFixed(6)),
+    same_game_used: 0.0,
+    stake_usd: Number((stakeFrac * bankroll).toFixed(2)),
+    engine: 'client_side_kelly_cloud',
+  };
+}
+
+function _staticRunSimPossessions(hPpp, aPpp, pace, nSims, seed) {
+  const rng = _staticMulberry32(seed || 42);
+  const hPts = new Array(nSims);
+  const aPts = new Array(nSims);
+  const totalPts = new Array(nSims);
+  const margin = new Array(nSims);
+  const isOt = new Array(nSims);
+  const samplePts = (nP, eff, scale = 0.65) => {
+    const p3 = Math.min(0.24, Math.max(0.06, 0.135 * (eff / 1.12)));
+    const p1 = Math.min(0.09, Math.max(0.03, 0.055 * (eff / 1.12)));
+    const p2 = Math.min(0.48, Math.max(0.18, (eff - 3 * p3 - p1) / 2));
+    const sdP = Math.sqrt(Math.max(0.05, p1 + 4 * p2 + 9 * p3 - eff * eff));
+    return Math.max(0, Math.round(nP * eff + Math.sqrt(nP) * sdP * scale * _staticRandNorm(rng)));
+  };
+  for (let i = 0; i < nSims; i++) {
+    const regPoss = Math.min(120, Math.max(82, Math.round(pace * (1 + 0.045 * _staticRandNorm(rng)))));
+    const sharedEnv = 0.032 * _staticRandNorm(rng);
+    const hEff = Math.min(1.45, Math.max(0.80, hPpp + 0.055 * _staticRandNorm(rng) + sharedEnv));
+    const aEff = Math.min(1.45, Math.max(0.80, aPpp + 0.055 * _staticRandNorm(rng) + sharedEnv));
+    const earlyPoss = Math.max(10, Math.round(regPoss * 0.92));
+    let hp = samplePts(earlyPoss, hEff);
+    let ap = samplePts(earlyPoss, aEff);
+    const diffPre = Math.abs(hp - ap);
+    let latePoss = Math.max(3, regPoss - earlyPoss);
+    let hLate = hEff, aLate = aEff;
+    if (diffPre <= 8) {
+      latePoss += 2 + Math.floor(rng() * 3);
+      hLate *= 1.05; aLate *= 1.05;
+    } else if (diffPre >= 18) {
+      latePoss = Math.max(2, latePoss - 1);
+      hLate *= 0.94; aLate *= 0.94;
+    }
+    hp += samplePts(latePoss, hLate);
+    ap += samplePts(latePoss, aLate);
+    if (Math.abs(hp - ap) <= 2 && rng() < 0.24) ap = hp;
+    const ot = hp === ap;
+    let otRound = 0;
+    while (hp === ap && otRound < 3) {
+      otRound++;
+      hp += samplePts(10, hEff * 1.02, 0.85);
+      ap += samplePts(10, aEff * 1.02, 0.85);
+    }
+    if (hp === ap) {
+      if (rng() < 0.5) hp += 1; else ap += 1;
+    }
+    hPts[i] = hp; aPts[i] = ap; totalPts[i] = hp + ap; margin[i] = hp - ap; isOt[i] = ot ? 1 : 0;
+  }
+  return { rng, nSims, hPts, aPts, totalPts, margin, isOt };
+}
+
+function _staticSimGame(req) {
+  const nSims = Math.min(4000, Math.max(500, Number(req.n_sims ?? 2000)));
+  const pace = Number(req.expected_pace ?? 99.0);
+  const spreadLine = Number(req.spread_line ?? -3.5);
+  const totalLine = Number(req.total_line ?? 224.5);
+  let hPpp = Number(req.home_ppp ?? 1.13);
+  let aPpp = Number(req.away_ppp ?? 1.13);
+  if (req.pre_margin != null && req.pre_total_reg != null) {
+    const mid = 0.5 * Number(req.pre_total_reg) / pace;
+    const half = 0.5 * Number(req.pre_margin) / pace;
+    hPpp = Math.min(1.45, Math.max(0.80, mid + half));
+    aPpp = Math.min(1.45, Math.max(0.80, mid - half));
+  }
+  const sim = _staticRunSimPossessions(hPpp, aPpp, pace, nSims, req.seed || 42);
+  let wins = 0, covs = 0, overs = 0, ots = 0, sumH = 0, sumA = 0, sumM = 0, sumT = 0;
+  for (let i = 0; i < nSims; i++) {
+    if (sim.margin[i] > 0) wins++;
+    if (sim.margin[i] + spreadLine > 0) covs++;
+    if (sim.totalPts[i] > totalLine) overs++;
+    ots += sim.isOt[i];
+    sumH += sim.hPts[i]; sumA += sim.aPts[i]; sumM += sim.margin[i]; sumT += sim.totalPts[i];
+  }
+  const meanH = sumH / nSims, meanA = sumA / nSims, meanM = sumM / nSims, meanT = sumT / nSims;
+  let varM = 0, varT = 0;
+  for (let i = 0; i < nSims; i++) {
+    varM += (sim.margin[i] - meanM) ** 2;
+    varT += (sim.totalPts[i] - meanT) ** 2;
+  }
+  const sortedT = [...sim.totalPts].sort((a, b) => a - b);
+  const qVal = q => sortedT[Math.min(nSims - 1, Math.max(0, Math.floor((q / 100) * (nSims - 1))))];
+  const roundHalf = x => Math.round(x * 2) / 2;
+  const ladder = [-15, -10, -5, 0, 5, 10, 15].map(d => {
+    const ln = roundHalf(totalLine + d);
+    let ov = 0;
+    for (let i = 0; i < nSims; i++) if (sim.totalPts[i] > ln) ov++;
+    const pOv = ov / nSims;
+    return { line: ln, sim_p_over: Number(pOv.toFixed(4)), fair_over_decimal: Number((1 / Math.max(pOv, 1e-4)).toFixed(2)) };
+  });
+  return {
+    engine: 'client_side_sim_cloud',
+    prob_home_win: Number((wins / nSims).toFixed(4)),
+    prob_cover: Number((covs / nSims).toFixed(4)),
+    prob_over: Number((overs / nSims).toFixed(4)),
+    prob_ot: Number((ots / nSims).toFixed(4)),
+    mean_home_pts: Number(meanH.toFixed(2)),
+    mean_away_pts: Number(meanA.toFixed(2)),
+    mean_margin: Number(meanM.toFixed(2)),
+    std_margin: Number(Math.sqrt(varM / nSims).toFixed(2)),
+    mean_total: Number(meanT.toFixed(2)),
+    std_total: Number(Math.sqrt(varT / nSims).toFixed(2)),
+    total_quantiles: { p10: qVal(10), p25: qVal(25), p50: qVal(50), p75: qVal(75), p90: qVal(90) },
+    alt_total_ladder: ladder,
+  };
+}
+
+function _staticSimProp(req) {
+  const nSims = Math.min(3000, Math.max(500, Number(req.n_sims ?? 2000)));
+  const pace = Number(req.expected_pace ?? 99.0);
+  const preMargin = Number(req.pre_margin ?? 0.0);
+  const preTotal = Number(req.pre_total_reg ?? 222.0);
+  const mid = 0.5 * preTotal / pace;
+  const half = 0.5 * preMargin / pace;
+  const sim = _staticRunSimPossessions(
+    Math.min(1.45, Math.max(0.80, mid + half)),
+    Math.min(1.45, Math.max(0.80, mid - half)),
+    pace, nSims, req.seed || 42
+  );
+  const rng = _staticMulberry32((Number(req.seed) || 42) + 17);
+  const baseMin = Number(req.base_minutes ?? 32.0);
+  const vacMin = Number(req.vacant_team_minutes ?? 0.0);
+  const usEl = Number(req.usage_elasticity ?? 0.25);
+  const isHome = req.is_home !== false;
+  const pfPm = Number(req.pf_per_min ?? 0.07);
+  const minMean = baseMin + Math.min(5.0, Math.max(-3.0, vacMin * 0.14));
+  const rawMin = new Array(nSims), cliffCut = new Array(nSims), otBon = new Array(nSims);
+  let meanCliff = 0, meanOtBon = 0;
+  for (let i = 0; i < nSims; i++) {
+    const bd = minMean + 3.0 * _staticRandNorm(rng);
+    const absM = Math.abs(isHome ? sim.margin[i] : -sim.margin[i]);
+    const bCut = absM >= 18 ? (0.14 + 0.10 * rng()) * Math.max(0, baseMin - 18) : 0;
+    const fProb = Math.min(0.22, Math.max(0.01, (Math.max(0, pfPm * bd) - 3.6) * 0.08));
+    const fCut = rng() < fProb ? (4.0 + 7.0 * rng()) : 0;
+    const eCut = rng() < 0.018 ? Math.max(0, bd - (6.0 + 10.0 * rng())) : 0;
+    const otb = sim.isOt[i] ? (4.3 + _staticRandNorm(rng)) : 0;
+    rawMin[i] = bd; cliffCut[i] = bCut + fCut + eCut; otBon[i] = otb;
+    meanCliff += cliffCut[i]; meanOtBon += otb;
+  }
+  meanCliff /= nSims; meanOtBon /= nSims;
+  const vacClip = Math.min(0.5, Math.max(-0.25, vacMin / 36));
+  const vacClip2 = Math.min(0.4, Math.max(-0.2, vacMin / 36));
+  const uMult = 1.0 + usEl * vacClip;
+  const ptsRate = Number(req.pts_per_min ?? 0.7) * uMult * (1.0 - 0.08 * Math.max(0, uMult - 1.0));
+  const rebRate = Number(req.reb_per_min ?? 0.2) * (1.0 + 0.08 * vacClip2);
+  const astRate = Number(req.ast_per_min ?? 0.18) * (1.0 + 0.14 * vacClip2);
+  const fg3Rate = Number(req.fg3m_per_min ?? 0.08) * uMult;
+  const pmf = { pts: [], reb: [], ast: [], fg3m: [], pra: [], minutes: [] };
+  for (let i = 0; i < nSims; i++) {
+    const m = Math.min(53.0, Math.max(0.0, rawMin[i] - cliffCut[i] + meanCliff + otBon[i] - meanOtBon));
+    const pts = _staticPoisson(rng, Math.max(0.01, ptsRate * m));
+    const reb = _staticPoisson(rng, Math.max(0.01, rebRate * m));
+    const ast = _staticPoisson(rng, Math.max(0.01, astRate * m));
+    const fg3m = _staticPoisson(rng, Math.max(0.01, fg3Rate * m));
+    pmf.minutes.push(m); pmf.pts.push(pts); pmf.reb.push(reb); pmf.ast.push(ast); pmf.fg3m.push(fg3m); pmf.pra.push(pts + reb + ast);
+  }
+  const stat = req.stat || 'pts';
+  const line = Number(req.line ?? 20.5);
+  const arr = pmf[stat] || pmf.pts;
+  let over = 0, under = 0;
+  for (let i = 0; i < nSims; i++) { if (arr[i] > line) over++; else if (arr[i] < line) under++; }
+  const pOver = over / nSims, pUnder = under / nSims;
+  const summaryStats = {};
+  for (const [k, v] of Object.entries(pmf)) {
+    const sv = [...v].sort((a, b) => a - b);
+    const mean = v.reduce((a, b) => a + b, 0) / nSims;
+    const std = Math.sqrt(v.reduce((a, b) => a + (b - mean) ** 2, 0) / nSims);
+    summaryStats[k] = {
+      mean: Number(mean.toFixed(2)),
+      std: Number(std.toFixed(2)),
+      p25: Number(sv[Math.floor(0.25 * (nSims - 1))].toFixed(1)),
+      p50: Number(sv[Math.floor(0.50 * (nSims - 1))].toFixed(1)),
+      p75: Number(sv[Math.floor(0.75 * (nSims - 1))].toFixed(1)),
+    };
+  }
+  const minV = Math.min(...arr), maxV = Math.max(...arr);
+  const nBins = Math.min(12, Math.max(5, Math.round(maxV - minV) + 1));
+  const step = Math.max(1, (maxV - minV) / nBins);
+  const histogram = [];
+  for (let b = 0; b < nBins; b++) {
+    const lo = minV + b * step, hi = lo + step;
+    const c = arr.filter(x => x >= lo && (b === nBins - 1 ? x <= hi : x < hi)).length;
+    histogram.push({ label: `${lo.toFixed(0)}-${hi.toFixed(0)}`, prob: Number((c / nSims).toFixed(4)) });
+  }
+  const bankroll = Number(req.bankroll ?? 10000);
+  const mkK = (fp, pp) => pp != null ? _staticKellyPreview({ fair_prob: fp, price_prob: pp, exchange: 'kalshi', bankroll, disagreement: 0 }) : null;
+  return {
+    engine: 'client_side_prop_sim_cloud',
+    stat, line,
+    p_over: Number(pOver.toFixed(4)),
+    p_under: Number(pUnder.toFixed(4)),
+    summary_stats: summaryStats,
+    histogram,
+    kelly_over: mkK(pOver, req.price_over),
+    kelly_under: mkK(pUnder, req.price_under),
+  };
+}
+
+function _staticShadowAdvisor(req) {
+  const e = Number(req.edge ?? 0.025);
+  const tau = Number(req.tau ?? 0.02);
+  const isDead = Boolean(req.is_dead_ball);
+  const rem = Number(req.snapshots_remaining ?? 2);
+  const maxTox = Number(req.max_toxicity ?? 0.35);
+  const tox = 0.0;
+  let action = 'abstain';
+  if (e <= tau) action = 'abstain';
+  else if (isDead && tox <= maxTox) action = 'bet_now';
+  else if (rem <= 0) action = 'abstain';
+  else if (!isDead && tox <= maxTox) action = 'wait_until_dead_ball';
+  else action = 'wait_next_snapshot';
+  const eB = e <= 0 ? 'neg' : (e <= tau ? 'sub_tau' : (e <= 2 * tau ? 'mod_edge' : 'high_edge'));
+  const tB = rem <= 0 ? 'terminal' : (rem === 1 ? 'late' : (rem <= 4 ? 'mid' : 'early'));
+  return {
+    shadow_only: true,
+    toxicity: { toxicity_score: 0.0, regime: 'low', n_snapshots: (req.snapshots || []).length },
+    vpin: { enabled: false, vpin: null, reason: req.has_trade_prints ? 'CLOUD_NO_TICK_FEED' : 'NO_TRADE_PRINTS' },
+    timing_advice: {
+      action,
+      baseline_action: action,
+      state_key: `${eB}|low_tox|${isDead ? 'dead_ball' : 'active_clock'}|${tB}`,
+      expected_clv_value: null,
+      source: 'rule_baseline_cloud',
+      shadow_only: true,
+    },
+  };
+}
+
 async function apiJson(url, opts) {
   if (window.STATIC_CLOUD_MODE) {
     const method = (opts && opts.method ? opts.method : 'GET').toUpperCase();
-    const path = url.split('?')[0];
-    if (method !== 'GET') {
-      throw new Error('Read-only cloud snapshot (auto-updated daily via GitHub Actions). Use local desk or CLI for writes.');
+    const [path, qs] = url.split('?');
+    let body = {};
+    if (opts && opts.body) {
+      try { body = JSON.parse(opts.body); } catch { body = {}; }
+    }
+    if (method === 'POST') {
+      if (path === '/api/devig') return _staticDevigPower(body);
+      if (path === '/api/kelly-preview') return _staticKellyPreview(body);
+      if (path === '/api/sim/game') return _staticSimGame(body);
+      if (path === '/api/sim/prop') return _staticSimProp(body);
+      if (path === '/api/shadow-advisor') return _staticShadowAdvisor(body);
+      const err = new Error('Read-only cloud snapshot (auto-updated daily via GitHub Actions). Use local desk or CLI for writes.');
+      err._cloudHandled = true;
+      toast(err.message, 4500);
+      throw err;
+    }
+    if (path === '/api/elasticity') {
+      toast('With/Without Elasticity queries local DuckDB; see Slate tab for precomputed tonight injuries.', 4500);
+      return [];
     }
     const mapped = STATIC_MAP[path];
     if (!mapped) return {};
     const res = await fetch(mapped + '?v=' + Date.now());
     if (!res.ok) return {};
-    return await res.json();
+    let data = await res.json();
+    if (path === '/api/players' && Array.isArray(data) && qs) {
+      const sp = new URLSearchParams(qs);
+      const tid = (sp.get('team_id') || '').trim();
+      const q = (sp.get('q') || '').trim().toLowerCase();
+      const lim = Math.min(1200, Math.max(1, Number(sp.get('limit') || 60)));
+      if (tid) data = data.filter(r => String(r.team_id || '') === tid);
+      if (q) data = data.filter(r => String(r.player_name || '').toLowerCase().includes(q));
+      data = data.slice(0, lim);
+    }
+    return data;
   }
   const res = await fetch(url, opts);
   const txt = await res.text();
@@ -671,6 +1043,91 @@ async function apiJson(url, opts) {
   try { data = JSON.parse(txt); } catch { data = { error: txt }; }
   if (!res.ok) throw new Error(data.detail || data.error || `HTTP ${res.status}`);
   return data;
+}
+
+async function loadPinnacleBenchmarks() {
+  const badge = document.getElementById('pinnacle_bench_badge');
+  const kpiEl = document.getElementById('pinnacle_bench_kpis');
+  const wrapEl = document.getElementById('pinnacle_bench_wrap');
+  if (!kpiEl || !wrapEl) return;
+  try {
+    const [tvp, pvp] = await Promise.all([
+      apiJson('/api/totals-vs-pinnacle'),
+      apiJson('/api/props-vs-pinnacle'),
+    ]);
+    const tOv = tvp.overall || {};
+    const tBoot = tOv.clustered_bootstrap || {};
+    const tLam = tOv.lambda_test || {};
+    const pOv = pvp.overall || {};
+    const pBoot = pOv.clustered_bootstrap || {};
+    const pLam = pOv.lambda_test || {};
+    if (badge) {
+      badge.textContent = `Totals n=${tvp.n_settled_quotes ?? 0} (${tvp.n_settled_games ?? 0}g) · Props n=${pvp.n_settled_quotes ?? 0} (${pvp.n_settled_games ?? 0}g)`;
+      badge.className = 'badge ' + ((Number(tOv.delta_logloss_model_minus_pin) < 0) ? 'ok' : 'warn');
+    }
+    const fmt = (v, d = 5) => (v == null || isNaN(Number(v))) ? '-' : Number(v).toFixed(d);
+    const fmtSign = (v, d = 5) => (v == null || isNaN(Number(v))) ? '-' : ((Number(v) >= 0 ? '+' : '') + Number(v).toFixed(d));
+    kpiEl.innerHTML = [
+      ['Totals LogLoss (M1+OT vs Pin)', `${fmt(tOv.model_logloss)} vs ${fmt(tOv.pinnacle_logloss)}`, tOv.delta_logloss_model_minus_pin < 0 ? 'good' : 'bad'],
+      ['Totals Δ & λ̂ (95% CI)', `${fmtSign(tOv.delta_logloss_model_minus_pin)} · λ̂=${fmt(tLam.lambda_hat)} [${fmt(tLam.ci_low, 3)}, ${fmt(tLam.ci_high, 3)}]`, ''],
+      ['Props LogLoss (M vs Pin)', `${fmt(pOv.model_logloss)} vs ${fmt(pOv.pinnacle_logloss)}`, pOv.delta_logloss_model_minus_pin < 0 ? 'good' : 'warn'],
+      ['Props λ̂ & Status', `λ̂=${fmt(pLam.lambda_hat)} [${fmt(pLam.ci_low, 3)}, ${fmt(pLam.ci_high, 3)}] (${pLam.interpretation || '-'})`, ''],
+    ].map(([l, v, c]) => `<div class="kpi"><div class="label">${esc(l)}</div><div class="val ${c}" style="font-size:15px;">${esc(v)}</div></div>`).join('');
+
+    const rows = [
+      {
+        family: 'Totals (OT Mixture vs Pin Close)',
+        n_quotes: tvp.n_settled_quotes ?? 0,
+        n_games: tvp.n_settled_games ?? 0,
+        model_ll: tOv.model_logloss,
+        pin_ll: tOv.pinnacle_logloss,
+        delta: tOv.delta_logloss_model_minus_pin,
+        ci: tBoot,
+        lam: tLam,
+      },
+      {
+        family: 'Props Overall (XReg+Q9 vs Pin Close)',
+        n_quotes: pOv.n_quotes ?? pvp.n_settled_quotes ?? 0,
+        n_games: pOv.n_games ?? pvp.n_settled_games ?? 0,
+        model_ll: pOv.model_logloss,
+        pin_ll: pOv.pinnacle_logloss,
+        delta: pOv.delta_logloss_model_minus_pin,
+        ci: pBoot,
+        lam: pLam,
+      },
+    ];
+    for (const [tName, tObj] of Object.entries(pvp.by_target || {})) {
+      rows.push({
+        family: `Props: ${tName.toUpperCase()}`,
+        n_quotes: tObj.n_quotes ?? 0,
+        n_games: tObj.n_games ?? 0,
+        model_ll: tObj.model_logloss,
+        pin_ll: tObj.pinnacle_logloss,
+        delta: tObj.delta_logloss_model_minus_pin,
+        ci: tObj.clustered_bootstrap || {},
+        lam: null,
+      });
+    }
+    let html = '<table><tr><th>Market Benchmark</th><th>Settled (Quotes / Games)</th><th>Model LogLoss</th><th>Pinnacle LogLoss</th><th>Δ (Model − Pin)</th><th>95% Clustered CI</th><th>Nested λ̂</th></tr>';
+    for (const r of rows) {
+      const ciTxt = (r.ci && r.ci.ci_low != null) ? `[${fmt(r.ci.ci_low, 4)}, ${fmt(r.ci.ci_high, 4)}]` : '-';
+      const lamTxt = (r.lam && r.lam.lambda_hat != null) ? `${fmt(r.lam.lambda_hat, 5)} (${esc(r.lam.interpretation || '')})` : '-';
+      const dCls = r.delta != null && Number(r.delta) < 0 ? 'ok' : 'warn';
+      html += `<tr>
+        <td><b>${esc(r.family)}</b></td>
+        <td>${r.n_quotes} / ${r.n_games}</td>
+        <td>${fmt(r.model_ll)}</td>
+        <td>${fmt(r.pin_ll)}</td>
+        <td><span class="pill ${dCls}">${fmtSign(r.delta)}</span></td>
+        <td class="muted">${ciTxt}</td>
+        <td>${lamTxt}</td>
+      </tr>`;
+    }
+    html += '</table>';
+    wrapEl.innerHTML = html;
+  } catch (e) {
+    wrapEl.innerHTML = '<div class="muted" style="padding:10px;">Pinnacle benchmark summary unavailable.</div>';
+  }
 }
 
 function updateIstClock() {
@@ -692,7 +1149,7 @@ setInterval(updateIstClock, 30000);
 async function initAll() {
   updateIstClock();
   try {
-    await Promise.all([loadSummary(), loadSlate(), verifySchedule(false), loadSelfImprove(), loadLedger(), loadLiveGames(), loadTeams(), searchPlayersForProp(), loadOps()]);
+    await Promise.all([loadSummary(), loadSlate(), verifySchedule(false), loadSelfImprove(), loadLedger(), loadLiveGames(), loadTeams(), searchPlayersForProp(), loadOps(), loadPinnacleBenchmarks()]);
     if (window.STATIC_CLOUD_MODE) {
       await apiJson('/api/summary');
       const b = document.getElementById('paper_mode_banner');
@@ -966,10 +1423,14 @@ async function loadSelfImprove() {
 }
 
 async function runSelfImproveNow() {
-  toast('Running daily gap self-improvement, settlement & RL MDP check...');
-  await apiJson('/api/ops/self-improve', { method: 'POST' });
-  await Promise.all([loadSelfImprove(), loadSlate(), loadLedger()]);
-  toast('Self-improvement cycle completed.');
+  try {
+    toast('Running daily gap self-improvement, settlement & RL MDP check...');
+    await apiJson('/api/ops/self-improve', { method: 'POST' });
+    await Promise.all([loadSelfImprove(), loadSlate(), loadLedger()]);
+    toast('Self-improvement cycle completed.');
+  } catch (e) {
+    toast(e.message || 'Action unavailable in read-only cloud mode.', 4500);
+  }
 }
 
 function selectSlateGame(idx) {
@@ -1169,15 +1630,18 @@ function computeLivePriceJS(params) {
     pOver = _clipProb((1 - pOt) * pOverReg + pOt * ((1 - ot2Share) * pOverOt1 + ot2Share * pOverOt2));
   }
 
+  const inClutch3m = period === 4 && clockSec > 0 && clockSec <= 180;
   const inClutch2m = period === 4 && clockSec > 0 && clockSec <= 120;
   const quoteSafe = Boolean(isBreak && !inClutch2m);
-  const halfSpread = quoteSafe ? 0.015 : 0.035;
+  const halfSpread = quoteSafe ? 0.012 : 0.035;
   const advBuf = quoteSafe ? 0.005 : 0.025;
   const [hBid, hAsk] = _makerQuotes(pHome, halfSpread, comm, advBuf);
   const [oBid, oAsk] = _makerQuotes(pOver, halfSpread, comm, advBuf);
   const note = inClutch2m
     ? 'CLUTCH <2:00 Q4: live possession unknown — quotes widened (dead-ball only)'
-    : (isBreak ? 'Stoppage/break — safe maker quoting' : 'Live clock active — quotes widened for latency');
+    : (inClutch3m
+      ? 'CLUTCH <3:00 Q4: policy zone (live possession unknown — exercise caution)'
+      : (isBreak ? 'Stoppage/break — safe maker quoting' : 'Live clock active — quotes widened for latency'));
 
   const out = {
     engine: window.STATIC_CLOUD_MODE ? 'client_side_m4_cloud' : 'fastapi_m4',
@@ -1207,11 +1671,32 @@ function computeLivePriceJS(params) {
   return out;
 }
 
+const ESPN_ABBR_MAP = {
+  GS: 'GSW',
+  NY: 'NYK',
+  SA: 'SAS',
+  NO: 'NOP',
+  UTAH: 'UTA',
+  WSH: 'WAS',
+  BRK: 'BKN',
+  NJ: 'BKN',
+  NJN: 'BKN',
+  CHO: 'CHA',
+  CHH: 'CHA',
+  PHO: 'PHX',
+  PHL: 'PHI',
+};
+
+function normNbaAbbr(abbr) {
+  const u = String(abbr || '').trim().toUpperCase();
+  return ESPN_ABBR_MAP[u] || u;
+}
+
 function findSlateMatch(awayAbbr, homeAbbr) {
-  const a = String(awayAbbr || '').toUpperCase();
-  const h = String(homeAbbr || '').toUpperCase();
+  const a = normNbaAbbr(awayAbbr);
+  const h = normNbaAbbr(homeAbbr);
   return STATE.slate.find(r =>
-    String(r.away_abbr || '').toUpperCase() === a && String(r.home_abbr || '').toUpperCase() === h
+    normNbaAbbr(r.away_abbr) === a && normNbaAbbr(r.home_abbr) === h
   ) || null;
 }
 
@@ -1226,8 +1711,8 @@ async function fetchLiveEspnScoreboard() {
     const comps = comp.competitors || [];
     const home = comps.find(c => c.homeAway === 'home') || comps[0] || {};
     const away = comps.find(c => c.homeAway === 'away') || comps[1] || {};
-    const hAbbr = (home.team && home.team.abbreviation) || '?';
-    const aAbbr = (away.team && away.team.abbreviation) || '?';
+    const hAbbr = normNbaAbbr((home.team && home.team.abbreviation) || '?');
+    const aAbbr = normNbaAbbr((away.team && away.team.abbreviation) || '?');
     const hName = (home.team && home.team.displayName) || hAbbr;
     const aName = (away.team && away.team.displayName) || aAbbr;
     const stType = (ev.status && ev.status.type) || {};
@@ -1291,7 +1776,7 @@ async function loadLiveGames() {
     const cls = st === 'LIVE' ? 'ok' : (st === 'PREGAME' ? 'info' : 'warn');
     const lp = computeLivePriceJS({
       period: g.period > 0 ? g.period : 1,
-      clock_sec: g.period > 0 ? g.clock_seconds : 720,
+      clock_sec: st === 'FINAL' ? 0 : (g.period > 0 ? g.clock_seconds : 720),
       home_score: g.home_score,
       away_score: g.away_score,
       pre_margin: g.pre_margin ?? 0,
@@ -1299,10 +1784,13 @@ async function loadLiveGames() {
       is_break: st !== 'LIVE',
     });
     const clkTxt = g.clock_display ? `${esc(g.clock_display)}` : `${Number(g.clock_seconds || 0).toFixed(0)}s`;
+    const perLbl = st === 'FINAL'
+      ? 'Final'
+      : (g.period > 0 ? (g.period > 4 ? 'OT' + (g.period - 4) : 'Q' + g.period) + ' · ' + clkTxt : 'Pre-tip');
     html += `<tr>
       <td><b>${esc(g.away_name || g.away_abbr)} @ ${esc(g.home_name || g.home_abbr)}</b><br><span class="muted">${esc(g.status_detail || g.game_date || '')} · preM ${(g.pre_margin ?? 0) >= 0 ? '+' : ''}${Number(g.pre_margin ?? 0).toFixed(1)}</span></td>
       <td><span class="pill ${cls}">${esc(st)}</span></td>
-      <td>${g.period > 0 ? 'Q' + g.period + ' · ' + clkTxt : 'Pre-tip'}</td>
+      <td>${perLbl}</td>
       <td><b>${g.away_score} - ${g.home_score}</b></td>
       <td><b>${(lp.fair_home_win_prob * 100).toFixed(1)}%</b><br><span class="muted">OT ${(lp.fair_ot_prob * 100).toFixed(1)}%</span></td>
       <td><button class="btn primary sm" onclick="loadLiveRow(${idx})">Price</button></td>

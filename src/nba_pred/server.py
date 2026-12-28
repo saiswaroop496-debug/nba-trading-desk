@@ -436,7 +436,7 @@ def api_players(
     team_id: str | None = Query(None),
     q: str | None = Query(None),
     min_season: int = Query(2026),
-    limit: int = Query(40, ge=1, le=200),
+    limit: int = Query(40, ge=1, le=1200),
 ) -> list[dict]:
     con = db(DATA / "nba.duckdb", read_only=True)
     try:
@@ -830,6 +830,18 @@ def api_ops_predict() -> dict:
 def api_cross_book() -> dict:
     p = ROOT / "reports" / "cross_book_diagnostic.json"
     return json.loads(p.read_text(encoding="utf-8")) if p.exists() else {"error": "cross_book_diagnostic_missing"}
+
+
+@app.get("/api/props-vs-pinnacle")
+def api_props_vs_pinnacle() -> dict:
+    p = ROOT / "reports" / "props_vs_pinnacle.json"
+    return json.loads(p.read_text(encoding="utf-8")) if p.exists() else {"error": "props_vs_pinnacle_missing"}
+
+
+@app.get("/api/totals-vs-pinnacle")
+def api_totals_vs_pinnacle() -> dict:
+    p = ROOT / "reports" / "totals_vs_pinnacle.json"
+    return json.loads(p.read_text(encoding="utf-8")) if p.exists() else {"error": "totals_vs_pinnacle_missing"}
 
 
 @app.get("/api/market-validation")

@@ -49,6 +49,13 @@ def test_index_and_stateless_endpoints(desk_url: str):
         "Paper Desk",
         "6-Gate Audit",
         "Warehouse",
+        "ESPN_ABBR_MAP",
+        "normNbaAbbr",
+        "_staticDevigPower",
+        "_staticKellyPreview",
+        "_staticSimGame",
+        "_staticSimProp",
+        "loadPinnacleBenchmarks",
     ):
         assert marker in r_idx.text
 
@@ -165,3 +172,12 @@ def test_warehouse_backed_desk_endpoints(desk_url: str, monkeypatch):
     ops_json = ops.json()
     assert ops_json["monitor"]["leakage_scanner"]["passed"] is True
     assert ops_json["table_counts"]["dim_teams"] == 30
+
+    players_all = requests.get(f"{desk_url}/api/players", params={"min_season": 2026, "limit": 600}, timeout=5)
+    assert players_all.status_code == 200 and len(players_all.json()) > 200
+
+    pvp = requests.get(f"{desk_url}/api/props-vs-pinnacle", timeout=5)
+    assert pvp.status_code == 200 and isinstance(pvp.json(), dict)
+
+    tvp = requests.get(f"{desk_url}/api/totals-vs-pinnacle", timeout=5)
+    assert tvp.status_code == 200 and isinstance(tvp.json(), dict)

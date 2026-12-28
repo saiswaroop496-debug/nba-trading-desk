@@ -81,7 +81,10 @@ def export_static(out_dir: Path = DOCS_DIR) -> dict:
         "live-games.json": api_live_games(limit=30),
         "schedule-verify.json": _offline_schedule_verify(),
         "teams.json": api_teams(),
-        "players.json": api_players(team_id=None, q=None, min_season=2026, limit=80),
+        "players.json": [
+            p for p in api_players(team_id=None, q=None, min_season=2026, limit=1000)
+            if p.get("team_abbr")
+        ],
         "ops-status.json": api_ops_status(),
         "execution-status.json": api_execution_status(),
         "cross-book.json": api_cross_book(),
@@ -111,14 +114,18 @@ def export_static(out_dir: Path = DOCS_DIR) -> dict:
         try:
             payloads["props-vs-pinnacle.json"] = json.loads(pvp_path.read_text(encoding="utf-8"))
         except Exception:
-            pass
+            payloads["props-vs-pinnacle.json"] = {"status": "props_vs_pinnacle_error"}
+    else:
+        payloads["props-vs-pinnacle.json"] = {"status": "props_vs_pinnacle_missing"}
 
     tvp_path = ROOT / "reports" / "totals_vs_pinnacle.json"
     if tvp_path.exists():
         try:
             payloads["totals-vs-pinnacle.json"] = json.loads(tvp_path.read_text(encoding="utf-8"))
         except Exception:
-            pass
+            payloads["totals-vs-pinnacle.json"] = {"status": "totals_vs_pinnacle_error"}
+    else:
+        payloads["totals-vs-pinnacle.json"] = {"status": "totals_vs_pinnacle_missing"}
 
     written = {}
     for fname, obj in payloads.items():
