@@ -56,6 +56,7 @@ def test_index_and_stateless_endpoints(desk_url: str):
         "_staticSimGame",
         "_staticSimProp",
         "loadPinnacleBenchmarks",
+        "p_under: Number(pUn.toFixed(4))",
     ):
         assert marker in r_idx.text
 
