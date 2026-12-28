@@ -911,11 +911,13 @@ def api_onebet_odds(limit: int = Query(100, ge=1, le=500)) -> dict:
         tables = {r[0] for r in con.execute("SHOW TABLES").fetchall()}
         if "onebet_odds" not in tables:
             return {"rows": [], "total": 0, "settled": 0}
+        cols = {r[1] for r in con.execute("PRAGMA table_info('onebet_odds')").fetchall()}
+        rule_expr = "settlement_rule" if "settlement_rule" in cols else "NULL AS settlement_rule"
         df = con.execute(
-            """
+            f"""
             SELECT record_id, CAST(known_at AS VARCHAR) AS known_at, match_text, game_id,
                    market, selection, line, decimal_odds, model_fair_prob, ev_pct,
-                   decision, stake_inr, source, settled, result
+                   decision, stake_inr, source, settled, result, {rule_expr}
             FROM onebet_odds
             ORDER BY known_at DESC
             LIMIT ?

@@ -58,25 +58,34 @@ def fit_pooled_recalibrator(
     abs_margin: np.ndarray,
     y_ot: np.ndarray,
     *,
-    l2_offset: float = 5.0,
-    l2_slope: float = 1.0,
+    game_ids: np.ndarray | None = None,
+    l2_offset: float = 10.0,
+    l2_slope: float = 100.0,
 ) -> dict:
-    """Fit pooled intercept a0, pooled slope b (shrunk to 1.0), and shrunk bucket offsets d[k]."""
+    """Fit pooled intercept a0, pooled slope b (bounded & shrunk to 1.0), and shrunk bucket offsets d[k]."""
     x = _logit_clip(p_raw)
     b_ids = margin_bucket_id(abs_margin)
     y = np.asarray(y_ot, dtype=float)
+    if game_ids is not None and len(game_ids) == len(y):
+        _, inv, counts = np.unique(game_ids, return_inverse=True, return_counts=True)
+        w = 1.0 / np.maximum(counts[inv], 1).astype(float)
+        w = w / float(np.sum(w))
+    else:
+        w = np.full(len(y), 1.0 / max(len(y), 1), dtype=float)
 
     # theta = [a0, b, d_tie, d_1_3, d_4_6, d_7_12]
     def loss(theta: np.ndarray) -> float:
         a0, b = theta[0], theta[1]
         d = theta[2:]
         z = a0 + d[b_ids] + b * x
-        ll = np.mean(np.logaddexp(0.0, z) - y * z)
-        reg = (l2_offset * np.sum(d ** 2) + l2_slope * (b - 1.0) ** 2) / max(len(y), 1)
+        ll = float(np.sum(w * (np.logaddexp(0.0, z) - y * z)))
+        n_eff = float(len(np.unique(game_ids))) if game_ids is not None else float(max(len(y), 1))
+        reg = (l2_offset * np.sum(d ** 2) + l2_slope * (b - 1.0) ** 2) / max(n_eff, 1.0)
         return float(ll + reg)
 
-    theta0 = np.array([0.3, 1.0, 0.0, 0.0, 0.0, 0.0], dtype=float)
-    res = minimize(loss, theta0, method="BFGS")
+    theta0 = np.array([0.0, 1.0, 0.0, 0.0, 0.0, 0.0], dtype=float)
+    bounds = [(-3.0, 3.0), (0.85, 1.15), (-1.5, 1.5), (-1.5, 1.5), (-1.5, 1.5), (-1.5, 1.5)]
+    res = minimize(loss, theta0, method="L-BFGS-B", bounds=bounds)
     a0, b = float(res.x[0]), float(res.x[1])
     d = res.x[2:]
     return {
@@ -126,7 +135,7 @@ def main(seed: int = 42, save: bool = True) -> dict:
     fit_mask = np.array([g in fit_games for g in gids], dtype=bool)
     val_mask = ~fit_mask
 
-    params = fit_pooled_recalibrator(lk_ot_raw[fit_mask], abs_m[fit_mask], y_ot[fit_mask])
+    params = fit_pooled_recalibrator(lk_ot_raw[fit_mask], abs_m[fit_mask], y_ot[fit_mask], game_ids=gids[fit_mask])
     p_ot_val_cal = apply_ot_calibrator(lk_ot_raw[val_mask], abs_m[val_mask], params)
 
     # Evaluate strictly OOS on held-out 30% games
@@ -165,7 +174,7 @@ def main(seed: int = 42, save: bool = True) -> dict:
 
     # Full-fit params for production ONLY after validating OOS improvement
     oos_improved = bool(boot_cal_vs_raw["mean_delta"] < 0.0 and boot_cal_vs_br["mean_delta"] < 0.0)
-    full_params = fit_pooled_recalibrator(lk_ot_raw, abs_m, y_ot)
+    full_params = fit_pooled_recalibrator(lk_ot_raw, abs_m, y_ot, game_ids=gids)
     full_params["oos_fit_games"] = int(n_fit)
     full_params["oos_val_games"] = int(len(uniq_games) - n_fit)
     full_params["oos_val_ot_logloss_raw"] = round(float(ll_raw.mean()), 5)

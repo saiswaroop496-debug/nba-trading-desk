@@ -222,6 +222,12 @@ class M1RatingsMixtureModel:
             index=df.index,
         )
 
+    def prob_over_regulation(self, mu_total_reg: np.ndarray, line: np.ndarray) -> np.ndarray:
+        """Normal regulation-only P(total > line) without the OT branch."""
+        mu_arr = np.asarray(mu_total_reg, dtype=float)
+        line_arr = np.asarray(line, dtype=float)
+        return clip_prob(1.0 - norm.cdf((line_arr - mu_arr) / self.sigma_total_reg))
+
     def prob_over_mixture(self, mu_total_reg: np.ndarray, p_ot: np.ndarray, line: np.ndarray) -> np.ndarray:
         mu_arr = np.asarray(mu_total_reg, dtype=float)
         pot_arr = np.asarray(p_ot, dtype=float)

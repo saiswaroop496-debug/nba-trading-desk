@@ -15,12 +15,13 @@ DDL = """CREATE TABLE IF NOT EXISTS onebet_odds(
  record_id TEXT PRIMARY KEY, known_at TIMESTAMPTZ, match_text TEXT, game_id TEXT,
  market TEXT, selection TEXT, line DOUBLE, decimal_odds DOUBLE,
  model_fair_prob DOUBLE, ev_pct DOUBLE, decision TEXT, stake_inr INTEGER,
- source TEXT, settled BOOLEAN, result TEXT)"""
+ source TEXT, settled BOOLEAN, result TEXT, settlement_rule TEXT)"""
 
 
 def _con(db_path: Path | None = None):
     c = duckdb.connect(str(db_path or DB))
     c.execute(DDL)
+    c.execute("ALTER TABLE onebet_odds ADD COLUMN IF NOT EXISTS settlement_rule TEXT")
     return c
 
 
@@ -35,8 +36,10 @@ def add(
     bankroll: float = 1000.0,
     db_path: Path | None = None,
 ) -> dict:
+    from nba_pred.onebet_market_rules import assert_rule_known
     from nba_pred.value_bet import value_bet
 
+    settlement_rule = assert_rule_known(market)  # raises on unknown -> no bet logged
     vb = (
         value_bet(fair, odds, bankroll)
         if fair is not None
@@ -54,7 +57,11 @@ def add(
     c = _con(db_path)
     try:
         c.execute(
-            "INSERT OR REPLACE INTO onebet_odds VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+            """INSERT OR REPLACE INTO onebet_odds (
+                record_id, known_at, match_text, game_id, market, selection, line,
+                decimal_odds, model_fair_prob, ev_pct, decision, stake_inr,
+                source, settled, result, settlement_rule
+            ) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
             [
                 rid,
                 now_iso,
@@ -71,11 +78,12 @@ def add(
                 "1xbet_manual",
                 False,
                 None,
+                settlement_rule,
             ],
         )
     finally:
         c.close()
-    return {"record_id": rid, **vb}
+    return {"record_id": rid, "settlement_rule": settlement_rule, **vb}
 
 
 if __name__ == "__main__":

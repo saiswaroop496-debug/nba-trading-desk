@@ -515,66 +515,83 @@ def fit_empirical_ot_points_pmf_from_df(
     reg_std = float(np.std(reg_vals, ddof=1)) if len(reg_vals) > 1 else 19.7
 
     ot_excess = totals[ot_mask] - mu_arr[ot_mask]
-    ot1_ex = ot_excess[ot_excess < 31.0]
-    ot2_ex = ot_excess[ot_excess >= 31.0]
 
-    # De-bias regulation-total noise from OT excess deviations
-    def _debias(arr: np.ndarray, default_mean: float, default_std: float) -> np.ndarray:
-        if len(arr) == 0:
-            return np.array([], dtype=float)
-        m = float(np.clip(np.mean(arr), 8.0, 55.0))
-        if len(arr) < 3:
-            return np.full(len(arr), m, dtype=float)
-        var_raw = float(np.var(arr, ddof=1))
-        var_net = max(default_std ** 2, var_raw - float(sigma_total_reg) ** 2)
-        scale = float(np.sqrt(var_net / max(var_raw, 1e-6)))
-        return m + scale * (arr - float(np.mean(arr)))
+    # Classify 1OT vs 2OT+ cleanly when game minutes (`min` or `home_min`) are present;
+    # otherwise deconvolve the noisy regulation-residual mixture via 2-component EM
+    # instead of a hard <31 cutoff (which truncates 1OT and inflates 2OT share).
+    min_col = "min" if "min" in df.columns else ("home_min" if "home_min" in df.columns else None)
+    if min_col is not None:
+        mins = pd.to_numeric(df[min_col], errors="coerce").to_numpy(dtype=float)[ot_mask]
+        valid_mins = np.isfinite(mins)
+        if np.all(valid_mins) and len(mins) > 0:
+            is_player_sum = float(np.max(mins)) > 100.0
+            ot2_lo = 270.0 if is_player_sum else 54.0
+            r2 = (mins > ot2_lo).astype(float)
+            r1 = 1.0 - r2
+        else:
+            min_col = None
 
-    ot1_deb = _debias(ot1_ex, 20.4, 6.2)
-    ot2_deb = _debias(ot2_ex, 38.0, 9.0)
-    samples = np.concatenate([ot1_deb, ot2_deb]) if (len(ot1_deb) + len(ot2_deb)) > 0 else np.array([20.4])
+    if min_col is None:
+        sd1 = float(np.hypot(sigma_total_reg, 6.2))
+        sd2 = float(np.hypot(sigma_total_reg, 9.0))
+        mu1, mu2, w2 = 20.4, 38.0, 0.114
+        for _ in range(15):
+            p1 = (1.0 - w2) * norm.pdf(ot_excess, loc=mu1, scale=sd1)
+            p2 = w2 * norm.pdf(ot_excess, loc=mu2, scale=sd2)
+            denom = np.maximum(p1 + p2, 1e-15)
+            r2 = p2 / denom
+            r1 = 1.0 - r2
+            n1_eff = float(r1.sum())
+            n2_eff = float(r2.sum())
+            # Empirical-Bayes shrinkage toward NBA priors (k=15 for 1OT, k=20 for 2OT+)
+            mu1 = float(np.clip((float(np.sum(r1 * ot_excess)) + 15.0 * 20.4) / (n1_eff + 15.0), 12.0, 28.0))
+            mu2 = float(np.clip((float(np.sum(r2 * ot_excess)) + 20.0 * 38.0) / (n2_eff + 20.0), 28.0, 52.0))
+            w2 = float(np.clip((n2_eff + 20.0 * 0.114) / (n_ot + 20.0), 0.04, 0.25))
+    else:
+        n1_eff = float(r1.sum())
+        n2_eff = float(r2.sum())
+        mu1 = float(np.clip((float(np.sum(r1 * ot_excess)) + 15.0 * 20.4) / (n1_eff + 15.0), 12.0, 28.0))
+        mu2 = float(np.clip((float(np.sum(r2 * ot_excess)) + 20.0 * 38.0) / (n2_eff + 20.0), 28.0, 52.0))
+        w2 = float(np.clip((n2_eff + 20.0 * 0.114) / (n_ot + 20.0), 0.04, 0.25))
 
+    w1 = 1.0 - w2
     grid = np.arange(0, 66, dtype=int)
-    hist = np.zeros(len(grid), dtype=float)
-    idx = np.clip(np.rint(samples).astype(int), 1, 65)
-    for k in idx:
-        hist[k] += 1.0
-    if hist.sum() > 0:
-        hist = hist / hist.sum()
-
-    # Light local smoothing [0.25, 0.5, 0.25] + 5% fallback prior to avoid zero-probability holes
-    smoothed = hist.copy()
-    smoothed[1:-1] = 0.25 * hist[:-2] + 0.50 * hist[1:-1] + 0.25 * hist[2:]
+    pmf = w1 * norm.pdf(grid, loc=mu1, scale=6.2) + w2 * norm.pdf(grid, loc=mu2, scale=9.0)
+    pmf = np.clip(pmf, 0.0, None)
+    if pmf.sum() > 0:
+        pmf = pmf / float(pmf.sum())
     fb = _fallback_ot_points_pmf()
     fb_arr = np.array([fb["points_pmf"][int(k)] for k in grid], dtype=float)
-    pmf = 0.95 * smoothed + 0.05 * fb_arr
+    pmf = 0.95 * pmf + 0.05 * fb_arr
     pmf = np.clip(pmf, 0.0, None)
     pmf = pmf / float(pmf.sum())
 
     mean_added = float(np.sum(grid * pmf))
     std_added = float(np.sqrt(np.sum(((grid - mean_added) ** 2) * pmf)))
-    ot1_added = float(np.mean(ot1_deb)) if len(ot1_deb) > 0 else 20.4
-    ot2_added = float(np.mean(ot2_deb)) if len(ot2_deb) > 0 else 38.0
-    ot2_share = float(np.clip(len(ot2_ex) / max(n_ot, 1), 0.04, 0.25))
+    ot1_added = mu1
+    ot2_added = mu2
+    ot2_share = w2
+    n_1ot_est = int(round(n1_eff))
+    n_2ot_est = int(round(n2_eff))
 
     return {
         "source": "fold_empirical_df",
         "is_fallback": False,
-        "sample_size_label": f"fold n={n_ot} OT games ({len(ot1_ex)} 1OT, {len(ot2_ex)} 2OT+) out of {n_total}",
+        "sample_size_label": f"fold n={n_ot} OT games ({n_1ot_est} 1OT, {n_2ot_est} 2OT+) out of {n_total}",
         "n_total_games": n_total,
         "n_ot_games": n_ot,
-        "n_1ot_games": int(len(ot1_ex)),
-        "n_2ot_games": int(len(ot2_ex)),
+        "n_1ot_games": n_1ot_est,
+        "n_2ot_games": n_2ot_est,
         "n_3ot_plus_games": 0,
         "ot_rate": float(n_ot / n_total),
         "ot2_share": ot2_share,
         "reg_mean_total": reg_mean,
         "reg_std_total": reg_std,
         "ot1_mean_total": reg_mean + ot1_added,
-        "ot1_std_total": float(np.std(ot1_deb, ddof=1)) if len(ot1_deb) > 1 else 6.2,
+        "ot1_std_total": 6.2,
         "ot1_added_points_mean": ot1_added,
         "ot2_mean_total": reg_mean + ot2_added,
-        "ot2_std_total": float(np.std(ot2_deb, ddof=1)) if len(ot2_deb) > 1 else 9.0,
+        "ot2_std_total": 9.0,
         "ot2_added_points_mean": ot2_added,
         "ot_added_points_mean": mean_added,
         "ot_added_points_std": std_added,

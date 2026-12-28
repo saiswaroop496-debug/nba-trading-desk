@@ -329,3 +329,25 @@ def test_zero_known_at_leakage_violations():
     assert scanner["retrospective_rows_with_known_at"] == 0
     assert scanner["daily_odds_b2b_collisions"] == 0
     assert scanner["preseason_allstar_travel_links"] == 0
+
+
+def test_fit_empirical_ot_points_pmf_from_df_em_deconvolution():
+    from nba_pred.overtime import fit_empirical_ot_points_pmf_from_df
+
+    rng = np.random.default_rng(7)
+    n_reg, n_1ot, n_2ot = 1800, 88, 12
+    mu = np.full(n_reg + n_1ot + n_2ot, 224.0)
+    reg_tot = mu[:n_reg] + rng.normal(0.0, 18.0, size=n_reg)
+    ot1_tot = mu[n_reg : n_reg + n_1ot] + rng.normal(0.0, 18.0, size=n_1ot) + rng.normal(20.4, 6.2, size=n_1ot)
+    ot2_tot = mu[n_reg + n_1ot :] + rng.normal(0.0, 18.0, size=n_2ot) + rng.normal(38.0, 9.0, size=n_2ot)
+
+    df = pd.DataFrame(
+        {
+            "total_pts": np.concatenate([reg_tot, ot1_tot, ot2_tot]),
+            "is_ot": np.concatenate([np.zeros(n_reg, dtype=int), np.ones(n_1ot + n_2ot, dtype=int)]),
+        }
+    )
+    pmf = fit_empirical_ot_points_pmf_from_df(df, mu_total_reg=mu, sigma_total_reg=18.0)
+    assert 16.0 <= pmf["ot1_added_points_mean"] <= 25.0
+    assert pmf["ot2_share"] <= 0.16
+    assert math.isclose(sum(pmf["points_pmf"].values()), 1.0, abs_tol=1e-6)
