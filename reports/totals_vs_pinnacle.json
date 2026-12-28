@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-28T02:55:08.539188+00:00",
+  "updated_at": "2026-12-28T03:09:46.929475+00:00",
   "status": "active_benchmark",
   "n_paired_quotes": 118,
   "n_pending_quotes": 0,
@@ -19,9 +19,9 @@
       "p_model_better": 0.4735
     },
     "lambda_test": {
-      "lambda_hat": 0.01867,
-      "ci_low": -0.11895,
-      "ci_high": 0.16667,
+      "lambda_hat": 0.32201,
+      "ci_low": -1.0,
+      "ci_high": 2.0,
       "l2_reg": 1.0,
       "interpretation": "indistinguishable_from_zero"
     }

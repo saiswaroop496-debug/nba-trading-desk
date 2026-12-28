@@ -2,7 +2,7 @@
   "allowed": false,
   "paper_only": true,
   "allow_live_override": false,
-  "settled_bets": 0,
+  "settled_bets": 4,
   "min_settled_bets": 300,
   "positive_clv_families": 0,
   "family_clv_ci": {},
@@ -20,5 +20,6 @@
     "allow_live_override_false",
     "settled_bets_below_min:0<300",
     "positive_clv_families_below_min:0<2"
-  ]
+  ],
+  "ledger_source": "preserved_committed_ledger"
 }

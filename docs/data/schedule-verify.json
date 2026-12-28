@@ -1,27 +1,17 @@
 {
-  "all_matched": true,
+  "espn_checked": false,
+  "all_matched": false,
+  "source": "offline_static_snapshot",
   "et_today": "2026-12-27",
   "dates": [
     {
       "et_date": "2026-12-27",
-      "db_count": 6,
-      "espn_count": 6,
-      "matched_count": 6,
-      "exact_match": true,
-      "espn_error": null,
+      "db_count": 4,
+      "espn_count": null,
+      "matched_count": 4,
+      "exact_match": false,
+      "espn_error": "offline_static_snapshot",
       "games": [
-        {
-          "game_id": "0022600452",
-          "away": "Portland Trail Blazers (POR)",
-          "home": "Detroit Pistons (DET)",
-          "scheduled_start": "2026-12-28 00:00:00+00:00"
-        },
-        {
-          "game_id": "0022600453",
-          "away": "Atlanta Hawks (ATL)",
-          "home": "San Antonio Spurs (SAS)",
-          "scheduled_start": "2026-12-28 00:00:00+00:00"
-        },
         {
           "game_id": "0022600454",
           "away": "Indiana Pacers (IND)",
@@ -51,10 +41,10 @@
     {
       "et_date": "2026-12-28",
       "db_count": 4,
-      "espn_count": 4,
+      "espn_count": null,
       "matched_count": 4,
-      "exact_match": true,
-      "espn_error": null,
+      "exact_match": false,
+      "espn_error": "offline_static_snapshot",
       "games": [
         {
           "game_id": "0022600458",
