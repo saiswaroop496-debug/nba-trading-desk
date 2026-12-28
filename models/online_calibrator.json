@@ -5,13 +5,13 @@
   "slope": 1.0,
   "intercept": 0.0,
   "total_bias_pts": 0.0,
-  "n_fit_games": 1257,
-  "n_oos_games": 539,
-  "oos_raw_logloss": 0.6351,
-  "oos_cal_logloss": 0.6407,
-  "oos_logloss_delta": 0.00559,
-  "oos_raw_brier": 0.22234,
-  "oos_cal_brier": 0.22418,
+  "n_fit_games": 1260,
+  "n_oos_games": 540,
+  "oos_raw_logloss": 0.63434,
+  "oos_cal_logloss": 0.63972,
+  "oos_logloss_delta": 0.00538,
+  "oos_raw_brier": 0.22197,
+  "oos_cal_brier": 0.22373,
   "latest_game_date": "2026-12-27 00:00:00",
-  "updated_at": "2026-12-28T03:09:21.612395+00:00"
+  "updated_at": "2026-12-28T09:04:29.418700+00:00"
 }

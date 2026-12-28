@@ -1,5 +1,5 @@
 {
-  "checked_at": "2026-12-28T03:09:48.594068+00:00",
+  "checked_at": "2026-12-28T09:04:47.827290+00:00",
   "leakage_scanner": {
     "passed": true,
     "retrospective_rows_with_known_at": 0,
@@ -22,8 +22,8 @@
   },
   "source_drift_scanner": {
     "games_max_date": "2026-12-27",
-    "availability_max_known_at": "2026-12-28 03:08:40.731008+00:00",
-    "live_state_max_known_at": "2026-12-28 03:08:40.395382+00:00",
+    "availability_max_known_at": "2026-12-28 09:03:56.288569+00:00",
+    "live_state_max_known_at": "2026-12-28 09:03:55.918125+00:00",
     "official_refs_max_date": "2026-12-27",
     "games_age_days": 1.0,
     "data_stale_alert": false,
@@ -31,7 +31,7 @@
     "exchange_browser_scrape_rows": 0,
     "exchange_max_known_at": null,
     "availability_lead_hours_mean": 11.92,
-    "availability_lead_hours_std": 11.05,
+    "availability_lead_hours_std": 11.03,
     "availability_lead_hours_by_source": {
       "browser_scrape": {
         "count": 0,
@@ -39,15 +39,15 @@
         "std": null
       },
       "api": {
-        "count": 106294,
+        "count": 106299,
         "mean": 11.92,
-        "std": 11.05
+        "std": 11.03
       }
     },
     "browser_scrape_lead_hours_mean": null,
     "browser_scrape_lead_hours_std": null,
     "api_lead_hours_mean": 11.92,
-    "api_lead_hours_std": 11.05,
+    "api_lead_hours_std": 11.03,
     "ece_drift_alert": {
       "triggered": false,
       "meta_ece": 0.010277001443221563,
