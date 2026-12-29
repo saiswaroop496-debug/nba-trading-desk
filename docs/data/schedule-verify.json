@@ -2,30 +2,8 @@
   "espn_checked": false,
   "all_matched": false,
   "source": "offline_static_snapshot",
-  "et_today": "2026-12-28",
+  "et_today": "2026-12-29",
   "dates": [
-    {
-      "et_date": "2026-12-28",
-      "db_count": 2,
-      "espn_count": null,
-      "matched_count": 2,
-      "exact_match": false,
-      "espn_error": "offline_static_snapshot",
-      "games": [
-        {
-          "game_id": "0022600460",
-          "away": "Golden State Warriors (GSW)",
-          "home": "Phoenix Suns (PHX)",
-          "scheduled_start": "2026-12-29 02:00:00+00:00"
-        },
-        {
-          "game_id": "0022600461",
-          "away": "Minnesota Timberwolves (MIN)",
-          "home": "Denver Nuggets (DEN)",
-          "scheduled_start": "2026-12-29 03:30:00+00:00"
-        }
-      ]
-    },
     {
       "et_date": "2026-12-29",
       "db_count": 9,
@@ -87,6 +65,52 @@
           "away": "Houston Rockets (HOU)",
           "home": "Los Angeles Lakers (LAL)",
           "scheduled_start": "2026-12-30 03:30:00+00:00"
+        }
+      ]
+    },
+    {
+      "et_date": "2026-12-30",
+      "db_count": 6,
+      "espn_count": null,
+      "matched_count": 6,
+      "exact_match": false,
+      "espn_error": "offline_static_snapshot",
+      "games": [
+        {
+          "game_id": "0022600471",
+          "away": "New Orleans Pelicans (NOP)",
+          "home": "Detroit Pistons (DET)",
+          "scheduled_start": "2026-12-31 00:00:00+00:00"
+        },
+        {
+          "game_id": "0022600472",
+          "away": "Washington Wizards (WAS)",
+          "home": "Toronto Raptors (TOR)",
+          "scheduled_start": "2026-12-31 00:30:00+00:00"
+        },
+        {
+          "game_id": "0022600473",
+          "away": "Boston Celtics (BOS)",
+          "home": "Chicago Bulls (CHI)",
+          "scheduled_start": "2026-12-31 01:00:00+00:00"
+        },
+        {
+          "game_id": "0022600474",
+          "away": "Philadelphia 76ers (PHI)",
+          "home": "Phoenix Suns (PHX)",
+          "scheduled_start": "2026-12-31 02:00:00+00:00"
+        },
+        {
+          "game_id": "0022600475",
+          "away": "New York Knicks (NYK)",
+          "home": "Utah Jazz (UTA)",
+          "scheduled_start": "2026-12-31 02:00:00+00:00"
+        },
+        {
+          "game_id": "0022600476",
+          "away": "Houston Rockets (HOU)",
+          "home": "Golden State Warriors (GSW)",
+          "scheduled_start": "2026-12-31 03:00:00+00:00"
         }
       ]
     }
