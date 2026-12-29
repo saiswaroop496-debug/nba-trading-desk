@@ -6,24 +6,12 @@
   "dates": [
     {
       "et_date": "2026-12-28",
-      "db_count": 4,
+      "db_count": 2,
       "espn_count": null,
-      "matched_count": 4,
+      "matched_count": 2,
       "exact_match": false,
       "espn_error": "offline_static_snapshot",
       "games": [
-        {
-          "game_id": "0022600458",
-          "away": "New Orleans Pelicans (NOP)",
-          "home": "Toronto Raptors (TOR)",
-          "scheduled_start": "2026-12-29 00:30:00+00:00"
-        },
-        {
-          "game_id": "0022600459",
-          "away": "Cleveland Cavaliers (CLE)",
-          "home": "Boston Celtics (BOS)",
-          "scheduled_start": "2026-12-29 01:00:00+00:00"
-        },
         {
           "game_id": "0022600460",
           "away": "Golden State Warriors (GSW)",
