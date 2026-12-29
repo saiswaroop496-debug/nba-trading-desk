@@ -1,5 +1,5 @@
 {
-  "checked_at": "2026-12-29T14:05:19.537889+00:00",
+  "checked_at": "2026-12-29T22:21:42.145708+00:00",
   "leakage_scanner": {
     "passed": true,
     "retrospective_rows_with_known_at": 0,
@@ -22,9 +22,9 @@
   },
   "source_drift_scanner": {
     "games_max_date": "2026-12-28",
-    "availability_max_known_at": "2026-12-29 14:04:21.973852+00:00",
-    "live_state_max_known_at": "2026-12-29 14:04:21.682878+00:00",
-    "official_refs_max_date": "2026-12-28",
+    "availability_max_known_at": "2026-12-29 22:20:17.864994+00:00",
+    "live_state_max_known_at": "2026-12-29 22:20:17.382327+00:00",
+    "official_refs_max_date": "2026-12-29",
     "games_age_days": 1.0,
     "data_stale_alert": false,
     "exchange_orderbook_rows": 0,
@@ -39,7 +39,7 @@
         "std": null
       },
       "api": {
-        "count": 107144,
+        "count": 107171,
         "mean": 11.95,
         "std": 11.02
       }
