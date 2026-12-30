@@ -6,24 +6,12 @@
   "dates": [
     {
       "et_date": "2026-12-29",
-      "db_count": 9,
+      "db_count": 7,
       "espn_count": null,
-      "matched_count": 9,
+      "matched_count": 7,
       "exact_match": false,
       "espn_error": "offline_static_snapshot",
       "games": [
-        {
-          "game_id": "0022600462",
-          "away": "Chicago Bulls (CHI)",
-          "home": "Atlanta Hawks (ATL)",
-          "scheduled_start": "2026-12-30 00:00:00+00:00"
-        },
-        {
-          "game_id": "0022600463",
-          "away": "Orlando Magic (ORL)",
-          "home": "Charlotte Hornets (CHA)",
-          "scheduled_start": "2026-12-30 00:00:00+00:00"
-        },
         {
           "game_id": "0022600464",
           "away": "Los Angeles Clippers (LAC)",
