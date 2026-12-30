@@ -2,60 +2,8 @@
   "espn_checked": false,
   "all_matched": false,
   "source": "offline_static_snapshot",
-  "et_today": "2026-12-29",
+  "et_today": "2026-12-30",
   "dates": [
-    {
-      "et_date": "2026-12-29",
-      "db_count": 7,
-      "espn_count": null,
-      "matched_count": 7,
-      "exact_match": false,
-      "espn_error": "offline_static_snapshot",
-      "games": [
-        {
-          "game_id": "0022600464",
-          "away": "Los Angeles Clippers (LAC)",
-          "home": "Indiana Pacers (IND)",
-          "scheduled_start": "2026-12-30 00:00:00+00:00"
-        },
-        {
-          "game_id": "0022600465",
-          "away": "Miami Heat (MIA)",
-          "home": "Dallas Mavericks (DAL)",
-          "scheduled_start": "2026-12-30 01:00:00+00:00"
-        },
-        {
-          "game_id": "0022600466",
-          "away": "San Antonio Spurs (SAS)",
-          "home": "Memphis Grizzlies (MEM)",
-          "scheduled_start": "2026-12-30 01:00:00+00:00"
-        },
-        {
-          "game_id": "0022600467",
-          "away": "Milwaukee Bucks (MIL)",
-          "home": "Oklahoma City Thunder (OKC)",
-          "scheduled_start": "2026-12-30 01:00:00+00:00"
-        },
-        {
-          "game_id": "0022600468",
-          "away": "Brooklyn Nets (BKN)",
-          "home": "Portland Trail Blazers (POR)",
-          "scheduled_start": "2026-12-30 03:00:00+00:00"
-        },
-        {
-          "game_id": "0022600469",
-          "away": "Philadelphia 76ers (PHI)",
-          "home": "Sacramento Kings (SAC)",
-          "scheduled_start": "2026-12-30 03:00:00+00:00"
-        },
-        {
-          "game_id": "0022600470",
-          "away": "Houston Rockets (HOU)",
-          "home": "Los Angeles Lakers (LAL)",
-          "scheduled_start": "2026-12-30 03:30:00+00:00"
-        }
-      ]
-    },
     {
       "et_date": "2026-12-30",
       "db_count": 6,
@@ -99,6 +47,70 @@
           "away": "Houston Rockets (HOU)",
           "home": "Golden State Warriors (GSW)",
           "scheduled_start": "2026-12-31 03:00:00+00:00"
+        }
+      ]
+    },
+    {
+      "et_date": "2026-12-31",
+      "db_count": 9,
+      "espn_count": null,
+      "matched_count": 9,
+      "exact_match": false,
+      "espn_error": "offline_static_snapshot",
+      "games": [
+        {
+          "game_id": "0022600477",
+          "away": "San Antonio Spurs (SAS)",
+          "home": "Charlotte Hornets (CHA)",
+          "scheduled_start": "2026-12-31 18:00:00+00:00"
+        },
+        {
+          "game_id": "0022600478",
+          "away": "Milwaukee Bucks (MIL)",
+          "home": "Atlanta Hawks (ATL)",
+          "scheduled_start": "2026-12-31 20:00:00+00:00"
+        },
+        {
+          "game_id": "0022600479",
+          "away": "Los Angeles Clippers (LAC)",
+          "home": "Cleveland Cavaliers (CLE)",
+          "scheduled_start": "2026-12-31 20:00:00+00:00"
+        },
+        {
+          "game_id": "0022600480",
+          "away": "Orlando Magic (ORL)",
+          "home": "Indiana Pacers (IND)",
+          "scheduled_start": "2026-12-31 20:00:00+00:00"
+        },
+        {
+          "game_id": "0022600481",
+          "away": "Denver Nuggets (DEN)",
+          "home": "Minnesota Timberwolves (MIN)",
+          "scheduled_start": "2026-12-31 21:00:00+00:00"
+        },
+        {
+          "game_id": "0022600482",
+          "away": "Brooklyn Nets (BKN)",
+          "home": "Sacramento Kings (SAC)",
+          "scheduled_start": "2026-12-31 23:00:00+00:00"
+        },
+        {
+          "game_id": "0022600483",
+          "away": "Los Angeles Lakers (LAL)",
+          "home": "New Orleans Pelicans (NOP)",
+          "scheduled_start": "2027-01-01 01:00:00+00:00"
+        },
+        {
+          "game_id": "0022600484",
+          "away": "Miami Heat (MIA)",
+          "home": "Oklahoma City Thunder (OKC)",
+          "scheduled_start": "2027-01-01 01:00:00+00:00"
+        },
+        {
+          "game_id": "0022600485",
+          "away": "New York Knicks (NYK)",
+          "home": "Phoenix Suns (PHX)",
+          "scheduled_start": "2027-01-01 02:00:00+00:00"
         }
       ]
     }

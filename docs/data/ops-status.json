@@ -1,6 +1,6 @@
 {
   "monitor": {
-    "checked_at": "2026-12-30T03:34:35.317761+00:00",
+    "checked_at": "2026-12-30T13:17:50.638955+00:00",
     "leakage_scanner": {
       "passed": true,
       "retrospective_rows_with_known_at": 0,
@@ -23,16 +23,16 @@
     },
     "source_drift_scanner": {
       "games_max_date": "2026-12-29",
-      "availability_max_known_at": "2026-12-30 03:33:33.660151+00:00",
-      "live_state_max_known_at": "2026-12-30 03:33:33.319412+00:00",
+      "availability_max_known_at": "2026-12-30 13:16:26.265574+00:00",
+      "live_state_max_known_at": "2026-12-30 13:16:25.877103+00:00",
       "official_refs_max_date": "2026-12-29",
       "games_age_days": 1.0,
       "data_stale_alert": false,
       "exchange_orderbook_rows": 0,
       "exchange_browser_scrape_rows": 0,
       "exchange_max_known_at": null,
-      "availability_lead_hours_mean": 11.95,
-      "availability_lead_hours_std": 11.03,
+      "availability_lead_hours_mean": 11.94,
+      "availability_lead_hours_std": 11.02,
       "availability_lead_hours_by_source": {
         "browser_scrape": {
           "count": 0,
@@ -40,15 +40,15 @@
           "std": null
         },
         "api": {
-          "count": 107867,
-          "mean": 11.95,
-          "std": 11.03
+          "count": 107873,
+          "mean": 11.94,
+          "std": 11.02
         }
       },
       "browser_scrape_lead_hours_mean": null,
       "browser_scrape_lead_hours_std": null,
-      "api_lead_hours_mean": 11.95,
-      "api_lead_hours_std": 11.03,
+      "api_lead_hours_mean": 11.94,
+      "api_lead_hours_std": 11.02,
       "ece_drift_alert": {
         "triggered": false,
         "meta_ece": 0.010277001443221563,
@@ -73,14 +73,14 @@
     "dim_teams": 30,
     "dim_players": 835,
     "games": 2698,
-    "team_game_logs": 3896,
-    "player_game_logs": 43455,
-    "availability": 107876,
-    "daily_odds": 22215,
+    "team_game_logs": 3910,
+    "player_game_logs": 43613,
+    "availability": 107882,
+    "daily_odds": 22299,
     "market_quotes": 27156,
     "exchange_orderbook": 0,
-    "live_game_state": 192,
-    "lineup_observations": 56413,
+    "live_game_state": 201,
+    "lineup_observations": 56658,
     "player_stints": 0,
     "lineup_intervals": 0,
     "possessions": 0,
@@ -100,7 +100,7 @@
       "status": "Out",
       "reason": "Wrist",
       "source_kind": "espn_live_injuries",
-      "known_at": "2026-12-30 03:33:33.660151+00",
+      "known_at": "2026-12-30 13:16:26.265574+00",
       "scheduled_start": "2026-12-31 21:00:00+00"
     },
     {
@@ -110,7 +110,7 @@
       "status": "Out",
       "reason": "Ankle",
       "source_kind": "espn_live_injuries",
-      "known_at": "2026-12-30 03:33:33.660151+00",
+      "known_at": "2026-12-30 13:16:26.265574+00",
       "scheduled_start": "2026-12-31 02:00:00+00"
     },
     {
@@ -120,7 +120,7 @@
       "status": "Out",
       "reason": "Ankle",
       "source_kind": "espn_live_injuries",
-      "known_at": "2026-12-30 03:33:33.660151+00",
+      "known_at": "2026-12-30 13:16:26.265574+00",
       "scheduled_start": "2026-12-31 20:00:00+00"
     },
     {
@@ -130,7 +130,7 @@
       "status": "Out",
       "reason": "Foot",
       "source_kind": "espn_live_injuries",
-      "known_at": "2026-12-30 03:33:33.660151+00",
+      "known_at": "2026-12-30 13:16:26.265574+00",
       "scheduled_start": "2026-12-31 00:30:00+00"
     },
     {
@@ -140,7 +140,7 @@
       "status": "Out",
       "reason": "Shoulder",
       "source_kind": "espn_live_injuries",
-      "known_at": "2026-12-30 03:33:33.660151+00",
+      "known_at": "2026-12-30 13:16:26.265574+00",
       "scheduled_start": "2026-12-31 21:00:00+00"
     },
     {
@@ -150,7 +150,7 @@
       "status": "Out",
       "reason": "Knee",
       "source_kind": "espn_live_injuries",
-      "known_at": "2026-12-30 03:33:33.660151+00",
+      "known_at": "2026-12-30 13:16:26.265574+00",
       "scheduled_start": "2026-12-31 02:00:00+00"
     },
     {
@@ -160,7 +160,7 @@
       "status": "Out",
       "reason": "Ankle",
       "source_kind": "espn_live_injuries",
-      "known_at": "2026-12-30 03:33:33.660151+00",
+      "known_at": "2026-12-30 13:16:26.265574+00",
       "scheduled_start": "2026-12-31 02:00:00+00"
     },
     {
@@ -170,7 +170,7 @@
       "status": "Out",
       "reason": "Calf",
       "source_kind": "espn_live_injuries",
-      "known_at": "2026-12-30 03:33:33.660151+00",
+      "known_at": "2026-12-30 13:16:26.265574+00",
       "scheduled_start": "2026-12-31 02:00:00+00"
     },
     {
@@ -180,7 +180,7 @@
       "status": "Out",
       "reason": "Thumb",
       "source_kind": "espn_live_injuries",
-      "known_at": "2026-12-30 03:33:33.660151+00",
+      "known_at": "2026-12-30 13:16:26.265574+00",
       "scheduled_start": "2026-12-31 21:00:00+00"
     },
     {
@@ -190,7 +190,7 @@
       "status": "Day-To-Day",
       "reason": "Illness",
       "source_kind": "espn_live_injuries",
-      "known_at": "2026-12-30 03:33:33.660151+00",
+      "known_at": "2026-12-30 13:16:26.265574+00",
       "scheduled_start": "2026-12-31 00:00:00+00"
     },
     {
@@ -200,7 +200,7 @@
       "status": "Out",
       "reason": "Knee",
       "source_kind": "espn_live_injuries",
-      "known_at": "2026-12-30 03:33:33.660151+00",
+      "known_at": "2026-12-30 13:16:26.265574+00",
       "scheduled_start": "2026-12-31 00:00:00+00"
     },
     {
@@ -210,7 +210,7 @@
       "status": "Out",
       "reason": "Thumb",
       "source_kind": "espn_live_injuries",
-      "known_at": "2026-12-30 03:33:33.660151+00",
+      "known_at": "2026-12-30 13:16:26.265574+00",
       "scheduled_start": "2026-12-31 21:00:00+00"
     },
     {
@@ -220,7 +220,7 @@
       "status": "Out",
       "reason": "Knee",
       "source_kind": "espn_live_injuries",
-      "known_at": "2026-12-30 03:33:33.660151+00",
+      "known_at": "2026-12-30 13:16:26.265574+00",
       "scheduled_start": "2026-12-31 00:30:00+00"
     },
     {
@@ -230,7 +230,7 @@
       "status": "Out",
       "reason": "Knee",
       "source_kind": "espn_live_injuries",
-      "known_at": "2026-12-30 03:33:33.660151+00",
+      "known_at": "2026-12-30 13:16:26.265574+00",
       "scheduled_start": "2026-12-31 00:30:00+00"
     },
     {
@@ -240,7 +240,7 @@
       "status": "Out",
       "reason": "Knee",
       "source_kind": "espn_live_injuries",
-      "known_at": "2026-12-30 03:33:33.660151+00",
+      "known_at": "2026-12-30 13:16:26.265574+00",
       "scheduled_start": "2026-12-31 00:30:00+00"
     },
     {
@@ -250,7 +250,7 @@
       "status": "Out",
       "reason": "Illness",
       "source_kind": "espn_live_injuries",
-      "known_at": "2026-12-30 03:33:33.660151+00",
+      "known_at": "2026-12-30 13:16:26.265574+00",
       "scheduled_start": "2026-12-31 21:00:00+00"
     },
     {
@@ -260,7 +260,7 @@
       "status": "Day-To-Day",
       "reason": "Hamstring",
       "source_kind": "espn_live_injuries",
-      "known_at": "2026-12-30 03:33:33.660151+00",
+      "known_at": "2026-12-30 13:16:26.265574+00",
       "scheduled_start": "2026-12-31 21:00:00+00"
     },
     {
@@ -270,7 +270,7 @@
       "status": "Day-To-Day",
       "reason": "Not Injury Related",
       "source_kind": "espn_live_injuries",
-      "known_at": "2026-12-30 03:33:33.660151+00",
+      "known_at": "2026-12-30 13:16:26.265574+00",
       "scheduled_start": "2026-12-31 00:30:00+00"
     },
     {
@@ -280,7 +280,7 @@
       "status": "Out",
       "reason": "Knee",
       "source_kind": "espn_live_injuries",
-      "known_at": "2026-12-30 03:33:33.660151+00",
+      "known_at": "2026-12-30 13:16:26.265574+00",
       "scheduled_start": "2026-12-31 03:00:00+00"
     },
     {
@@ -290,7 +290,7 @@
       "status": "Out",
       "reason": "Ankle",
       "source_kind": "espn_live_injuries",
-      "known_at": "2026-12-30 03:33:33.660151+00",
+      "known_at": "2026-12-30 13:16:26.265574+00",
       "scheduled_start": "2026-12-31 00:00:00+00"
     },
     {
@@ -300,7 +300,7 @@
       "status": "Out",
       "reason": "Ankle",
       "source_kind": "espn_live_injuries",
-      "known_at": "2026-12-30 03:33:33.660151+00",
+      "known_at": "2026-12-30 13:16:26.265574+00",
       "scheduled_start": "2026-12-31 21:00:00+00"
     },
     {
@@ -310,7 +310,7 @@
       "status": "Out",
       "reason": "Back",
       "source_kind": "espn_live_injuries",
-      "known_at": "2026-12-30 03:33:33.660151+00",
+      "known_at": "2026-12-30 13:16:26.265574+00",
       "scheduled_start": "2026-12-31 20:00:00+00"
     },
     {
@@ -320,7 +320,7 @@
       "status": "Out",
       "reason": "Knee",
       "source_kind": "espn_live_injuries",
-      "known_at": "2026-12-30 03:33:33.660151+00",
+      "known_at": "2026-12-30 13:16:26.265574+00",
       "scheduled_start": "2026-12-31 21:00:00+00"
     },
     {
@@ -330,7 +330,7 @@
       "status": "Out",
       "reason": "Illness",
       "source_kind": "espn_live_injuries",
-      "known_at": "2026-12-30 03:33:33.660151+00",
+      "known_at": "2026-12-30 13:16:26.265574+00",
       "scheduled_start": "2026-12-31 00:30:00+00"
     },
     {
@@ -340,7 +340,7 @@
       "status": "Day-To-Day",
       "reason": "Hamstring",
       "source_kind": "espn_live_injuries",
-      "known_at": "2026-12-30 03:33:33.660151+00",
+      "known_at": "2026-12-30 13:16:26.265574+00",
       "scheduled_start": "2026-12-31 02:00:00+00"
     },
     {
@@ -350,7 +350,7 @@
       "status": "Out",
       "reason": "Knee",
       "source_kind": "espn_live_injuries",
-      "known_at": "2026-12-30 03:33:33.660151+00",
+      "known_at": "2026-12-30 13:16:26.265574+00",
       "scheduled_start": "2026-12-31 21:00:00+00"
     },
     {
@@ -360,7 +360,7 @@
       "status": "Out",
       "reason": "Ankle",
       "source_kind": "espn_live_injuries",
-      "known_at": "2026-12-30 03:33:33.660151+00",
+      "known_at": "2026-12-30 13:16:26.265574+00",
       "scheduled_start": "2026-12-31 00:30:00+00"
     },
     {
@@ -370,7 +370,7 @@
       "status": "Out",
       "reason": "Shoulder",
       "source_kind": "espn_live_injuries",
-      "known_at": "2026-12-30 03:33:33.660151+00",
+      "known_at": "2026-12-30 13:16:26.265574+00",
       "scheduled_start": "2026-12-31 02:00:00+00"
     },
     {
@@ -380,7 +380,7 @@
       "status": "Out",
       "reason": "Hip",
       "source_kind": "espn_live_injuries",
-      "known_at": "2026-12-30 03:33:33.660151+00",
+      "known_at": "2026-12-30 13:16:26.265574+00",
       "scheduled_start": "2026-12-31 00:30:00+00"
     },
     {
@@ -390,7 +390,7 @@
       "status": "Out",
       "reason": "Knee",
       "source_kind": "espn_live_injuries",
-      "known_at": "2026-12-30 03:33:33.660151+00",
+      "known_at": "2026-12-30 13:16:26.265574+00",
       "scheduled_start": "2026-12-31 00:00:00+00"
     },
     {
@@ -400,7 +400,7 @@
       "status": "Out",
       "reason": "Groin",
       "source_kind": "espn_live_injuries",
-      "known_at": "2026-12-30 03:33:33.660151+00",
+      "known_at": "2026-12-30 13:16:26.265574+00",
       "scheduled_start": "2026-12-31 02:00:00+00"
     },
     {
@@ -410,7 +410,7 @@
       "status": "Day-To-Day",
       "reason": "Knee",
       "source_kind": "espn_live_injuries",
-      "known_at": "2026-12-30 03:33:33.660151+00",
+      "known_at": "2026-12-30 13:16:26.265574+00",
       "scheduled_start": "2026-12-31 00:00:00+00"
     },
     {
@@ -420,7 +420,7 @@
       "status": "Out",
       "reason": "Knee",
       "source_kind": "espn_live_injuries",
-      "known_at": "2026-12-30 03:33:33.660151+00",
+      "known_at": "2026-12-30 13:16:26.265574+00",
       "scheduled_start": "2026-12-31 00:30:00+00"
     },
     {
@@ -430,7 +430,7 @@
       "status": "Day-To-Day",
       "reason": "Head",
       "source_kind": "espn_live_injuries",
-      "known_at": "2026-12-30 03:33:33.660151+00",
+      "known_at": "2026-12-30 13:16:26.265574+00",
       "scheduled_start": "2026-12-31 00:30:00+00"
     },
     {
@@ -440,7 +440,7 @@
       "status": "Day-To-Day",
       "reason": "Groin",
       "source_kind": "espn_live_injuries",
-      "known_at": "2026-12-30 03:33:33.660151+00",
+      "known_at": "2026-12-30 13:16:26.265574+00",
       "scheduled_start": "2026-12-31 21:00:00+00"
     }
   ],
