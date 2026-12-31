@@ -1,6 +1,6 @@
 {
   "monitor": {
-    "checked_at": "2026-12-31T13:34:51.396136+00:00",
+    "checked_at": "2026-12-31T22:05:13.261827+00:00",
     "leakage_scanner": {
       "passed": true,
       "retrospective_rows_with_known_at": 0,
@@ -22,16 +22,16 @@
       }
     },
     "source_drift_scanner": {
-      "games_max_date": "2026-12-30",
-      "availability_max_known_at": "2026-12-31 13:33:59.055572+00:00",
-      "live_state_max_known_at": "2026-12-31 13:33:58.667887+00:00",
-      "official_refs_max_date": "2026-12-30",
-      "games_age_days": 1.0,
+      "games_max_date": "2026-12-31",
+      "availability_max_known_at": "2026-12-31 22:04:09.459050+00:00",
+      "live_state_max_known_at": "2026-12-31 22:04:09.113278+00:00",
+      "official_refs_max_date": "2026-12-31",
+      "games_age_days": 0.0,
       "data_stale_alert": false,
       "exchange_orderbook_rows": 0,
       "exchange_browser_scrape_rows": 0,
       "exchange_max_known_at": null,
-      "availability_lead_hours_mean": 11.95,
+      "availability_lead_hours_mean": 11.93,
       "availability_lead_hours_std": 11.02,
       "availability_lead_hours_by_source": {
         "browser_scrape": {
@@ -40,14 +40,14 @@
           "std": null
         },
         "api": {
-          "count": 108723,
-          "mean": 11.95,
+          "count": 109223,
+          "mean": 11.93,
           "std": 11.02
         }
       },
       "browser_scrape_lead_hours_mean": null,
       "browser_scrape_lead_hours_std": null,
-      "api_lead_hours_mean": 11.95,
+      "api_lead_hours_mean": 11.93,
       "api_lead_hours_std": 11.02,
       "ece_drift_alert": {
         "triggered": false,
@@ -73,20 +73,20 @@
     "dim_teams": 30,
     "dim_players": 835,
     "games": 2698,
-    "team_game_logs": 3922,
-    "player_game_logs": 43742,
-    "availability": 108741,
-    "daily_odds": 22371,
+    "team_game_logs": 3924,
+    "player_game_logs": 43764,
+    "availability": 109241,
+    "daily_odds": 22383,
     "market_quotes": 27156,
     "exchange_orderbook": 0,
-    "live_game_state": 219,
-    "lineup_observations": 56867,
+    "live_game_state": 228,
+    "lineup_observations": 56902,
     "player_stints": 0,
     "lineup_intervals": 0,
     "possessions": 0,
     "shots": 0,
     "openrapm": 1024,
-    "official_assignments": 117,
+    "official_assignments": 144,
     "travel_context": 5106,
     "venues": 58,
     "orders": 0,
@@ -94,54 +94,34 @@
   },
   "live_injuries": [
     {
-      "game_id": "0022600478",
-      "team_abbr": "MIL",
-      "player_name": "Jaime Jaquez Jr.",
-      "status": "Out",
-      "reason": "Ankle",
-      "source_kind": "espn_live_injuries",
-      "known_at": "2026-12-31 13:33:59.055572+00",
-      "scheduled_start": "2026-12-31 20:00:00+00"
-    },
-    {
-      "game_id": "0022600490",
-      "team_abbr": "DAL",
-      "player_name": "Kyrie Irving",
+      "game_id": "0022600488",
+      "team_abbr": "TOR",
+      "player_name": "Kawhi Leonard",
       "status": "Out",
       "reason": "Knee",
       "source_kind": "espn_live_injuries",
-      "known_at": "2026-12-31 13:33:59.055572+00",
-      "scheduled_start": "2027-01-02 01:30:00+00"
+      "known_at": "2026-12-31 22:04:09.45905+00",
+      "scheduled_start": "2027-01-02 00:30:00+00"
     },
     {
-      "game_id": "0022600478",
-      "team_abbr": "ATL",
-      "player_name": "Mouhamed Gueye",
-      "status": "Out",
-      "reason": "Foot",
-      "source_kind": "espn_live_injuries",
-      "known_at": "2026-12-31 13:33:59.055572+00",
-      "scheduled_start": "2026-12-31 20:00:00+00"
-    },
-    {
-      "game_id": "0022600479",
-      "team_abbr": "CLE",
-      "player_name": "Nae'Qwan Tomlin",
-      "status": "Out",
-      "reason": "Back",
-      "source_kind": "espn_live_injuries",
-      "known_at": "2026-12-31 13:33:59.055572+00",
-      "scheduled_start": "2026-12-31 20:00:00+00"
-    },
-    {
-      "game_id": "0022600480",
-      "team_abbr": "ORL",
-      "player_name": "Jonathan Isaac",
+      "game_id": "0022600488",
+      "team_abbr": "TOR",
+      "player_name": "Scottie Barnes",
       "status": "Out",
       "reason": "Knee",
       "source_kind": "espn_live_injuries",
-      "known_at": "2026-12-31 13:33:59.055572+00",
-      "scheduled_start": "2026-12-31 20:00:00+00"
+      "known_at": "2026-12-31 22:04:09.45905+00",
+      "scheduled_start": "2027-01-02 00:30:00+00"
+    },
+    {
+      "game_id": "0022600485",
+      "team_abbr": "PHX",
+      "player_name": "Mark Williams",
+      "status": "Out",
+      "reason": "Shoulder",
+      "source_kind": "espn_live_injuries",
+      "known_at": "2026-12-31 22:04:09.45905+00",
+      "scheduled_start": "2027-01-01 02:00:00+00"
     },
     {
       "game_id": "0022600490",
@@ -150,258 +130,28 @@
       "status": "Out",
       "reason": "Finger",
       "source_kind": "espn_live_injuries",
-      "known_at": "2026-12-31 13:33:59.055572+00",
+      "known_at": "2026-12-31 22:04:09.45905+00",
       "scheduled_start": "2027-01-02 01:30:00+00"
     },
     {
-      "game_id": "0022600484",
-      "team_abbr": "OKC",
-      "player_name": "Thomas Sorber",
-      "status": "Out",
-      "reason": "Knee",
-      "source_kind": "espn_live_injuries",
-      "known_at": "2026-12-31 13:33:59.055572+00",
-      "scheduled_start": "2027-01-01 01:00:00+00"
-    },
-    {
-      "game_id": "0022600481",
-      "team_abbr": "DEN",
-      "player_name": "Spencer Jones",
-      "status": "Out",
-      "reason": "Thumb",
-      "source_kind": "espn_live_injuries",
-      "known_at": "2026-12-31 13:33:59.055572+00",
-      "scheduled_start": "2026-12-31 21:00:00+00"
-    },
-    {
-      "game_id": "0022600478",
-      "team_abbr": "ATL",
-      "player_name": "Asa Newell",
-      "status": "Out",
-      "reason": "Toe",
-      "source_kind": "espn_live_injuries",
-      "known_at": "2026-12-31 13:33:59.055572+00",
-      "scheduled_start": "2026-12-31 20:00:00+00"
-    },
-    {
-      "game_id": "0022600482",
-      "team_abbr": "SAC",
-      "player_name": "Ben Simmons",
-      "status": "Out",
-      "reason": "Achilles",
-      "source_kind": "espn_live_injuries",
-      "known_at": "2026-12-31 13:33:59.055572+00",
-      "scheduled_start": "2026-12-31 23:00:00+00"
-    },
-    {
-      "game_id": "0022600481",
-      "team_abbr": "MIN",
-      "player_name": "Joan Beringer",
-      "status": "Out",
-      "reason": "Knee",
-      "source_kind": "espn_live_injuries",
-      "known_at": "2026-12-31 13:33:59.055572+00",
-      "scheduled_start": "2026-12-31 21:00:00+00"
-    },
-    {
-      "game_id": "0022600484",
-      "team_abbr": "OKC",
-      "player_name": "Jalen Williams",
-      "status": "Out",
-      "reason": "Leg",
-      "source_kind": "espn_live_injuries",
-      "known_at": "2026-12-31 13:33:59.055572+00",
-      "scheduled_start": "2027-01-01 01:00:00+00"
-    },
-    {
-      "game_id": "0022600478",
-      "team_abbr": "ATL",
-      "player_name": "Jalen Johnson",
-      "status": "Out",
-      "reason": "Ankle",
-      "source_kind": "espn_live_injuries",
-      "known_at": "2026-12-31 13:33:59.055572+00",
-      "scheduled_start": "2026-12-31 20:00:00+00"
-    },
-    {
-      "game_id": "0022600490",
-      "team_abbr": "DAL",
-      "player_name": "Jett Howard",
-      "status": "Out",
-      "reason": "Knee",
-      "source_kind": "espn_live_injuries",
-      "known_at": "2026-12-31 13:33:59.055572+00",
-      "scheduled_start": "2027-01-02 01:30:00+00"
-    },
-    {
-      "game_id": "0022600481",
-      "team_abbr": "DEN",
-      "player_name": "Trevon Brazile",
-      "status": "Out",
-      "reason": "Thumb",
-      "source_kind": "espn_live_injuries",
-      "known_at": "2026-12-31 13:33:59.055572+00",
-      "scheduled_start": "2026-12-31 21:00:00+00"
-    },
-    {
-      "game_id": "0022600480",
-      "team_abbr": "IND",
-      "player_name": "Ben Sheppard",
-      "status": "Out",
-      "reason": "Knee",
-      "source_kind": "espn_live_injuries",
-      "known_at": "2026-12-31 13:33:59.055572+00",
-      "scheduled_start": "2026-12-31 20:00:00+00"
-    },
-    {
-      "game_id": "0022600482",
-      "team_abbr": "BKN",
-      "player_name": "Nolan Traore",
-      "status": "Out",
-      "reason": "Hamstring",
-      "source_kind": "espn_live_injuries",
-      "known_at": "2026-12-31 13:33:59.055572+00",
-      "scheduled_start": "2026-12-31 23:00:00+00"
-    },
-    {
-      "game_id": "0022600480",
-      "team_abbr": "IND",
-      "player_name": "Quenton Jackson",
-      "status": "Out",
-      "reason": "Foot",
-      "source_kind": "espn_live_injuries",
-      "known_at": "2026-12-31 13:33:59.055572+00",
-      "scheduled_start": "2026-12-31 20:00:00+00"
-    },
-    {
-      "game_id": "0022600479",
-      "team_abbr": "LAC",
-      "player_name": "Bradley Beal",
-      "status": "Out",
-      "reason": "Knee",
-      "source_kind": "espn_live_injuries",
-      "known_at": "2026-12-31 13:33:59.055572+00",
-      "scheduled_start": "2026-12-31 20:00:00+00"
-    },
-    {
-      "game_id": "0022600477",
-      "team_abbr": "CHA",
-      "player_name": "Kon Knueppel",
-      "status": "Out",
-      "reason": "Hamstring",
-      "source_kind": "espn_live_injuries",
-      "known_at": "2026-12-31 13:33:59.055572+00",
-      "scheduled_start": "2026-12-31 18:00:00+00"
-    },
-    {
-      "game_id": "0022600479",
-      "team_abbr": "LAC",
-      "player_name": "Jordan Miller",
-      "status": "Out",
-      "reason": "Shoulder",
-      "source_kind": "espn_live_injuries",
-      "known_at": "2026-12-31 13:33:59.055572+00",
-      "scheduled_start": "2026-12-31 20:00:00+00"
-    },
-    {
-      "game_id": "0022600484",
-      "team_abbr": "OKC",
-      "player_name": "Ajay Mitchell",
-      "status": "Out",
-      "reason": "Knee",
-      "source_kind": "espn_live_injuries",
-      "known_at": "2026-12-31 13:33:59.055572+00",
-      "scheduled_start": "2027-01-01 01:00:00+00"
-    },
-    {
-      "game_id": "0022600477",
-      "team_abbr": "CHA",
-      "player_name": "Coby White",
-      "status": "Out",
-      "reason": "Groin",
-      "source_kind": "espn_live_injuries",
-      "known_at": "2026-12-31 13:33:59.055572+00",
-      "scheduled_start": "2026-12-31 18:00:00+00"
-    },
-    {
-      "game_id": "0022600480",
-      "team_abbr": "IND",
-      "player_name": "Tyrese Haliburton",
-      "status": "Out",
-      "reason": "Hamstring",
-      "source_kind": "espn_live_injuries",
-      "known_at": "2026-12-31 13:33:59.055572+00",
-      "scheduled_start": "2026-12-31 20:00:00+00"
-    },
-    {
-      "game_id": "0022600478",
-      "team_abbr": "ATL",
-      "player_name": "Henri Veesaar",
-      "status": "Out",
-      "reason": "Knee",
-      "source_kind": "espn_live_injuries",
-      "known_at": "2026-12-31 13:33:59.055572+00",
-      "scheduled_start": "2026-12-31 20:00:00+00"
-    },
-    {
-      "game_id": "0022600477",
-      "team_abbr": "SAS",
-      "player_name": "Maliq Brown",
+      "game_id": "unmatched:2026-12-31",
+      "team_abbr": "MEM",
+      "player_name": "Kris Murray",
       "status": "Day-To-Day",
-      "reason": "Lower Leg",
+      "reason": "Back",
       "source_kind": "espn_live_injuries",
-      "known_at": "2026-12-31 13:33:59.055572+00",
-      "scheduled_start": "2026-12-31 18:00:00+00"
+      "known_at": "2026-12-31 22:04:09.45905+00",
+      "scheduled_start": null
     },
     {
-      "game_id": "0022600480",
-      "team_abbr": "ORL",
-      "player_name": "Paolo Banchero",
-      "status": "Out",
+      "game_id": "0022600501",
+      "team_abbr": "POR",
+      "player_name": "Chris Youngblood",
+      "status": "Day-To-Day",
       "reason": "Ankle",
       "source_kind": "espn_live_injuries",
-      "known_at": "2026-12-31 13:33:59.055572+00",
-      "scheduled_start": "2026-12-31 20:00:00+00"
-    },
-    {
-      "game_id": "0022600478",
-      "team_abbr": "ATL",
-      "player_name": "Aaron Wiggins",
-      "status": "Out",
-      "reason": "Achilles",
-      "source_kind": "espn_live_injuries",
-      "known_at": "2026-12-31 13:33:59.055572+00",
-      "scheduled_start": "2026-12-31 20:00:00+00"
-    },
-    {
-      "game_id": "0022600481",
-      "team_abbr": "MIN",
-      "player_name": "Jonathan Kuminga",
-      "status": "Out",
-      "reason": "Shoulder",
-      "source_kind": "espn_live_injuries",
-      "known_at": "2026-12-31 13:33:59.055572+00",
-      "scheduled_start": "2026-12-31 21:00:00+00"
-    },
-    {
-      "game_id": "0022600481",
-      "team_abbr": "MIN",
-      "player_name": "Terrence Shannon Jr.",
-      "status": "Out",
-      "reason": "Wrist",
-      "source_kind": "espn_live_injuries",
-      "known_at": "2026-12-31 13:33:59.055572+00",
-      "scheduled_start": "2026-12-31 21:00:00+00"
-    },
-    {
-      "game_id": "0022600481",
-      "team_abbr": "MIN",
-      "player_name": "Anthony Edwards",
-      "status": "Out",
-      "reason": "Knee",
-      "source_kind": "espn_live_injuries",
-      "known_at": "2026-12-31 13:33:59.055572+00",
-      "scheduled_start": "2026-12-31 21:00:00+00"
+      "known_at": "2026-12-31 22:04:09.45905+00",
+      "scheduled_start": "2027-01-03 03:00:00+00"
     },
     {
       "game_id": "0022600484",
@@ -410,7 +160,7 @@
       "status": "Out",
       "reason": "Shoulder",
       "source_kind": "espn_live_injuries",
-      "known_at": "2026-12-31 13:33:59.055572+00",
+      "known_at": "2026-12-31 22:04:09.45905+00",
       "scheduled_start": "2027-01-01 01:00:00+00"
     },
     {
@@ -420,28 +170,278 @@
       "status": "Out",
       "reason": "Ankle",
       "source_kind": "espn_live_injuries",
-      "known_at": "2026-12-31 13:33:59.055572+00",
+      "known_at": "2026-12-31 22:04:09.45905+00",
       "scheduled_start": "2027-01-02 01:30:00+00"
     },
     {
-      "game_id": "0022600480",
-      "team_abbr": "ORL",
-      "player_name": "Izaiyah Nelson",
+      "game_id": "0022600491",
+      "team_abbr": "UTA",
+      "player_name": "Darryn Peterson",
+      "status": "Out",
+      "reason": "Groin",
+      "source_kind": "espn_live_injuries",
+      "known_at": "2026-12-31 22:04:09.45905+00",
+      "scheduled_start": "2027-01-02 02:30:00+00"
+    },
+    {
+      "game_id": "unmatched:2026-12-31",
+      "team_abbr": "MEM",
+      "player_name": "GG Jackson",
+      "status": "Out",
+      "reason": "Foot",
+      "source_kind": "espn_live_injuries",
+      "known_at": "2026-12-31 22:04:09.45905+00",
+      "scheduled_start": null
+    },
+    {
+      "game_id": "0022600484",
+      "team_abbr": "OKC",
+      "player_name": "Thomas Sorber",
+      "status": "Out",
+      "reason": "Knee",
+      "source_kind": "espn_live_injuries",
+      "known_at": "2026-12-31 22:04:09.45905+00",
+      "scheduled_start": "2027-01-01 01:00:00+00"
+    },
+    {
+      "game_id": "0022600485",
+      "team_abbr": "PHX",
+      "player_name": "Dillon Brooks",
+      "status": "Out",
+      "reason": "Knee",
+      "source_kind": "espn_live_injuries",
+      "known_at": "2026-12-31 22:04:09.45905+00",
+      "scheduled_start": "2027-01-01 02:00:00+00"
+    },
+    {
+      "game_id": "0022600488",
+      "team_abbr": "TOR",
+      "player_name": "Trayce Jackson-Davis",
       "status": "Out",
       "reason": "Ankle",
       "source_kind": "espn_live_injuries",
-      "known_at": "2026-12-31 13:33:59.055572+00",
-      "scheduled_start": "2026-12-31 20:00:00+00"
+      "known_at": "2026-12-31 22:04:09.45905+00",
+      "scheduled_start": "2027-01-02 00:30:00+00"
     },
     {
-      "game_id": "0022600477",
-      "team_abbr": "SAS",
-      "player_name": "De'Aaron Fox",
+      "game_id": "0022600484",
+      "team_abbr": "OKC",
+      "player_name": "Chet Holmgren",
+      "status": "Out",
+      "reason": "Knee",
+      "source_kind": "espn_live_injuries",
+      "known_at": "2026-12-31 22:04:09.45905+00",
+      "scheduled_start": "2027-01-01 01:00:00+00"
+    },
+    {
+      "game_id": "0022600484",
+      "team_abbr": "OKC",
+      "player_name": "Ajay Mitchell",
+      "status": "Out",
+      "reason": "Knee",
+      "source_kind": "espn_live_injuries",
+      "known_at": "2026-12-31 22:04:09.45905+00",
+      "scheduled_start": "2027-01-01 01:00:00+00"
+    },
+    {
+      "game_id": "0022600501",
+      "team_abbr": "POR",
+      "player_name": "Shaedon Sharpe",
+      "status": "Out",
+      "reason": "Knee",
+      "source_kind": "espn_live_injuries",
+      "known_at": "2026-12-31 22:04:09.45905+00",
+      "scheduled_start": "2027-01-03 03:00:00+00"
+    },
+    {
+      "game_id": "0022600491",
+      "team_abbr": "UTA",
+      "player_name": "Josh Green",
+      "status": "Out",
+      "reason": "Ankle",
+      "source_kind": "espn_live_injuries",
+      "known_at": "2026-12-31 22:04:09.45905+00",
+      "scheduled_start": "2027-01-02 02:30:00+00"
+    },
+    {
+      "game_id": "unmatched:2026-12-31",
+      "team_abbr": "MEM",
+      "player_name": "Richie Saunders",
+      "status": "Out",
+      "reason": "Knee",
+      "source_kind": "espn_live_injuries",
+      "known_at": "2026-12-31 22:04:09.45905+00",
+      "scheduled_start": null
+    },
+    {
+      "game_id": "0022600489",
+      "team_abbr": "PHI",
+      "player_name": "Ariel Hukporti",
+      "status": "Out",
+      "reason": "Achilles",
+      "source_kind": "espn_live_injuries",
+      "known_at": "2026-12-31 22:04:09.45905+00",
+      "scheduled_start": "2027-01-02 01:00:00+00"
+    },
+    {
+      "game_id": "0022600485",
+      "team_abbr": "NYK",
+      "player_name": "Miles McBride",
+      "status": "Out",
+      "reason": "Groin",
+      "source_kind": "espn_live_injuries",
+      "known_at": "2026-12-31 22:04:09.45905+00",
+      "scheduled_start": "2027-01-01 02:00:00+00"
+    },
+    {
+      "game_id": "0022600486",
+      "team_abbr": "WAS",
+      "player_name": "Kristaps Porzingis",
+      "status": "Out",
+      "reason": "Illness",
+      "source_kind": "espn_live_injuries",
+      "known_at": "2026-12-31 22:04:09.45905+00",
+      "scheduled_start": "2027-01-01 22:00:00+00"
+    },
+    {
+      "game_id": "0022600487",
+      "team_abbr": "DET",
+      "player_name": "Cade Cunningham",
+      "status": "Out",
+      "reason": "Knee",
+      "source_kind": "espn_live_injuries",
+      "known_at": "2026-12-31 22:04:09.45905+00",
+      "scheduled_start": "2027-01-02 00:30:00+00"
+    },
+    {
+      "game_id": "0022600482",
+      "team_abbr": "SAC",
+      "player_name": "Gabe Vincent",
+      "status": "Out",
+      "reason": "Knee",
+      "source_kind": "espn_live_injuries",
+      "known_at": "2026-12-31 22:04:09.45905+00",
+      "scheduled_start": "2026-12-31 23:00:00+00"
+    },
+    {
+      "game_id": "0022600486",
+      "team_abbr": "WAS",
+      "player_name": "Justin Champagnie",
+      "status": "Out",
+      "reason": "Foot",
+      "source_kind": "espn_live_injuries",
+      "known_at": "2026-12-31 22:04:09.45905+00",
+      "scheduled_start": "2027-01-01 22:00:00+00"
+    },
+    {
+      "game_id": "0022600486",
+      "team_abbr": "WAS",
+      "player_name": "Tristan Vukcevic",
+      "status": "Out",
+      "reason": "Hip",
+      "source_kind": "espn_live_injuries",
+      "known_at": "2026-12-31 22:04:09.45905+00",
+      "scheduled_start": "2027-01-01 22:00:00+00"
+    },
+    {
+      "game_id": "0022600487",
+      "team_abbr": "DET",
+      "player_name": "John Collins",
+      "status": "Out",
+      "reason": "Ankle",
+      "source_kind": "espn_live_injuries",
+      "known_at": "2026-12-31 22:04:09.45905+00",
+      "scheduled_start": "2027-01-02 00:30:00+00"
+    },
+    {
+      "game_id": "0022600482",
+      "team_abbr": "SAC",
+      "player_name": "Ben Simmons",
+      "status": "Out",
+      "reason": "Achilles",
+      "source_kind": "espn_live_injuries",
+      "known_at": "2026-12-31 22:04:09.45905+00",
+      "scheduled_start": "2026-12-31 23:00:00+00"
+    },
+    {
+      "game_id": "0022600487",
+      "team_abbr": "DET",
+      "player_name": "Taurean Prince",
+      "status": "Out",
+      "reason": "Knee",
+      "source_kind": "espn_live_injuries",
+      "known_at": "2026-12-31 22:04:09.45905+00",
+      "scheduled_start": "2027-01-02 00:30:00+00"
+    },
+    {
+      "game_id": "0022600484",
+      "team_abbr": "OKC",
+      "player_name": "Jalen Williams",
+      "status": "Out",
+      "reason": "Leg",
+      "source_kind": "espn_live_injuries",
+      "known_at": "2026-12-31 22:04:09.45905+00",
+      "scheduled_start": "2027-01-01 01:00:00+00"
+    },
+    {
+      "game_id": "0022600482",
+      "team_abbr": "BKN",
+      "player_name": "Nolan Traore",
       "status": "Out",
       "reason": "Hamstring",
       "source_kind": "espn_live_injuries",
-      "known_at": "2026-12-31 13:33:59.055572+00",
-      "scheduled_start": "2026-12-31 18:00:00+00"
+      "known_at": "2026-12-31 22:04:09.45905+00",
+      "scheduled_start": "2026-12-31 23:00:00+00"
+    },
+    {
+      "game_id": "0022600490",
+      "team_abbr": "DAL",
+      "player_name": "Jett Howard",
+      "status": "Out",
+      "reason": "Knee",
+      "source_kind": "espn_live_injuries",
+      "known_at": "2026-12-31 22:04:09.45905+00",
+      "scheduled_start": "2027-01-02 01:30:00+00"
+    },
+    {
+      "game_id": "unmatched:2026-12-31",
+      "team_abbr": "MEM",
+      "player_name": "Lawson Lovering",
+      "status": "Day-To-Day",
+      "reason": "Toe",
+      "source_kind": "espn_live_injuries",
+      "known_at": "2026-12-31 22:04:09.45905+00",
+      "scheduled_start": null
+    },
+    {
+      "game_id": "0022600487",
+      "team_abbr": "DET",
+      "player_name": "Ugonna Onyenso",
+      "status": "Day-To-Day",
+      "reason": "Knee",
+      "source_kind": "espn_live_injuries",
+      "known_at": "2026-12-31 22:04:09.45905+00",
+      "scheduled_start": "2027-01-02 00:30:00+00"
+    },
+    {
+      "game_id": "unmatched:2026-12-31",
+      "team_abbr": "MEM",
+      "player_name": "Karim Lopez",
+      "status": "Out",
+      "reason": "Hamstring",
+      "source_kind": "espn_live_injuries",
+      "known_at": "2026-12-31 22:04:09.45905+00",
+      "scheduled_start": null
+    },
+    {
+      "game_id": "0022600485",
+      "team_abbr": "NYK",
+      "player_name": "Mohamed Diawara",
+      "status": "Out",
+      "reason": "Calf",
+      "source_kind": "espn_live_injuries",
+      "known_at": "2026-12-31 22:04:09.45905+00",
+      "scheduled_start": "2027-01-01 02:00:00+00"
     }
   ],
   "exchange_orderbook": []

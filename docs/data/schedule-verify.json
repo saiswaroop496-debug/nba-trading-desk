@@ -6,18 +6,12 @@
   "dates": [
     {
       "et_date": "2026-12-31",
-      "db_count": 9,
+      "db_count": 8,
       "espn_count": null,
-      "matched_count": 9,
+      "matched_count": 8,
       "exact_match": false,
       "espn_error": "offline_static_snapshot",
       "games": [
-        {
-          "game_id": "0022600477",
-          "away": "San Antonio Spurs (SAS)",
-          "home": "Charlotte Hornets (CHA)",
-          "scheduled_start": "2026-12-31 18:00:00+00:00"
-        },
         {
           "game_id": "0022600478",
           "away": "Milwaukee Bucks (MIL)",
