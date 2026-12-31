@@ -6,12 +6,12 @@
   "intercept": 0.0,
   "total_bias_pts": 0.0,
   "n_fit_games": 1269,
-  "n_oos_games": 544,
-  "oos_raw_logloss": 0.63216,
-  "oos_cal_logloss": 0.63752,
-  "oos_logloss_delta": 0.00536,
-  "oos_raw_brier": 0.22099,
-  "oos_cal_brier": 0.22273,
-  "latest_game_date": "2026-12-29 00:00:00",
-  "updated_at": "2026-12-30T22:21:46.534035+00:00"
+  "n_oos_games": 545,
+  "oos_raw_logloss": 0.6316,
+  "oos_cal_logloss": 0.63685,
+  "oos_logloss_delta": 0.00526,
+  "oos_raw_brier": 0.22072,
+  "oos_cal_brier": 0.22243,
+  "latest_game_date": "2026-12-30 00:00:00",
+  "updated_at": "2026-12-31T03:45:06.177960+00:00"
 }
