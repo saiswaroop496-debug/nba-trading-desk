@@ -2,36 +2,8 @@
   "espn_checked": false,
   "all_matched": false,
   "source": "offline_static_snapshot",
-  "et_today": "2026-12-31",
+  "et_today": "2027-01-01",
   "dates": [
-    {
-      "et_date": "2026-12-31",
-      "db_count": 3,
-      "espn_count": null,
-      "matched_count": 3,
-      "exact_match": false,
-      "espn_error": "offline_static_snapshot",
-      "games": [
-        {
-          "game_id": "0022600483",
-          "away": "Los Angeles Lakers (LAL)",
-          "home": "New Orleans Pelicans (NOP)",
-          "scheduled_start": "2027-01-01 01:00:00+00:00"
-        },
-        {
-          "game_id": "0022600484",
-          "away": "Miami Heat (MIA)",
-          "home": "Oklahoma City Thunder (OKC)",
-          "scheduled_start": "2027-01-01 01:00:00+00:00"
-        },
-        {
-          "game_id": "0022600485",
-          "away": "New York Knicks (NYK)",
-          "home": "Phoenix Suns (PHX)",
-          "scheduled_start": "2027-01-01 02:00:00+00:00"
-        }
-      ]
-    },
     {
       "et_date": "2027-01-01",
       "db_count": 6,
@@ -75,6 +47,76 @@
           "away": "Boston Celtics (BOS)",
           "home": "Utah Jazz (UTA)",
           "scheduled_start": "2027-01-02 02:30:00+00:00"
+        }
+      ]
+    },
+    {
+      "et_date": "2027-01-02",
+      "db_count": 10,
+      "espn_count": null,
+      "matched_count": 10,
+      "exact_match": false,
+      "espn_error": "offline_static_snapshot",
+      "games": [
+        {
+          "game_id": "0022600492",
+          "away": "Cleveland Cavaliers (CLE)",
+          "home": "Charlotte Hornets (CHA)",
+          "scheduled_start": "2027-01-02 18:00:00+00:00"
+        },
+        {
+          "game_id": "0022600493",
+          "away": "New York Knicks (NYK)",
+          "home": "Denver Nuggets (DEN)",
+          "scheduled_start": "2027-01-02 22:00:00+00:00"
+        },
+        {
+          "game_id": "0022600494",
+          "away": "Minnesota Timberwolves (MIN)",
+          "home": "Indiana Pacers (IND)",
+          "scheduled_start": "2027-01-03 00:00:00+00:00"
+        },
+        {
+          "game_id": "0022600495",
+          "away": "Miami Heat (MIA)",
+          "home": "New Orleans Pelicans (NOP)",
+          "scheduled_start": "2027-01-03 00:00:00+00:00"
+        },
+        {
+          "game_id": "0022600496",
+          "away": "Dallas Mavericks (DAL)",
+          "home": "Atlanta Hawks (ATL)",
+          "scheduled_start": "2027-01-03 00:30:00+00:00"
+        },
+        {
+          "game_id": "0022600497",
+          "away": "Los Angeles Lakers (LAL)",
+          "home": "Chicago Bulls (CHI)",
+          "scheduled_start": "2027-01-03 01:00:00+00:00"
+        },
+        {
+          "game_id": "0022600498",
+          "away": "Utah Jazz (UTA)",
+          "home": "Oklahoma City Thunder (OKC)",
+          "scheduled_start": "2027-01-03 01:00:00+00:00"
+        },
+        {
+          "game_id": "0022600499",
+          "away": "Brooklyn Nets (BKN)",
+          "home": "Golden State Warriors (GSW)",
+          "scheduled_start": "2027-01-03 01:30:00+00:00"
+        },
+        {
+          "game_id": "0022600500",
+          "away": "Sacramento Kings (SAC)",
+          "home": "Phoenix Suns (PHX)",
+          "scheduled_start": "2027-01-03 02:00:00+00:00"
+        },
+        {
+          "game_id": "0022600501",
+          "away": "Boston Celtics (BOS)",
+          "home": "Portland Trail Blazers (POR)",
+          "scheduled_start": "2027-01-03 03:00:00+00:00"
         }
       ]
     }
