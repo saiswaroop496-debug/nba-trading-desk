@@ -1,6 +1,6 @@
 {
-  "updated_at_utc": "2027-01-01T14:01:42.497469+00:00",
-  "updated_at_ist": "2027-01-01 19:31 IST",
+  "updated_at_utc": "2027-01-01T22:25:42.133429+00:00",
+  "updated_at_ist": "2027-01-02 03:55 IST",
   "ist_schedule": [
     {
       "time_ist": "11:30 AM IST",
@@ -19,7 +19,7 @@
     }
   ],
   "archive_settlement": {
-    "settled_now": 8,
+    "settled_now": 0,
     "total_archived": 84,
     "total_settled": 48,
     "avg_logloss": 0.57781,
@@ -30,12 +30,12 @@
     "shadow_only": true,
     "trained": false,
     "mode": "rule_baseline_shadow",
-    "n_paths": 6179,
+    "n_paths": 10436,
     "min_paths": 200,
     "progress_pct": 0.0,
-    "oos_mdp_avg_clv": -9.6e-05,
+    "oos_mdp_avg_clv": 0.0,
     "oos_rule_avg_clv": 0.0,
-    "reason": "HOLD_RULE_BASELINE: n_games=8 (<30)"
+    "reason": "HOLD_RULE_BASELINE: n_games=13 (<30)"
   },
   "online_calibrator": {
     "active": false,
@@ -52,13 +52,24 @@
     "oos_raw_brier": 0.21913,
     "oos_cal_brier": 0.22061,
     "latest_game_date": "2026-12-31 00:00:00",
-    "updated_at": "2027-01-01T14:01:57.541527+00:00"
+    "updated_at": "2027-01-01T22:25:57.210991+00:00"
   },
   "full_retrain": {
     "ran": false,
     "reason": "slim_ci_db_seasons=2 (<5); online calibrator + RL updated instead"
   },
   "history": [
+    {
+      "ran_at_utc": "2027-01-01T22:25:42.133429+00:00",
+      "ran_at_ist": "2027-01-02 03:55 IST",
+      "settled_now": 0,
+      "total_settled": 48,
+      "archive_winner_acc": 0.7083,
+      "rl_n_paths": 10436,
+      "rl_trained": false,
+      "cal_decision": "kept_base_bundle",
+      "cal_oos_delta": 0.00447
+    },
     {
       "ran_at_utc": "2027-01-01T14:01:42.497469+00:00",
       "ran_at_ist": "2027-01-01 19:31 IST",
@@ -315,17 +326,6 @@
     {
       "ran_at_utc": "2026-12-26T16:06:35.837040+00:00",
       "ran_at_ist": "2026-12-26 21:36 IST",
-      "settled_now": 0,
-      "total_settled": 0,
-      "archive_winner_acc": null,
-      "rl_n_paths": 2386,
-      "rl_trained": true,
-      "cal_decision": "kept_base_bundle",
-      "cal_oos_delta": 0.00823
-    },
-    {
-      "ran_at_utc": "2026-12-26T16:05:59.592390+00:00",
-      "ran_at_ist": "2026-12-26 21:35 IST",
       "settled_now": 0,
       "total_settled": 0,
       "archive_winner_acc": null,

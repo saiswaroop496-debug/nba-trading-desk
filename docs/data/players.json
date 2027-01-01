@@ -9792,22 +9792,6 @@
     "pf_pm": 0.2079
   },
   {
-    "player_id": "1630346",
-    "player_name": "Matt Ryan",
-    "team_abbr": "NYK",
-    "team_id": "1610612752",
-    "gp": 3,
-    "avg_min": 8.63,
-    "avg_pts": 1.33,
-    "avg_reb": 0.67,
-    "avg_ast": 1.33,
-    "pts_pm": 0.1544,
-    "reb_pm": 0.0772,
-    "ast_pm": 0.1544,
-    "fg3m_pm": 0.0386,
-    "pf_pm": 0.0772
-  },
-  {
     "player_id": "1643758",
     "player_name": "AK Okereke",
     "team_abbr": "LAL",
@@ -9822,6 +9806,22 @@
     "ast_pm": 0.0773,
     "fg3m_pm": 0.0,
     "pf_pm": 0.0773
+  },
+  {
+    "player_id": "1630346",
+    "player_name": "Matt Ryan",
+    "team_abbr": "NYK",
+    "team_id": "1610612752",
+    "gp": 3,
+    "avg_min": 8.63,
+    "avg_pts": 1.33,
+    "avg_reb": 0.67,
+    "avg_ast": 1.33,
+    "pts_pm": 0.1544,
+    "reb_pm": 0.0772,
+    "ast_pm": 0.1544,
+    "fg3m_pm": 0.0386,
+    "pf_pm": 0.0772
   },
   {
     "player_id": "1641763",
