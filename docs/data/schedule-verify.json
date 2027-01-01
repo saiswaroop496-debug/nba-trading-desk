@@ -6,42 +6,12 @@
   "dates": [
     {
       "et_date": "2026-12-31",
-      "db_count": 8,
+      "db_count": 3,
       "espn_count": null,
-      "matched_count": 8,
+      "matched_count": 3,
       "exact_match": false,
       "espn_error": "offline_static_snapshot",
       "games": [
-        {
-          "game_id": "0022600478",
-          "away": "Milwaukee Bucks (MIL)",
-          "home": "Atlanta Hawks (ATL)",
-          "scheduled_start": "2026-12-31 20:00:00+00:00"
-        },
-        {
-          "game_id": "0022600479",
-          "away": "Los Angeles Clippers (LAC)",
-          "home": "Cleveland Cavaliers (CLE)",
-          "scheduled_start": "2026-12-31 20:00:00+00:00"
-        },
-        {
-          "game_id": "0022600480",
-          "away": "Orlando Magic (ORL)",
-          "home": "Indiana Pacers (IND)",
-          "scheduled_start": "2026-12-31 20:00:00+00:00"
-        },
-        {
-          "game_id": "0022600481",
-          "away": "Denver Nuggets (DEN)",
-          "home": "Minnesota Timberwolves (MIN)",
-          "scheduled_start": "2026-12-31 21:00:00+00:00"
-        },
-        {
-          "game_id": "0022600482",
-          "away": "Brooklyn Nets (BKN)",
-          "home": "Sacramento Kings (SAC)",
-          "scheduled_start": "2026-12-31 23:00:00+00:00"
-        },
         {
           "game_id": "0022600483",
           "away": "Los Angeles Lakers (LAL)",

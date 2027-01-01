@@ -1,9 +1,9 @@
 {
-  "updated_at": "2026-12-31T22:05:11.828199+00:00",
+  "updated_at": "2027-01-01T03:52:11.580493+00:00",
   "status": "active_benchmark",
-  "n_paired_quotes": 118,
-  "n_pending_quotes": 0,
-  "n_pending_games": 0,
+  "n_paired_quotes": 142,
+  "n_pending_quotes": 24,
+  "n_pending_games": 2,
   "n_settled_quotes": 113,
   "n_settled_games": 8,
   "overall": {

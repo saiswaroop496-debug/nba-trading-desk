@@ -1,12 +1,12 @@
 {
-  "n_games": 8,
-  "n_matched_outcomes": 1168,
-  "n_with_model_fair": 222,
+  "n_games": 10,
+  "n_matched_outcomes": 1308,
+  "n_with_model_fair": 274,
   "n_clean_scored": 28,
   "n_clean_positive_ev_raw": 8,
   "n_verified_candidates_ge_3pct": 3,
   "filter_counts": {
-    "stale_ts": 753,
+    "stale_ts": 889,
     "roster_mismatch": 0,
     "injury_flagged": 16
   },
