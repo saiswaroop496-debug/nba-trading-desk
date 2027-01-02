@@ -1,12 +1,12 @@
 {
-  "updated_at": "2027-01-01T22:26:16.844574+00:00",
+  "updated_at": "2027-01-02T03:33:24.155391+00:00",
   "status": "active_benchmark",
   "n_pinnacle_paired_over_quotes": 201,
   "n_matched_to_player_id": 201,
-  "n_pending_quotes": 85,
-  "n_pending_games": 8,
-  "n_settled_quotes": 116,
-  "n_settled_games": 8,
+  "n_pending_quotes": 84,
+  "n_pending_games": 7,
+  "n_settled_quotes": 117,
+  "n_settled_games": 9,
   "by_target": {
     "pra": {
       "n_quotes": 23,
@@ -22,38 +22,38 @@
       }
     },
     "pts": {
-      "n_quotes": 93,
-      "n_games": 8,
-      "model_logloss": 0.67528,
-      "pinnacle_logloss": 0.68575,
-      "delta_logloss_model_minus_pin": -0.01047,
+      "n_quotes": 94,
+      "n_games": 9,
+      "model_logloss": 0.6769,
+      "pinnacle_logloss": 0.68609,
+      "delta_logloss_model_minus_pin": -0.00919,
       "clustered_bootstrap": {
-        "mean_delta": -0.010473,
-        "ci_low": -0.058209,
-        "ci_high": 0.032177,
-        "p_model_better": 0.664
+        "mean_delta": -0.009192,
+        "ci_low": -0.055917,
+        "ci_high": 0.035135,
+        "p_model_better": 0.6525
       }
     }
   },
   "overall": {
-    "n_quotes": 116,
-    "n_games": 8,
-    "model_logloss": 0.67707,
-    "pinnacle_logloss": 0.68725,
-    "delta_logloss_model_minus_pin": -0.01018,
-    "model_brier": 0.2422,
-    "pinnacle_brier": 0.24705,
-    "n_bimodal_applied": 66,
+    "n_quotes": 117,
+    "n_games": 9,
+    "model_logloss": 0.67836,
+    "pinnacle_logloss": 0.68751,
+    "delta_logloss_model_minus_pin": -0.00915,
+    "model_brier": 0.24284,
+    "pinnacle_brier": 0.24719,
+    "n_bimodal_applied": 67,
     "clustered_bootstrap": {
-      "mean_delta": -0.010181,
-      "ci_low": -0.05119,
-      "ci_high": 0.025522,
-      "p_model_better": 0.684
+      "mean_delta": -0.009154,
+      "ci_low": -0.049749,
+      "ci_high": 0.02756,
+      "p_model_better": 0.677
     },
     "lambda_test": {
-      "lambda_hat": 0.60933,
-      "ci_low": -0.0883,
-      "ci_high": 1.39539,
+      "lambda_hat": 0.59065,
+      "ci_low": -0.16493,
+      "ci_high": 1.38214,
       "l2_reg": 1.0,
       "interpretation": "indistinguishable_from_zero"
     }

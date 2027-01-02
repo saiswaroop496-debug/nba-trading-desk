@@ -368,6 +368,22 @@
     "pf_pm": 0.0773
   },
   {
+    "player_id": "1643407",
+    "player_name": "AJ Dybantsa",
+    "team_abbr": "WAS",
+    "team_id": "1610612764",
+    "gp": 35,
+    "avg_min": 32.95,
+    "avg_pts": 16.91,
+    "avg_reb": 6.69,
+    "avg_ast": 3.06,
+    "pts_pm": 0.5133,
+    "reb_pm": 0.2029,
+    "ast_pm": 0.0928,
+    "fg3m_pm": 0.0277,
+    "pf_pm": 0.0642
+  },
+  {
     "player_id": "1628378",
     "player_name": "Donovan Mitchell",
     "team_abbr": "CLE",
@@ -414,22 +430,6 @@
     "ast_pm": 0.0626,
     "fg3m_pm": 0.0696,
     "pf_pm": 0.0794
-  },
-  {
-    "player_id": "1643407",
-    "player_name": "AJ Dybantsa",
-    "team_abbr": "WAS",
-    "team_id": "1610612764",
-    "gp": 34,
-    "avg_min": 32.85,
-    "avg_pts": 16.74,
-    "avg_reb": 6.65,
-    "avg_ast": 3.03,
-    "pts_pm": 0.5094,
-    "reb_pm": 0.2023,
-    "ast_pm": 0.0922,
-    "fg3m_pm": 0.0286,
-    "pf_pm": 0.0654
   },
   {
     "player_id": "1630162",
@@ -900,16 +900,16 @@
     "player_name": "Devin Vassell",
     "team_abbr": "SAS",
     "team_id": "1610612759",
-    "gp": 133,
-    "avg_min": 31.05,
-    "avg_pts": 13.11,
-    "avg_reb": 4.26,
-    "avg_ast": 2.68,
-    "pts_pm": 0.422,
-    "reb_pm": 0.137,
-    "ast_pm": 0.0862,
-    "fg3m_pm": 0.0714,
-    "pf_pm": 0.054
+    "gp": 134,
+    "avg_min": 31.03,
+    "avg_pts": 13.15,
+    "avg_reb": 4.23,
+    "avg_ast": 2.66,
+    "pts_pm": 0.4238,
+    "reb_pm": 0.1364,
+    "ast_pm": 0.0859,
+    "fg3m_pm": 0.0717,
+    "pf_pm": 0.0539
   },
   {
     "player_id": "1629639",
@@ -1056,6 +1056,22 @@
     "pf_pm": 0.0778
   },
   {
+    "player_id": "1629027",
+    "player_name": "Trae Young",
+    "team_abbr": "WAS",
+    "team_id": "1610612764",
+    "gp": 57,
+    "avg_min": 30.55,
+    "avg_pts": 16.51,
+    "avg_reb": 2.54,
+    "avg_ast": 8.63,
+    "pts_pm": 0.5403,
+    "reb_pm": 0.0833,
+    "ast_pm": 0.2825,
+    "fg3m_pm": 0.0672,
+    "pf_pm": 0.0655
+  },
+  {
     "player_id": "1628404",
     "player_name": "Josh Hart",
     "team_abbr": "NYK",
@@ -1070,22 +1086,6 @@
     "ast_pm": 0.1519,
     "fg3m_pm": 0.0484,
     "pf_pm": 0.087
-  },
-  {
-    "player_id": "1629027",
-    "player_name": "Trae Young",
-    "team_abbr": "WAS",
-    "team_id": "1610612764",
-    "gp": 56,
-    "avg_min": 30.51,
-    "avg_pts": 16.55,
-    "avg_reb": 2.54,
-    "avg_ast": 8.64,
-    "pts_pm": 0.5425,
-    "reb_pm": 0.0831,
-    "ast_pm": 0.2832,
-    "fg3m_pm": 0.0679,
-    "pf_pm": 0.0644
   },
   {
     "player_id": "202695",
@@ -1360,22 +1360,6 @@
     "pf_pm": 0.1138
   },
   {
-    "player_id": "1641705",
-    "player_name": "Victor Wembanyama",
-    "team_abbr": "SAS",
-    "team_id": "1610612759",
-    "gp": 131,
-    "avg_min": 29.72,
-    "avg_pts": 25.64,
-    "avg_reb": 11.26,
-    "avg_ast": 2.94,
-    "pts_pm": 0.8628,
-    "reb_pm": 0.3789,
-    "ast_pm": 0.0989,
-    "fg3m_pm": 0.0627,
-    "pf_pm": 0.0778
-  },
-  {
     "player_id": "1643016",
     "player_name": "Bez Mbeng",
     "team_abbr": "MIA",
@@ -1390,6 +1374,22 @@
     "ast_pm": 0.1271,
     "fg3m_pm": 0.0168,
     "pf_pm": 0.0935
+  },
+  {
+    "player_id": "1641705",
+    "player_name": "Victor Wembanyama",
+    "team_abbr": "SAS",
+    "team_id": "1610612759",
+    "gp": 132,
+    "avg_min": 29.7,
+    "avg_pts": 25.63,
+    "avg_reb": 11.25,
+    "avg_ast": 2.92,
+    "pts_pm": 0.8628,
+    "reb_pm": 0.3787,
+    "ast_pm": 0.0984,
+    "fg3m_pm": 0.0625,
+    "pf_pm": 0.0775
   },
   {
     "player_id": "203507",
@@ -1808,22 +1808,6 @@
     "pf_pm": 0.0916
   },
   {
-    "player_id": "202699",
-    "player_name": "Tobias Harris",
-    "team_abbr": "SAS",
-    "team_id": "1610612759",
-    "gp": 89,
-    "avg_min": 28.1,
-    "avg_pts": 13.73,
-    "avg_reb": 5.57,
-    "avg_ast": 2.27,
-    "pts_pm": 0.4887,
-    "reb_pm": 0.1984,
-    "ast_pm": 0.0808,
-    "fg3m_pm": 0.046,
-    "pf_pm": 0.0684
-  },
-  {
     "player_id": "1628960",
     "player_name": "Grayson Allen",
     "team_abbr": "CHA",
@@ -1918,6 +1902,22 @@
     "ast_pm": 0.0803,
     "fg3m_pm": 0.0888,
     "pf_pm": 0.0761
+  },
+  {
+    "player_id": "202699",
+    "player_name": "Tobias Harris",
+    "team_abbr": "SAS",
+    "team_id": "1610612759",
+    "gp": 90,
+    "avg_min": 27.98,
+    "avg_pts": 13.78,
+    "avg_reb": 5.53,
+    "avg_ast": 2.27,
+    "pts_pm": 0.4924,
+    "reb_pm": 0.1978,
+    "ast_pm": 0.081,
+    "fg3m_pm": 0.0465,
+    "pf_pm": 0.0687
   },
   {
     "player_id": "1643410",
@@ -2308,16 +2308,16 @@
     "player_name": "Alex Sarr",
     "team_abbr": "WAS",
     "team_id": "1610612764",
-    "gp": 86,
-    "avg_min": 26.75,
-    "avg_pts": 13.93,
-    "avg_reb": 6.87,
-    "avg_ast": 2.13,
-    "pts_pm": 0.5207,
-    "reb_pm": 0.2569,
-    "ast_pm": 0.0795,
-    "fg3m_pm": 0.043,
-    "pf_pm": 0.0869
+    "gp": 87,
+    "avg_min": 26.74,
+    "avg_pts": 13.79,
+    "avg_reb": 6.84,
+    "avg_ast": 2.11,
+    "pts_pm": 0.5158,
+    "reb_pm": 0.2558,
+    "ast_pm": 0.0791,
+    "fg3m_pm": 0.0426,
+    "pf_pm": 0.0868
   },
   {
     "player_id": "1642907",
@@ -2756,16 +2756,16 @@
     "player_name": "Dylan Harper",
     "team_abbr": "SAS",
     "team_id": "1610612759",
-    "gp": 130,
-    "avg_min": 25.16,
-    "avg_pts": 13.81,
-    "avg_reb": 4.09,
-    "avg_ast": 3.88,
-    "pts_pm": 0.5487,
-    "reb_pm": 0.1626,
-    "ast_pm": 0.1541,
-    "fg3m_pm": 0.0404,
-    "pf_pm": 0.0804
+    "gp": 131,
+    "avg_min": 25.22,
+    "avg_pts": 13.86,
+    "avg_reb": 4.13,
+    "avg_ast": 3.94,
+    "pts_pm": 0.5497,
+    "reb_pm": 0.1638,
+    "ast_pm": 0.1562,
+    "fg3m_pm": 0.0406,
+    "pf_pm": 0.0802
   },
   {
     "player_id": "1629622",
@@ -2820,16 +2820,16 @@
     "player_name": "Bilal Coulibaly",
     "team_abbr": "WAS",
     "team_id": "1610612764",
-    "gp": 93,
-    "avg_min": 24.98,
-    "avg_pts": 9.61,
-    "avg_reb": 3.97,
-    "avg_ast": 1.92,
-    "pts_pm": 0.3849,
-    "reb_pm": 0.1588,
-    "ast_pm": 0.0771,
-    "fg3m_pm": 0.04,
-    "pf_pm": 0.099
+    "gp": 94,
+    "avg_min": 25.02,
+    "avg_pts": 9.68,
+    "avg_reb": 3.98,
+    "avg_ast": 1.94,
+    "pts_pm": 0.387,
+    "reb_pm": 0.159,
+    "ast_pm": 0.0774,
+    "fg3m_pm": 0.0404,
+    "pf_pm": 0.0991
   },
   {
     "player_id": "1630241",
@@ -3124,16 +3124,16 @@
     "player_name": "Bub Carrington",
     "team_abbr": "WAS",
     "team_id": "1610612764",
-    "gp": 117,
+    "gp": 118,
     "avg_min": 23.88,
-    "avg_pts": 8.97,
-    "avg_reb": 2.79,
-    "avg_ast": 3.72,
-    "pts_pm": 0.3754,
-    "reb_pm": 0.117,
-    "ast_pm": 0.1557,
-    "fg3m_pm": 0.0759,
-    "pf_pm": 0.0859
+    "avg_pts": 8.96,
+    "avg_reb": 2.8,
+    "avg_ast": 3.7,
+    "pts_pm": 0.3752,
+    "reb_pm": 0.1171,
+    "ast_pm": 0.1551,
+    "fg3m_pm": 0.076,
+    "pf_pm": 0.0855
   },
   {
     "player_id": "1642266",
@@ -3220,16 +3220,16 @@
     "player_name": "Deandre Ayton",
     "team_abbr": "WAS",
     "team_id": "1610612764",
-    "gp": 117,
-    "avg_min": 23.69,
-    "avg_pts": 9.86,
-    "avg_reb": 7.29,
-    "avg_ast": 0.85,
-    "pts_pm": 0.4163,
-    "reb_pm": 0.3077,
-    "ast_pm": 0.0361,
+    "gp": 118,
+    "avg_min": 23.66,
+    "avg_pts": 9.81,
+    "avg_reb": 7.3,
+    "avg_ast": 0.86,
+    "pts_pm": 0.4149,
+    "reb_pm": 0.3085,
+    "ast_pm": 0.0365,
     "fg3m_pm": 0.0,
-    "pf_pm": 0.0848
+    "pf_pm": 0.0849
   },
   {
     "player_id": "1642281",
@@ -3584,6 +3584,22 @@
     "pf_pm": 0.099
   },
   {
+    "player_id": "1642848",
+    "player_name": "Tre Johnson",
+    "team_abbr": "WAS",
+    "team_id": "1610612764",
+    "gp": 99,
+    "avg_min": 22.24,
+    "avg_pts": 10.86,
+    "avg_reb": 2.46,
+    "avg_ast": 1.71,
+    "pts_pm": 0.4883,
+    "reb_pm": 0.1108,
+    "ast_pm": 0.0768,
+    "fg3m_pm": 0.0813,
+    "pf_pm": 0.0872
+  },
+  {
     "player_id": "1643413",
     "player_name": "Keaton Wagler",
     "team_abbr": "LAC",
@@ -3614,22 +3630,6 @@
     "ast_pm": 0.0697,
     "fg3m_pm": 0.1336,
     "pf_pm": 0.0549
-  },
-  {
-    "player_id": "1642848",
-    "player_name": "Tre Johnson",
-    "team_abbr": "WAS",
-    "team_id": "1610612764",
-    "gp": 98,
-    "avg_min": 22.17,
-    "avg_pts": 10.76,
-    "avg_reb": 2.47,
-    "avg_ast": 1.7,
-    "pts_pm": 0.4851,
-    "reb_pm": 0.1114,
-    "ast_pm": 0.0769,
-    "fg3m_pm": 0.0805,
-    "pf_pm": 0.0879
   },
   {
     "player_id": "201572",
@@ -4324,16 +4324,16 @@
     "player_name": "Harrison Barnes",
     "team_abbr": "SAS",
     "team_id": "1610612759",
-    "gp": 138,
+    "gp": 139,
     "avg_min": 20.26,
     "avg_pts": 7.32,
     "avg_reb": 2.14,
     "avg_ast": 1.41,
-    "pts_pm": 0.3613,
-    "reb_pm": 0.1059,
-    "ast_pm": 0.0697,
-    "fg3m_pm": 0.0647,
-    "pf_pm": 0.0408
+    "pts_pm": 0.3611,
+    "reb_pm": 0.1055,
+    "ast_pm": 0.0696,
+    "fg3m_pm": 0.0643,
+    "pf_pm": 0.0405
   },
   {
     "player_id": "1641750",
@@ -5280,22 +5280,6 @@
     "pf_pm": 0.1886
   },
   {
-    "player_id": "1628436",
-    "player_name": "Luke Kornet",
-    "team_abbr": "SAS",
-    "team_id": "1610612759",
-    "gp": 134,
-    "avg_min": 17.9,
-    "avg_pts": 5.53,
-    "avg_reb": 5.12,
-    "avg_ast": 1.43,
-    "pts_pm": 0.3089,
-    "reb_pm": 0.286,
-    "ast_pm": 0.08,
-    "fg3m_pm": 0.0004,
-    "pf_pm": 0.0946
-  },
-  {
     "player_id": "1630557",
     "player_name": "Corey Kispert",
     "team_abbr": "ATL",
@@ -5310,6 +5294,22 @@
     "ast_pm": 0.0861,
     "fg3m_pm": 0.085,
     "pf_pm": 0.0582
+  },
+  {
+    "player_id": "1628436",
+    "player_name": "Luke Kornet",
+    "team_abbr": "SAS",
+    "team_id": "1610612759",
+    "gp": 135,
+    "avg_min": 17.87,
+    "avg_pts": 5.49,
+    "avg_reb": 5.1,
+    "avg_ast": 1.44,
+    "pts_pm": 0.3072,
+    "reb_pm": 0.2852,
+    "ast_pm": 0.0804,
+    "fg3m_pm": 0.0004,
+    "pf_pm": 0.0945
   },
   {
     "player_id": "1630545",
@@ -7488,6 +7488,22 @@
     "pf_pm": 0.1018
   },
   {
+    "player_id": "1642868",
+    "player_name": "Carter Bryant",
+    "team_abbr": "SAS",
+    "team_id": "1610612759",
+    "gp": 139,
+    "avg_min": 13.0,
+    "avg_pts": 4.6,
+    "avg_reb": 2.5,
+    "avg_ast": 0.77,
+    "pts_pm": 0.3542,
+    "reb_pm": 0.1926,
+    "ast_pm": 0.0592,
+    "fg3m_pm": 0.067,
+    "pf_pm": 0.1267
+  },
+  {
     "player_id": "1630284",
     "player_name": "Kevon Harris",
     "team_abbr": "HOU",
@@ -7502,22 +7518,6 @@
     "ast_pm": 0.0515,
     "fg3m_pm": 0.0515,
     "pf_pm": 0.1031
-  },
-  {
-    "player_id": "1642868",
-    "player_name": "Carter Bryant",
-    "team_abbr": "SAS",
-    "team_id": "1610612759",
-    "gp": 138,
-    "avg_min": 12.93,
-    "avg_pts": 4.57,
-    "avg_reb": 2.49,
-    "avg_ast": 0.75,
-    "pts_pm": 0.3531,
-    "reb_pm": 0.1923,
-    "ast_pm": 0.0577,
-    "fg3m_pm": 0.0673,
-    "pf_pm": 0.1272
   },
   {
     "player_id": "1642878",
@@ -8128,6 +8128,22 @@
     "pf_pm": 0.0897
   },
   {
+    "player_id": "1643551",
+    "player_name": "Ja'Kobi Gillespie",
+    "team_abbr": "SAS",
+    "team_id": "1610612759",
+    "gp": 23,
+    "avg_min": 11.76,
+    "avg_pts": 5.22,
+    "avg_reb": 1.0,
+    "avg_ast": 1.48,
+    "pts_pm": 0.4435,
+    "reb_pm": 0.085,
+    "ast_pm": 0.1257,
+    "fg3m_pm": 0.0961,
+    "pf_pm": 0.1146
+  },
+  {
     "player_id": "1628418",
     "player_name": "Thomas Bryant",
     "team_abbr": "CLE",
@@ -8368,6 +8384,22 @@
     "pf_pm": 0.0845
   },
   {
+    "player_id": "1630544",
+    "player_name": "Tre Mann",
+    "team_abbr": "WAS",
+    "team_id": "1610612764",
+    "gp": 76,
+    "avg_min": 11.28,
+    "avg_pts": 4.62,
+    "avg_reb": 1.54,
+    "avg_ast": 1.46,
+    "pts_pm": 0.4094,
+    "reb_pm": 0.1365,
+    "ast_pm": 0.1295,
+    "fg3m_pm": 0.0711,
+    "pf_pm": 0.098
+  },
+  {
     "player_id": "1641733",
     "player_name": "Nick Smith Jr.",
     "team_abbr": "LAL",
@@ -8430,22 +8462,6 @@
     "ast_pm": 0.1363,
     "fg3m_pm": 0.0414,
     "pf_pm": 0.0936
-  },
-  {
-    "player_id": "1630544",
-    "player_name": "Tre Mann",
-    "team_abbr": "WAS",
-    "team_id": "1610612764",
-    "gp": 75,
-    "avg_min": 11.14,
-    "avg_pts": 4.68,
-    "avg_reb": 1.55,
-    "avg_ast": 1.44,
-    "pts_pm": 0.4202,
-    "reb_pm": 0.1389,
-    "ast_pm": 0.1293,
-    "fg3m_pm": 0.073,
-    "pf_pm": 0.0982
   },
   {
     "player_id": "1642066",
@@ -8560,6 +8576,22 @@
     "pf_pm": 0.1385
   },
   {
+    "player_id": "1642578",
+    "player_name": "John Ukomadu",
+    "team_abbr": "WAS",
+    "team_id": "1610612764",
+    "gp": 9,
+    "avg_min": 10.93,
+    "avg_pts": 4.33,
+    "avg_reb": 2.67,
+    "avg_ast": 0.44,
+    "pts_pm": 0.3964,
+    "reb_pm": 0.244,
+    "ast_pm": 0.0407,
+    "fg3m_pm": 0.0813,
+    "pf_pm": 0.1525
+  },
+  {
     "player_id": "1643133",
     "player_name": "Lawson Lovering",
     "team_abbr": "MEM",
@@ -8590,22 +8622,6 @@
     "ast_pm": 0.0733,
     "fg3m_pm": 0.0183,
     "pf_pm": 0.1467
-  },
-  {
-    "player_id": "1643551",
-    "player_name": "Ja'Kobi Gillespie",
-    "team_abbr": "SAS",
-    "team_id": "1610612759",
-    "gp": 22,
-    "avg_min": 10.89,
-    "avg_pts": 5.0,
-    "avg_reb": 0.86,
-    "avg_ast": 1.45,
-    "pts_pm": 0.4589,
-    "reb_pm": 0.0793,
-    "ast_pm": 0.1335,
-    "fg3m_pm": 0.1001,
-    "pf_pm": 0.1252
   },
   {
     "player_id": "1630619",
@@ -8976,22 +8992,6 @@
     "pf_pm": 0.0352
   },
   {
-    "player_id": "1643542",
-    "player_name": "Tarris Reed Jr.",
-    "team_abbr": "SAS",
-    "team_id": "1610612759",
-    "gp": 29,
-    "avg_min": 10.02,
-    "avg_pts": 2.66,
-    "avg_reb": 4.45,
-    "avg_ast": 0.45,
-    "pts_pm": 0.2649,
-    "reb_pm": 0.4439,
-    "ast_pm": 0.0447,
-    "fg3m_pm": 0.0,
-    "pf_pm": 0.1996
-  },
-  {
     "player_id": "1631210",
     "player_name": "Jacob Toppin",
     "team_abbr": "ATL",
@@ -9054,6 +9054,22 @@
     "ast_pm": 0.0,
     "fg3m_pm": 0.0755,
     "pf_pm": 0.0755
+  },
+  {
+    "player_id": "1643542",
+    "player_name": "Tarris Reed Jr.",
+    "team_abbr": "SAS",
+    "team_id": "1610612759",
+    "gp": 30,
+    "avg_min": 9.92,
+    "avg_pts": 2.63,
+    "avg_reb": 4.43,
+    "avg_ast": 0.43,
+    "pts_pm": 0.2654,
+    "reb_pm": 0.4468,
+    "ast_pm": 0.0437,
+    "fg3m_pm": 0.0,
+    "pf_pm": 0.1949
   },
   {
     "player_id": "1642885",
@@ -9214,22 +9230,6 @@
     "ast_pm": 0.0619,
     "fg3m_pm": 0.031,
     "pf_pm": 0.1445
-  },
-  {
-    "player_id": "1642578",
-    "player_name": "John Ukomadu",
-    "team_abbr": "WAS",
-    "team_id": "1610612764",
-    "gp": 8,
-    "avg_min": 9.69,
-    "avg_pts": 3.5,
-    "avg_reb": 2.38,
-    "avg_ast": 0.5,
-    "pts_pm": 0.3612,
-    "reb_pm": 0.2451,
-    "ast_pm": 0.0516,
-    "fg3m_pm": 0.0645,
-    "pf_pm": 0.1419
   },
   {
     "player_id": "1631111",
@@ -9792,22 +9792,6 @@
     "pf_pm": 0.2079
   },
   {
-    "player_id": "1643758",
-    "player_name": "AK Okereke",
-    "team_abbr": "LAL",
-    "team_id": "1610612747",
-    "gp": 3,
-    "avg_min": 8.63,
-    "avg_pts": 2.33,
-    "avg_reb": 2.33,
-    "avg_ast": 0.67,
-    "pts_pm": 0.2705,
-    "reb_pm": 0.2705,
-    "ast_pm": 0.0773,
-    "fg3m_pm": 0.0,
-    "pf_pm": 0.0773
-  },
-  {
     "player_id": "1630346",
     "player_name": "Matt Ryan",
     "team_abbr": "NYK",
@@ -9822,6 +9806,22 @@
     "ast_pm": 0.1544,
     "fg3m_pm": 0.0386,
     "pf_pm": 0.0772
+  },
+  {
+    "player_id": "1643758",
+    "player_name": "AK Okereke",
+    "team_abbr": "LAL",
+    "team_id": "1610612747",
+    "gp": 3,
+    "avg_min": 8.63,
+    "avg_pts": 2.33,
+    "avg_reb": 2.33,
+    "avg_ast": 0.67,
+    "pts_pm": 0.2705,
+    "reb_pm": 0.2705,
+    "ast_pm": 0.0773,
+    "fg3m_pm": 0.0,
+    "pf_pm": 0.0773
   },
   {
     "player_id": "1641763",
@@ -10032,6 +10032,22 @@
     "pf_pm": 0.1126
   },
   {
+    "player_id": "1629162",
+    "player_name": "Jordan McLaughlin",
+    "team_abbr": "SAS",
+    "team_id": "1610612759",
+    "gp": 87,
+    "avg_min": 8.07,
+    "avg_pts": 2.3,
+    "avg_reb": 1.07,
+    "avg_ast": 1.24,
+    "pts_pm": 0.2849,
+    "reb_pm": 0.1325,
+    "ast_pm": 0.1538,
+    "fg3m_pm": 0.0427,
+    "pf_pm": 0.0541
+  },
+  {
     "player_id": "1642938",
     "player_name": "Curtis Jones",
     "team_abbr": "CLE",
@@ -10110,22 +10126,6 @@
     "ast_pm": 0.0726,
     "fg3m_pm": 0.0,
     "pf_pm": 0.1783
-  },
-  {
-    "player_id": "1629162",
-    "player_name": "Jordan McLaughlin",
-    "team_abbr": "SAS",
-    "team_id": "1610612759",
-    "gp": 86,
-    "avg_min": 7.94,
-    "avg_pts": 2.28,
-    "avg_reb": 1.03,
-    "avg_ast": 1.21,
-    "pts_pm": 0.2869,
-    "reb_pm": 0.1303,
-    "ast_pm": 0.1522,
-    "fg3m_pm": 0.0439,
-    "pf_pm": 0.0527
   },
   {
     "player_id": "1642912",
@@ -10320,6 +10320,22 @@
     "pf_pm": 0.1396
   },
   {
+    "player_id": "1642357",
+    "player_name": "David Jones Garcia",
+    "team_abbr": "SAS",
+    "team_id": "1610612759",
+    "gp": 34,
+    "avg_min": 7.6,
+    "avg_pts": 3.24,
+    "avg_reb": 1.68,
+    "avg_ast": 1.18,
+    "pts_pm": 0.4254,
+    "reb_pm": 0.2205,
+    "ast_pm": 0.1547,
+    "fg3m_pm": 0.0193,
+    "pf_pm": 0.0967
+  },
+  {
     "player_id": "1641723",
     "player_name": "Kobe Bufkin",
     "team_abbr": "UTA",
@@ -10350,22 +10366,6 @@
     "ast_pm": 0.0911,
     "fg3m_pm": 0.0331,
     "pf_pm": 0.0745
-  },
-  {
-    "player_id": "1643590",
-    "player_name": "Felix Okpara",
-    "team_abbr": "WAS",
-    "team_id": "1610612764",
-    "gp": 9,
-    "avg_min": 7.5,
-    "avg_pts": 2.89,
-    "avg_reb": 1.78,
-    "avg_ast": 0.33,
-    "pts_pm": 0.385,
-    "reb_pm": 0.2369,
-    "ast_pm": 0.0444,
-    "fg3m_pm": 0.0148,
-    "pf_pm": 0.1333
   },
   {
     "player_id": "1642443",
@@ -10414,22 +10414,6 @@
     "ast_pm": 0.0815,
     "fg3m_pm": 0.0194,
     "pf_pm": 0.1048
-  },
-  {
-    "player_id": "1642357",
-    "player_name": "David Jones Garcia",
-    "team_abbr": "SAS",
-    "team_id": "1610612759",
-    "gp": 33,
-    "avg_min": 7.35,
-    "avg_pts": 3.18,
-    "avg_reb": 1.61,
-    "avg_ast": 1.15,
-    "pts_pm": 0.4327,
-    "reb_pm": 0.2184,
-    "ast_pm": 0.1566,
-    "fg3m_pm": 0.0206,
-    "pf_pm": 0.0948
   },
   {
     "player_id": "203486",
@@ -10640,6 +10624,22 @@
     "pf_pm": 0.1428
   },
   {
+    "player_id": "1643590",
+    "player_name": "Felix Okpara",
+    "team_abbr": "WAS",
+    "team_id": "1610612764",
+    "gp": 10,
+    "avg_min": 6.97,
+    "avg_pts": 2.8,
+    "avg_reb": 1.6,
+    "avg_ast": 0.3,
+    "pts_pm": 0.4017,
+    "reb_pm": 0.2295,
+    "ast_pm": 0.043,
+    "fg3m_pm": 0.0143,
+    "pf_pm": 0.1291
+  },
+  {
     "player_id": "1641732",
     "player_name": "Colby Jones",
     "team_abbr": "DET",
@@ -10736,22 +10736,6 @@
     "pf_pm": 0.0302
   },
   {
-    "player_id": "1643576",
-    "player_name": "Maliq Brown",
-    "team_abbr": "SAS",
-    "team_id": "1610612759",
-    "gp": 8,
-    "avg_min": 6.54,
-    "avg_pts": 2.88,
-    "avg_reb": 1.5,
-    "avg_ast": 0.25,
-    "pts_pm": 0.4399,
-    "reb_pm": 0.2295,
-    "ast_pm": 0.0383,
-    "fg3m_pm": 0.0765,
-    "pf_pm": 0.0
-  },
-  {
     "player_id": "1642481",
     "player_name": "Jamarion Sharp",
     "team_abbr": "TOR",
@@ -10798,6 +10782,22 @@
     "ast_pm": 0.0,
     "fg3m_pm": 0.1545,
     "pf_pm": 0.0515
+  },
+  {
+    "player_id": "1643576",
+    "player_name": "Maliq Brown",
+    "team_abbr": "SAS",
+    "team_id": "1610612759",
+    "gp": 9,
+    "avg_min": 6.38,
+    "avg_pts": 2.56,
+    "avg_reb": 1.33,
+    "avg_ast": 0.22,
+    "pts_pm": 0.4004,
+    "reb_pm": 0.2089,
+    "ast_pm": 0.0348,
+    "fg3m_pm": 0.0696,
+    "pf_pm": 0.0174
   },
   {
     "player_id": "1642910",
