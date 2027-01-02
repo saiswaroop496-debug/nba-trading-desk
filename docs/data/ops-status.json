@@ -1,6 +1,6 @@
 {
   "monitor": {
-    "checked_at": "2027-01-02T03:33:36.877109+00:00",
+    "checked_at": "2027-01-02T12:43:58.273587+00:00",
     "leakage_scanner": {
       "passed": true,
       "retrospective_rows_with_known_at": 0,
@@ -23,15 +23,15 @@
     },
     "source_drift_scanner": {
       "games_max_date": "2027-01-01",
-      "availability_max_known_at": "2027-01-02 03:32:19.828431+00:00",
-      "live_state_max_known_at": "2027-01-02 03:32:19.574186+00:00",
+      "availability_max_known_at": "2027-01-02 12:42:38.966318+00:00",
+      "live_state_max_known_at": "2027-01-02 12:42:38.682995+00:00",
       "official_refs_max_date": "2027-01-01",
       "games_age_days": 1.0,
       "data_stale_alert": false,
       "exchange_orderbook_rows": 0,
       "exchange_browser_scrape_rows": 0,
       "exchange_max_known_at": null,
-      "availability_lead_hours_mean": 11.95,
+      "availability_lead_hours_mean": 11.94,
       "availability_lead_hours_std": 11.02,
       "availability_lead_hours_by_source": {
         "browser_scrape": {
@@ -40,14 +40,14 @@
           "std": null
         },
         "api": {
-          "count": 110475,
-          "mean": 11.95,
+          "count": 110489,
+          "mean": 11.94,
           "std": 11.02
         }
       },
       "browser_scrape_lead_hours_mean": null,
       "browser_scrape_lead_hours_std": null,
-      "api_lead_hours_mean": 11.95,
+      "api_lead_hours_mean": 11.94,
       "api_lead_hours_std": 11.02,
       "ece_drift_alert": {
         "triggered": false,
@@ -73,14 +73,14 @@
     "dim_teams": 30,
     "dim_players": 836,
     "games": 2698,
-    "team_game_logs": 3942,
-    "player_game_logs": 43966,
-    "availability": 110493,
-    "daily_odds": 22491,
-    "market_quotes": 48161,
+    "team_game_logs": 3952,
+    "player_game_logs": 44078,
+    "availability": 110507,
+    "daily_odds": 22551,
+    "market_quotes": 63036,
     "exchange_orderbook": 0,
-    "live_game_state": 249,
-    "lineup_observations": 57218,
+    "live_game_state": 255,
+    "lineup_observations": 57392,
     "player_stints": 0,
     "lineup_intervals": 0,
     "possessions": 0,
@@ -100,7 +100,7 @@
       "status": "Day-To-Day",
       "reason": "Illness",
       "source_kind": "espn_live_injuries",
-      "known_at": "2027-01-02 03:32:19.828431+00",
+      "known_at": "2027-01-02 12:42:38.966318+00",
       "scheduled_start": "2027-01-03 00:00:00+00"
     },
     {
@@ -110,7 +110,7 @@
       "status": "Day-To-Day",
       "reason": "Shoulder",
       "source_kind": "espn_live_injuries",
-      "known_at": "2027-01-02 03:32:19.828431+00",
+      "known_at": "2027-01-02 12:42:38.966318+00",
       "scheduled_start": "2027-01-03 01:00:00+00"
     },
     {
@@ -120,7 +120,7 @@
       "status": "Out",
       "reason": "Achilles",
       "source_kind": "espn_live_injuries",
-      "known_at": "2027-01-02 03:32:19.828431+00",
+      "known_at": "2027-01-02 12:42:38.966318+00",
       "scheduled_start": "2027-01-03 00:30:00+00"
     },
     {
@@ -130,7 +130,7 @@
       "status": "Out",
       "reason": "Ankle",
       "source_kind": "espn_live_injuries",
-      "known_at": "2027-01-02 03:32:19.828431+00",
+      "known_at": "2027-01-02 12:42:38.966318+00",
       "scheduled_start": "2027-01-03 03:00:00+00"
     },
     {
@@ -140,7 +140,7 @@
       "status": "Out",
       "reason": "Oblique",
       "source_kind": "espn_live_injuries",
-      "known_at": "2027-01-02 03:32:19.828431+00",
+      "known_at": "2027-01-02 12:42:38.966318+00",
       "scheduled_start": "2027-01-03 01:30:00+00"
     },
     {
@@ -150,7 +150,7 @@
       "status": "Out",
       "reason": "Hamstring",
       "source_kind": "espn_live_injuries",
-      "known_at": "2027-01-02 03:32:19.828431+00",
+      "known_at": "2027-01-02 12:42:38.966318+00",
       "scheduled_start": "2027-01-03 00:00:00+00"
     },
     {
@@ -160,7 +160,7 @@
       "status": "Out",
       "reason": "Hamstring",
       "source_kind": "espn_live_injuries",
-      "known_at": "2027-01-02 03:32:19.828431+00",
+      "known_at": "2027-01-02 12:42:38.966318+00",
       "scheduled_start": "2027-01-02 18:00:00+00"
     },
     {
@@ -170,7 +170,7 @@
       "status": "Out",
       "reason": "Thumb",
       "source_kind": "espn_live_injuries",
-      "known_at": "2027-01-02 03:32:19.828431+00",
+      "known_at": "2027-01-02 12:42:38.966318+00",
       "scheduled_start": "2027-01-02 22:00:00+00"
     },
     {
@@ -180,7 +180,7 @@
       "status": "Out",
       "reason": "Knee",
       "source_kind": "espn_live_injuries",
-      "known_at": "2027-01-02 03:32:19.828431+00",
+      "known_at": "2027-01-02 12:42:38.966318+00",
       "scheduled_start": "2027-01-03 01:00:00+00"
     },
     {
@@ -190,7 +190,7 @@
       "status": "Out",
       "reason": "Knee",
       "source_kind": "espn_live_injuries",
-      "known_at": "2027-01-02 03:32:19.828431+00",
+      "known_at": "2027-01-02 12:42:38.966318+00",
       "scheduled_start": "2027-01-03 01:00:00+00"
     },
     {
@@ -200,7 +200,7 @@
       "status": "Out",
       "reason": "Knee",
       "source_kind": "espn_live_injuries",
-      "known_at": "2027-01-02 03:32:19.828431+00",
+      "known_at": "2027-01-02 12:42:38.966318+00",
       "scheduled_start": "2027-01-03 03:00:00+00"
     },
     {
@@ -210,7 +210,7 @@
       "status": "Out",
       "reason": "Ankle",
       "source_kind": "espn_live_injuries",
-      "known_at": "2027-01-02 03:32:19.828431+00",
+      "known_at": "2027-01-02 12:42:38.966318+00",
       "scheduled_start": "2027-01-03 00:30:00+00"
     },
     {
@@ -220,7 +220,7 @@
       "status": "Out",
       "reason": "Groin",
       "source_kind": "espn_live_injuries",
-      "known_at": "2027-01-02 03:32:19.828431+00",
+      "known_at": "2027-01-02 12:42:38.966318+00",
       "scheduled_start": "2027-01-02 18:00:00+00"
     },
     {
@@ -230,7 +230,7 @@
       "status": "Out",
       "reason": "Toe",
       "source_kind": "espn_live_injuries",
-      "known_at": "2027-01-02 03:32:19.828431+00",
+      "known_at": "2027-01-02 12:42:38.966318+00",
       "scheduled_start": "2027-01-03 00:30:00+00"
     },
     {
@@ -240,7 +240,7 @@
       "status": "Out",
       "reason": "Knee",
       "source_kind": "espn_live_injuries",
-      "known_at": "2027-01-02 03:32:19.828431+00",
+      "known_at": "2027-01-02 12:42:38.966318+00",
       "scheduled_start": "2027-01-03 01:30:00+00"
     },
     {
@@ -250,7 +250,7 @@
       "status": "Out",
       "reason": "Back",
       "source_kind": "espn_live_injuries",
-      "known_at": "2027-01-02 03:32:19.828431+00",
+      "known_at": "2027-01-02 12:42:38.966318+00",
       "scheduled_start": "2027-01-02 18:00:00+00"
     },
     {
@@ -260,7 +260,7 @@
       "status": "Day-To-Day",
       "reason": "Toe",
       "source_kind": "espn_live_injuries",
-      "known_at": "2027-01-02 03:32:19.828431+00",
+      "known_at": "2027-01-02 12:42:38.966318+00",
       "scheduled_start": "2027-01-03 23:00:00+00"
     },
     {
@@ -270,7 +270,7 @@
       "status": "Out",
       "reason": "Hamstring",
       "source_kind": "espn_live_injuries",
-      "known_at": "2027-01-02 03:32:19.828431+00",
+      "known_at": "2027-01-02 12:42:38.966318+00",
       "scheduled_start": "2027-01-03 01:30:00+00"
     },
     {
@@ -280,7 +280,7 @@
       "status": "Out",
       "reason": "Ankle",
       "source_kind": "espn_live_injuries",
-      "known_at": "2027-01-02 03:32:19.828431+00",
+      "known_at": "2027-01-02 12:42:38.966318+00",
       "scheduled_start": "2027-01-03 23:00:00+00"
     },
     {
@@ -290,7 +290,7 @@
       "status": "Out",
       "reason": "Achilles",
       "source_kind": "espn_live_injuries",
-      "known_at": "2027-01-02 03:32:19.828431+00",
+      "known_at": "2027-01-02 12:42:38.966318+00",
       "scheduled_start": "2027-01-03 02:00:00+00"
     },
     {
@@ -300,7 +300,7 @@
       "status": "Out",
       "reason": "Foot",
       "source_kind": "espn_live_injuries",
-      "known_at": "2027-01-02 03:32:19.828431+00",
+      "known_at": "2027-01-02 12:42:38.966318+00",
       "scheduled_start": "2027-01-03 00:00:00+00"
     },
     {
@@ -310,7 +310,7 @@
       "status": "Out",
       "reason": "Foot",
       "source_kind": "espn_live_injuries",
-      "known_at": "2027-01-02 03:32:19.828431+00",
+      "known_at": "2027-01-02 12:42:38.966318+00",
       "scheduled_start": "2027-01-03 00:30:00+00"
     },
     {
@@ -320,7 +320,7 @@
       "status": "Out",
       "reason": "Knee",
       "source_kind": "espn_live_injuries",
-      "known_at": "2027-01-02 03:32:19.828431+00",
+      "known_at": "2027-01-02 12:42:38.966318+00",
       "scheduled_start": "2027-01-03 00:30:00+00"
     },
     {
@@ -330,7 +330,7 @@
       "status": "Out",
       "reason": "Knee",
       "source_kind": "espn_live_injuries",
-      "known_at": "2027-01-02 03:32:19.828431+00",
+      "known_at": "2027-01-02 12:42:38.966318+00",
       "scheduled_start": "2027-01-03 23:00:00+00"
     },
     {
@@ -340,7 +340,7 @@
       "status": "Out",
       "reason": "Hamstring",
       "source_kind": "espn_live_injuries",
-      "known_at": "2027-01-02 03:32:19.828431+00",
+      "known_at": "2027-01-02 12:42:38.966318+00",
       "scheduled_start": "2027-01-03 00:00:00+00"
     },
     {
@@ -350,7 +350,7 @@
       "status": "Out",
       "reason": "Knee",
       "source_kind": "espn_live_injuries",
-      "known_at": "2027-01-02 03:32:19.828431+00",
+      "known_at": "2027-01-02 12:42:38.966318+00",
       "scheduled_start": "2027-01-03 00:00:00+00"
     },
     {
@@ -360,7 +360,7 @@
       "status": "Out",
       "reason": "Knee",
       "source_kind": "espn_live_injuries",
-      "known_at": "2027-01-02 03:32:19.828431+00",
+      "known_at": "2027-01-02 12:42:38.966318+00",
       "scheduled_start": "2027-01-03 00:00:00+00"
     },
     {
@@ -370,7 +370,7 @@
       "status": "Out",
       "reason": "Knee",
       "source_kind": "espn_live_injuries",
-      "known_at": "2027-01-02 03:32:19.828431+00",
+      "known_at": "2027-01-02 12:42:38.966318+00",
       "scheduled_start": "2027-01-03 00:00:00+00"
     },
     {
@@ -380,7 +380,7 @@
       "status": "Out",
       "reason": "Calf",
       "source_kind": "espn_live_injuries",
-      "known_at": "2027-01-02 03:32:19.828431+00",
+      "known_at": "2027-01-02 12:42:38.966318+00",
       "scheduled_start": "2027-01-03 01:00:00+00"
     },
     {
@@ -390,7 +390,7 @@
       "status": "Out",
       "reason": "Shoulder",
       "source_kind": "espn_live_injuries",
-      "known_at": "2027-01-02 03:32:19.828431+00",
+      "known_at": "2027-01-02 12:42:38.966318+00",
       "scheduled_start": "2027-01-03 00:00:00+00"
     },
     {
@@ -400,7 +400,7 @@
       "status": "Day-To-Day",
       "reason": "Ankle",
       "source_kind": "espn_live_injuries",
-      "known_at": "2027-01-02 03:32:19.828431+00",
+      "known_at": "2027-01-02 12:42:38.966318+00",
       "scheduled_start": "2027-01-03 03:00:00+00"
     },
     {
@@ -410,7 +410,7 @@
       "status": "Out",
       "reason": "Calf",
       "source_kind": "espn_live_injuries",
-      "known_at": "2027-01-02 03:32:19.828431+00",
+      "known_at": "2027-01-02 12:42:38.966318+00",
       "scheduled_start": "2027-01-02 22:00:00+00"
     },
     {
@@ -420,7 +420,7 @@
       "status": "Out",
       "reason": "Hamstring",
       "source_kind": "espn_live_injuries",
-      "known_at": "2027-01-02 03:32:19.828431+00",
+      "known_at": "2027-01-02 12:42:38.966318+00",
       "scheduled_start": "2027-01-03 23:00:00+00"
     },
     {
@@ -430,7 +430,7 @@
       "status": "Out",
       "reason": "Leg",
       "source_kind": "espn_live_injuries",
-      "known_at": "2027-01-02 03:32:19.828431+00",
+      "known_at": "2027-01-02 12:42:38.966318+00",
       "scheduled_start": "2027-01-03 01:00:00+00"
     },
     {
@@ -440,7 +440,7 @@
       "status": "Day-To-Day",
       "reason": "Knee",
       "source_kind": "espn_live_injuries",
-      "known_at": "2027-01-02 03:32:19.828431+00",
+      "known_at": "2027-01-02 12:42:38.966318+00",
       "scheduled_start": "2027-01-03 01:00:00+00"
     }
   ],

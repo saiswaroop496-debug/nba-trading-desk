@@ -1,26 +1,26 @@
 {
-  "updated_at": "2027-01-02T03:33:35.258605+00:00",
+  "updated_at": "2027-01-02T12:43:57.042473+00:00",
   "status": "active_benchmark",
-  "n_paired_quotes": 316,
-  "n_pending_quotes": 187,
-  "n_pending_games": 12,
-  "n_settled_quotes": 124,
-  "n_settled_games": 9,
+  "n_paired_quotes": 321,
+  "n_pending_quotes": 112,
+  "n_pending_games": 7,
+  "n_settled_quotes": 202,
+  "n_settled_games": 14,
   "overall": {
-    "model_logloss": 0.70252,
-    "pinnacle_logloss": 0.68881,
-    "delta_logloss_model_minus_pin": 0.01371,
-    "model_brier": 0.25514,
-    "pinnacle_brier": 0.24783,
+    "model_logloss": 0.64993,
+    "pinnacle_logloss": 0.68775,
+    "delta_logloss_model_minus_pin": -0.03781,
+    "model_brier": 0.22935,
+    "pinnacle_brier": 0.2473,
     "clustered_bootstrap": {
-      "mean_delta": 0.013715,
-      "ci_low": -0.117201,
-      "ci_high": 0.141277,
-      "p_model_better": 0.4325
+      "mean_delta": -0.037814,
+      "ci_low": -0.137372,
+      "ci_high": 0.062422,
+      "p_model_better": 0.7675
     },
     "lambda_test": {
-      "lambda_hat": 0.17747,
-      "ci_low": -1.0,
+      "lambda_hat": 1.17552,
+      "ci_low": -0.89862,
       "ci_high": 2.0,
       "l2_reg": 1.0,
       "interpretation": "indistinguishable_from_zero"
